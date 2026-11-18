@@ -16,11 +16,18 @@
     - AI 추천을 그대로 채택: S2+S1(pykrx 연말 KOSPI 종목 목록으로 표본 구성, KRX KIND 상장폐지 현황으로 대조), R1(t년 말 상장 기업을 t년 표본에 포함)
   - 작업 분담: 기획은 Claude, 실행·구현은 Codex와 Gemini가 맡는다.
   - 실행 담당 결정(원문): "Gemini에게 맡길게" — 지시서 01 부터 Gemini 가 실행
+  - 실행 환경(원문): "Antigravity 2.0 원격 프로젝트 -> github 리포지터리 연결" — 로컬 컴퓨터 없이 모든 작업을 클라우드에서 진행
+  - 데이터 보관 결정(원문): "2. P2" — 원자료 DB(data/data.db)는 커밋하지 않고, 정리된 표는 data/processed/*.csv, 손으로 받은 원본은 inputs/ 에 커밋. CLAUDE.md 의 데이터 규칙을 이에 맞게 고침
+  - KIND 재다운로드(원문): "3. 방금 다시 올렸어" — 시장구분 유가증권으로 다시 받음
 - AI가 제안했지만 채택하지 않은 것과 이유:
   - 분기별 가계신용, A1(KOSPI+KOSDAQ), A3(대형주), B2(2019–2025), B3(최신 1년), C2(별도), C3(연결 우선·별도 보완), D1, D2, E1
   - 이유: (아직 적지 않음 — 직접 채워 넣을 것)
   - S1 단독, S3(DART만 사용), R2(t년 중 하루라도 상장): AI 추천과 달라 채택하지 않음
 - 검증 방법과 결과(수치):
+  - KIND 파일 1차본: 635행, 코스닥·코넥스·스팩 포함(시장 필터 누락) → 다시 받음
+  - KIND 파일 재다운로드본(inputs/kind_delisted.xls): 113행, 2015-01-07 ~ 2025-12-15, 종목코드 6자리 113건. 확인: pandas read_html 로 읽어 행 수·기간·코드 길이 집계 (Claude, 기획 단계 점검)
+  - 지시서 01 0단계(키 마스킹): Gemini 커밋 960dc5a. 코드 검토 결과 예외 메시지 마스킹 + `from None` 으로 원래 예외(URL 포함)가 traceback 에 붙지 않음. 실제 실행 확인 결과는 아직 받지 못함
+  - .gitignore 점검: data/data.db·data/x.csv·.env 는 무시, data/processed/*.csv 는 추적됨을 git check-ignore 로 확인
   - 아직 실행 전. collect_ecos.py 를 검토하다가 인증키가 오류 메시지에 노출될 수 있는 문제를 발견했다(requests 예외 메시지에 URL이 들어감). 수정 지시를 docs/tasks/01_ecos_check.md 에 넣었다.
 - 막힌 점 / 다음 할 일:
   - 작업 지시서: docs/tasks/01_ecos_check.md, docs/tasks/02_collect_dart_spec.md
