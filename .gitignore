@@ -1,0 +1,7 @@
+# 인증키
+.env
+# 원자료 (SQLite, CSV)
+data/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
