@@ -1,4 +1,4 @@
-# AGENTS.md — rate-ripple (Codex 용)
+# AGENTS.md — rate-ripple (Codex·Antigravity 공용 에이전트 지침)
 
 **작업을 시작하기 전에 `CLAUDE.md` 를 끝까지 읽어라.** 그 파일이 이 프로젝트의 규칙 전체이며, 아래 내용과 충돌하면 `CLAUDE.md` 가 우선한다.
 이 파일은 내용을 복사하지 않고 역할과 꼭 지킬 규칙만 적는다 (규칙이 두 군데서 따로 바뀌지 않도록).
