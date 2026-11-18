@@ -29,13 +29,20 @@
 - 2015–2025 각 연도의 12월 마지막 거래일을 구한다 (KOSPI 지수 일별 데이터의 마지막 날짜 사용, 날짜를 하드코딩하지 말 것).
 - `pykrx.stock.get_market_ticker_list(<그날>, market="KOSPI")` 와 `get_market_ticker_name` 으로 종목코드·이름 → `krx_kospi_members`.
 - 우선주 등 보통주가 아닌 종목은 3단계 매핑에서 걸러진다. 걸러진 개수를 보고한다.
+- **KRX 로그인 필요**: pykrx 최신 README 에 따르면 KRX 로그인이 필요한 API 는 환경변수 `KRX_ID`, `KRX_PW` 가 있어야 한다.
+  `.env` 에서 이 두 값을 읽어 `pykrx` 를 import 하기 **전에** `os.environ` 에 넣는다 (`collect_ecos.py` 의 `.env` 읽기 방식 재사용, python-dotenv 는 추가하지 않음).
+  비밀번호이므로 출력·로그·예외 메시지에 절대 나오지 않게 한다.
 - **먼저 동작 확인**: pykrx 가 2015년 날짜로 정상 목록을 주는지 1개 연도로 시험하고 종목 수를 보고한다.
   막히면(빈 결과, 로그인 요구 등) 즉시 멈추고 보고한다. 우회 방법은 사용자와 정한다.
 - 동작이 확인되면 `requirements.txt` 에 `pykrx` 추가. 이유: "과거 시점의 KOSPI 상장 종목 목록(생존편향 방지)".
 
 ### 2단계 · 상장폐지 대조 (S1, KRX KIND)
-- 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 엑셀을 내려받아
-  `data/kind_delisted.xlsx` 로 저장한다 (내려받은 날짜를 DEVLOG 에 기록).
+- 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 내려받아
+  **`data/kind_delisted.xls`** 로 저장했다 (2026-11-18, KIND 가 xls 로 제공).
+- **파일 형식 먼저 확인**: KIND 의 xls 다운로드는 확장자만 xls 이고 속은 HTML 표인 경우가 있다.
+  파일 앞부분을 바이트로 확인해 진짜 엑셀이면 `pd.read_excel`(xls 는 `xlrd` 필요), HTML 이면 `pd.read_html` 로 읽는다.
+  인코딩(utf-8 / euc-kr)도 확인한다. 어느 쪽인지, 행 수, 열 이름을 보고한 뒤 다음으로 넘어간다.
+  새 패키지(`xlrd` 또는 `lxml`)가 필요하면 이유를 말하고 `requirements.txt` 에 추가한다.
 - 스크립트는 이 파일을 읽어 `kind_delisted` 에 저장하고, 다음을 대조한다:
   - S2 에서 t년 말에 있다가 t+1년 말에 사라진 종목 ↔ KIND 폐지 목록
   - 어느 한쪽에만 있는 종목 목록 (이전상장·종목코드 변경·재상장 등 사유 추정은 사람이 판단)
@@ -97,7 +104,7 @@ dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, 
 ## 명령행
 ```
 python collect_dart.py members                 # 1단계: 연도별 KOSPI 구성 → krx_kospi_members
-python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (data/kind_delisted.xlsx 필요)
+python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (data/kind_delisted.xls 필요)
 python collect_dart.py corps                   # 3·4단계: 매핑 + 업종 필터 → dart_corp
 python collect_dart.py fs                      # 5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)
 python collect_dart.py dump <corp_code> <year> # 계정 매핑 확인용 원자료 출력
