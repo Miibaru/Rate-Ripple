@@ -11,26 +11,57 @@
 | 재무제표 | C1 | 연결재무제표(CFS) |
 | 이자비용 | D3 | 손익계산서 '이자비용' 우선, 없으면 현금흐름표 '이자의 지급' |
 | 한계기업 정의 | E2 | 이자보상배율 < 1 이 3년 연속 (→ 분석 단계 `analysis/firm_risk.py` 에서 계산) |
+| 생존편향 | 폐지 기업 포함 | 2015–2025 사이 KOSPI 상장폐지 기업도 표본에 넣는다 |
+| 폐지 기업 출처 | S2 + S1 | pykrx 연말 KOSPI 종목 목록으로 표본을 만들고, KRX KIND 상장폐지 현황으로 대조 |
+| 연도별 포함 기준 | R1 | t년 12월 마지막 거래일에 KOSPI 상장이면 t년 표본 |
+
+표본 정의(보고서에 이 문장 그대로 사용): **"t년 말 유가증권시장에 상장된 비금융 기업의 t년 연결재무제표"** — 연도마다 구성이 다른 불균형 패널.
 
 이 스크립트는 **수집과 계정 추출까지만** 한다. 이자보상배율·한계기업 판정·금리 시나리오는 분석 단계에서 한다.
 
-## 열린 질문 (구현 전에 사용자 확인 필요)
-1. **C1 의 표본 손실**: 종속회사가 없는 KOSPI 기업은 연결재무제표가 없어 `fs_div=CFS` 요청이 '데이터 없음'이 된다.
-   C1 을 그대로 지키면 이 기업들은 빠진다. 수집 후 빠진 기업 수를 보고하고, 처리 방법은 사용자가 다시 정한다.
-2. ~~생존편향~~ → **결정됨 (2026-11-18): "폐지 기업까지 찾자"**. 2015–2025 사이 KOSPI 에서 상장폐지된 기업도 표본에 넣는다.
-   남은 선택: 폐지 기업 목록의 **출처**(S1/S2/S3)와 **연도별 포함 기준**(R1/R2). 사용자가 고르기 전에는 1단계를 구현하지 않는다.
+## 열린 질문 (해당 단계에서 사용자 확인)
+1. **C1 의 표본 손실**: 종속회사가 없는 기업은 연결재무제표가 없어 `fs_div=CFS` 가 '데이터 없음'이 된다.
+   C1 대로 수집하고 빠진 기업 수를 연도별로 보고한다. 처리 방법은 사용자가 다시 정한다.
+2. **특수 종목**: 리츠, 외국기업(DR), 선박투자회사·인프라펀드 등이 KOSPI 종목에 섞일 수 있다. 개수와 목록을 보고하고 제외 여부는 사용자가 정한다.
 
 ## 처리 흐름
-1. **기업 목록**: OpenDART `corpCode.xml`(zip) → `stock_code` 가 있는 기업만.
-2. **시장·업종 필터**: 기업마다 `company.json` 호출 → `corp_cls == "Y"`(유가증권시장)만 남기고,
-   `induty_code`(표준산업분류) 앞 두 자리가 64·65·66(금융 및 보험업)이면 제외. 결과를 `dart_corp` 테이블에 저장.
-3. **재무제표**: `fnlttSinglAcntAll` — `corp_code`, `bsns_year`(2015–2025), `reprt_code=11011`(사업보고서), `fs_div=CFS`.
-   응답 전체 행을 `dart_fs_raw` 에 저장한다(계정 추출이 틀려도 다시 호출하지 않도록).
-4. **계정 추출**: `dart_fs_raw` → `dart_firm_year` (아래 스키마).
+### 1단계 · 연도별 KOSPI 구성 (S2, pykrx)
+- 2015–2025 각 연도의 12월 마지막 거래일을 구한다 (KOSPI 지수 일별 데이터의 마지막 날짜 사용, 날짜를 하드코딩하지 말 것).
+- `pykrx.stock.get_market_ticker_list(<그날>, market="KOSPI")` 와 `get_market_ticker_name` 으로 종목코드·이름 → `krx_kospi_members`.
+- 우선주 등 보통주가 아닌 종목은 3단계 매핑에서 걸러진다. 걸러진 개수를 보고한다.
+- **먼저 동작 확인**: pykrx 가 2015년 날짜로 정상 목록을 주는지 1개 연도로 시험하고 종목 수를 보고한다.
+  막히면(빈 결과, 로그인 요구 등) 즉시 멈추고 보고한다. 우회 방법은 사용자와 정한다.
+- 동작이 확인되면 `requirements.txt` 에 `pykrx` 추가. 이유: "과거 시점의 KOSPI 상장 종목 목록(생존편향 방지)".
+
+### 2단계 · 상장폐지 대조 (S1, KRX KIND)
+- 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 엑셀을 내려받아
+  `data/kind_delisted.xlsx` 로 저장한다 (내려받은 날짜를 DEVLOG 에 기록).
+- 스크립트는 이 파일을 읽어 `kind_delisted` 에 저장하고, 다음을 대조한다:
+  - S2 에서 t년 말에 있다가 t+1년 말에 사라진 종목 ↔ KIND 폐지 목록
+  - 어느 한쪽에만 있는 종목 목록 (이전상장·종목코드 변경·재상장 등 사유 추정은 사람이 판단)
+- 폐지 사유를 `부실`(감사의견·자본잠식·영업정지 등) / `합병·지주전환` / `자진·기타` 로 분류한 집계표를 만든다.
+  분류 규칙(사유 문자열 → 분류)은 표로 먼저 보여주고 사용자가 확정한다.
+
+### 3단계 · 종목코드 → DART 고유번호 매핑
+- OpenDART `corpCode.xml`(zip) 의 `stock_code` 로 매핑한다.
+- **확인 필요**: 폐지 기업이 `corpCode.xml` 에 종목코드를 유지하는지 모른다. 매핑 실패 목록을 보고하고,
+  보조 방법(회사명 일치 후 `company.json` 으로 확인)은 실패 개수를 보고 사용자와 정한다.
+
+### 4단계 · 업종 필터
+- 매핑된 기업마다 `company.json` → `induty_code`(표준산업분류) 앞 두 자리 64·65·66(금융 및 보험업)이면 제외 → `dart_corp`.
+- 폐지 기업도 `company.json` 이 업종을 돌려주는지 확인하고, 안 주면 보고.
+
+### 5단계 · 재무제표 원자료
+- R1 에 따라 **`krx_kospi_members` 에 t년이 있는 (기업, t)만** 요청한다.
+- `fnlttSinglAcntAll` — `corp_code`, `bsns_year=t`, `reprt_code=11011`(사업보고서), `fs_div=CFS` → `dart_fs_raw`.
+- 결산월이 12월이 아닌 기업은 개수만 보고한다 (처리는 분석 단계에서).
+
+### 6단계 · 계정 추출
+- `dart_fs_raw` → `dart_firm_year` (아래 매핑).
 
 ## 계정 매핑 (먼저 확인하고 확정)
 `account_id`(XBRL 태그)로 찾고, 없으면 `account_nm` 으로 찾는다. **아래 태그·이름은 후보이므로 확정 전에 검증한다.**
-- 대표 기업 5곳(제조·지주·서비스 섞어서) × 2개 연도(2015, 2025)의 `dart_fs_raw` 를 덤프해
+- 대표 기업 5곳(제조·지주·서비스, **폐지 기업 1곳 포함**) × 2개 연도의 `dart_fs_raw` 를 덤프해
   실제 `sj_div`, `account_id`, `account_nm` 을 사용자에게 보여주고 매핑 표를 확정한다.
 
 | 변수 | 재무제표 | 후보 |
@@ -45,40 +76,43 @@
 
 ## SQLite 스키마 (`data/data.db`)
 ```
-dart_corp      (corp_code PK, corp_name, stock_code, corp_cls, induty_code, fetched_at)
-dart_fs_raw    (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord,
-                PRIMARY KEY (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, ord))
-dart_fetch_log (corp_code, bsns_year, fs_div, status, message, fetched_at,
-                PRIMARY KEY (corp_code, bsns_year, fs_div))
-dart_firm_year (corp_code, year, op_income, interest_expense, interest_paid, interest_used,
-                interest_source, borrowings, PRIMARY KEY (corp_code, year))
+krx_kospi_members (year, ref_date, stock_code, name, PRIMARY KEY (year, stock_code))
+kind_delisted     (stock_code, name, delist_date, reason, reason_group, PRIMARY KEY (stock_code, delist_date))
+dart_corp         (corp_code PK, corp_name, stock_code, corp_cls, induty_code, fetched_at)
+dart_fs_raw       (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord,
+                   PRIMARY KEY (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, ord))
+dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at,
+                   PRIMARY KEY (corp_code, bsns_year, fs_div))
+dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, interest_used,
+                   interest_source, borrowings, PRIMARY KEY (corp_code, year))
 ```
 
 ## API 운영 규칙
 - 키는 `.env` 의 `DART_API_KEY`. 오류 메시지·로그에서 키를 `***` 로 가린다 (`collect_ecos.py` 와 같은 버그를 만들지 말 것).
 - 응답 `status`: `000` 정상, `013` 데이터 없음(로그에 기록하고 넘어감), `020` 호출 한도 초과(즉시 중단하고 안내).
 - **재개 가능**: `dart_fetch_log` 에 이미 `000`/`013` 으로 기록된 (기업, 연도)는 건너뛴다.
-- 호출 간 짧은 대기(예: 0.1–0.2초). 예상 호출 수: 기업 목록 필터 수천 건 + 재무제표 (KOSPI 비금융 기업 수 × 11).
-  실행 전에 예상 호출 수를 출력한다. 하루 한도(20,000건) 안에 들어가는지 확인한다.
+- 호출 간 짧은 대기(예: 0.1–0.2초). 실행 전에 예상 호출 수(`company.json` 기업 수 + 재무제표 기업-연도 수)를 출력하고,
+  하루 한도(20,000건)를 넘으면 나눠 실행하도록 안내한다.
 
 ## 명령행
 ```
-python collect_dart.py corps              # 기업 목록 + 필터 → dart_corp
-python collect_dart.py fs --years 2015-2025   # 재무제표 원자료 → dart_fs_raw (재개 가능)
+python collect_dart.py members                 # 1단계: 연도별 KOSPI 구성 → krx_kospi_members
+python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (data/kind_delisted.xlsx 필요)
+python collect_dart.py corps                   # 3·4단계: 매핑 + 업종 필터 → dart_corp
+python collect_dart.py fs                      # 5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)
 python collect_dart.py dump <corp_code> <year> # 계정 매핑 확인용 원자료 출력
-python collect_dart.py extract            # dart_fs_raw → dart_firm_year
+python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_firm_year
 ```
 
 ## 검증 (결과는 숫자로 보고, DEVLOG 에 기록)
-- 기업 수: 전체 상장 → KOSPI → 금융 제외 → CFS 있는 기업 (단계별 개수)
+- 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → CFS 있음 → 영업이익·이자 둘 다 있음
+- 폐지 기업: 연도별 이탈 수, KIND 와 일치/불일치 수, 사유 분류별 개수
 - 연도별 `interest_source` 비율 (IS / CF / NA)
-- 결측: 연도별 `op_income`, `interest_used`, `borrowings` 결측 개수
-- 대조: 기업 3곳을 골라 DART 웹사이트 사업보고서의 영업이익·이자비용과 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
+- 대조: 기업 3곳(폐지 기업 1곳 포함)의 영업이익·이자비용을 DART 웹사이트 사업보고서와 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
 
 ## 완료 기준
-- [ ] 열린 질문 1·2 사용자 답변 반영
-- [ ] 계정 매핑 표 확정 (사용자 확인)
-- [ ] 4개 명령 동작, 중단 후 재실행 시 이어서 수집
+- [ ] 1단계 pykrx 동작 확인 결과 보고 후 진행
+- [ ] 폐지 사유 분류 규칙, 계정 매핑 표, 특수 종목 처리 — 사용자 확정
+- [ ] 6개 명령 동작, 중단 후 재실행 시 이어서 수집
 - [ ] 검증 수치 보고
-- [ ] requirements.txt 변경 없으면 그대로 (requests, pandas 만 사용 예상)
 - [ ] 단계별 작은 커밋, 한국어 한 줄 메시지
