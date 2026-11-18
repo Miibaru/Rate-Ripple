@@ -63,6 +63,12 @@ class EcosError(Exception):
     pass
 
 
+def _mask_key(text: object, key: str) -> str:
+    """오류 메시지에 포함된 인증키를 *** 로 가린다."""
+    s = str(text)
+    return s.replace(key, "***") if key else s
+
+
 def call(service: str, key: str, start: int, end: int, *path: str) -> dict:
     """ECOS API 한 번 호출. 오류 응답이면 EcosError."""
     url = "/".join([BASE_URL, service, key, "json", "kr", str(start), str(end), *path])
@@ -74,14 +80,14 @@ def call(service: str, key: str, start: int, end: int, *path: str) -> dict:
             break
         except (requests.RequestException, ValueError) as e:
             if attempt == 2:
-                raise EcosError(f"요청 실패: {e}") from e
+                raise EcosError(f"요청 실패: {_mask_key(e, key)}") from None
             time.sleep(2 ** attempt)
 
     if "RESULT" in body:  # ECOS는 오류도 200으로 보내고 RESULT에 코드를 담음
         code, msg = body["RESULT"].get("CODE"), body["RESULT"].get("MESSAGE")
         if code == "INFO-200":  # 해당 데이터 없음
             return {"list_total_count": 0, "row": []}
-        raise EcosError(f"{code}: {msg}")
+        raise EcosError(f"{code}: {_mask_key(msg, key)}")
     return body[service]
 
 
