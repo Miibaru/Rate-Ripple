@@ -37,8 +37,10 @@
 - 동작이 확인되면 `requirements.txt` 에 `pykrx` 추가. 이유: "과거 시점의 KOSPI 상장 종목 목록(생존편향 방지)".
 
 ### 2단계 · 상장폐지 대조 (S1, KRX KIND)
-- 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 내려받아
-  **`data/kind_delisted.xls`** 로 저장했다 (2026-11-18, KIND 가 xls 로 제공).
+- 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 내려받은 파일이
+  **`inputs/kind_delisted.xls`** 에 커밋돼 있다. 조건과 날짜는 `inputs/README.md`.
+- 기획 단계 확인 결과(Claude): 속은 HTML 표, 인코딩 EUC-KR, 113행, 열 = 번호·회사명·종목코드·폐지일자·폐지사유·비고.
+  **`종목코드` 는 문자열로 읽을 것** (숫자로 읽으면 `010620` → `10620` 처럼 앞자리 0이 사라짐).
 - **파일 형식 먼저 확인**: KIND 의 xls 다운로드는 확장자만 xls 이고 속은 HTML 표인 경우가 있다.
   파일 앞부분을 바이트로 확인해 진짜 엑셀이면 `pd.read_excel`(xls 는 `xlrd` 필요), HTML 이면 `pd.read_html` 로 읽는다.
   인코딩(utf-8 / euc-kr)도 확인한다. 어느 쪽인지, 행 수, 열 이름을 보고한 뒤 다음으로 넘어간다.
@@ -65,6 +67,8 @@
 
 ### 6단계 · 계정 추출
 - `dart_fs_raw` → `dart_firm_year` (아래 매핑).
+- P2 결정: 분석에 쓰는 결과는 `data/processed/` 에 CSV 로도 내보내 커밋한다 —
+  `dart_firm_year.csv`, `kospi_members.csv`, `kind_delisted_grouped.csv`. 원자료(`dart_fs_raw`)는 DB 에만 둔다.
 
 ## 계정 매핑 (먼저 확인하고 확정)
 `account_id`(XBRL 태그)로 찾고, 없으면 `account_nm` 으로 찾는다. **아래 태그·이름은 후보이므로 확정 전에 검증한다.**
@@ -104,7 +108,7 @@ dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, 
 ## 명령행
 ```
 python collect_dart.py members                 # 1단계: 연도별 KOSPI 구성 → krx_kospi_members
-python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (data/kind_delisted.xls 필요)
+python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (inputs/kind_delisted.xls 사용)
 python collect_dart.py corps                   # 3·4단계: 매핑 + 업종 필터 → dart_corp
 python collect_dart.py fs                      # 5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)
 python collect_dart.py dump <corp_code> <year> # 계정 매핑 확인용 원자료 출력

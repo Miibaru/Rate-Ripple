@@ -40,10 +40,13 @@ python collect_ecos.py search 가계신용
 - 사용자가 고른 표를 `item_code` 로 `SERIES` 에 추가한다 (`name: household_loan_balance`).
 - `python collect_ecos.py` 실행 후 시리즈별 행 수, 시작·끝 월, 단위를 표로 보고한다.
 - 주의: 잔액(십억원)과 금리(%)가 한 CSV 에 섞인다. `unit` 열이 저장되는지 확인한다.
+- **CSV 저장 위치 변경 (P2 결정)**: `save()` 가 넓은 표 CSV 를 `data/ecos_monthly.csv` 대신 `data/processed/ecos_monthly.csv` 에 쓰도록 바꾸고 커밋한다.
+  `data/data.db` 는 계속 커밋하지 않는다. `git status` 로 CSV 만 잡히는지 확인한다.
 
 ## 완료 기준
 - [ ] 오류 메시지에 키가 찍히지 않음
 - [ ] 121Y006 항목 4개의 코드·이름 대조표
 - [ ] 가계대출 잔액 후보 목록 → 사용자 선택 → SERIES 반영
 - [ ] 수집 결과 표 (시리즈, 행 수, 기간, 단위)
-- [ ] 커밋 메시지 한국어 한 줄, `data/`·`.env` 미포함
+- [ ] `data/processed/ecos_monthly.csv` 커밋, `data/data.db`·키 미포함
+- [ ] 커밋 메시지 한국어 한 줄
