@@ -21,8 +21,11 @@ DATA_PATH = ROOT / "data" / "processed" / "ecos_monthly.csv"
 COEFS_PATH = ROOT / "data" / "processed" / "transmission_coefs.csv"
 TIMING_PATH = ROOT / "data" / "processed" / "transmission_timing.csv"
 
-K_LIST = (12, 6)
 DEFAULT_START = "2008-03"
+SPECS = [
+    {"spec": "main", "sample_start": "2009-04", "k_list": (12, 6)},
+    {"spec": "crisis_check", "sample_start": "2008-10", "k_list": (6,)},
+]
 
 
 def load_series(csv_path: Path = DATA_PATH, start_date: str = DEFAULT_START) -> pd.DataFrame:
@@ -39,8 +42,8 @@ def load_series(csv_path: Path = DATA_PATH, start_date: str = DEFAULT_START) -> 
     return df
 
 
-def make_lagged(df: pd.DataFrame, K: int) -> pd.DataFrame:
-    """전월 대비 차분(Δ)과 기준금리 차분의 0..K 시차 열을 생성한다."""
+def make_lagged(df: pd.DataFrame, K: int, sample_start: str | None = None) -> pd.DataFrame:
+    """전월 대비 차분(Δ)과 기준금리 차분의 0..K 시차 열을 생성한 뒤 추정 시작일로 자른다."""
     out = pd.DataFrame({
         "date": df["date"],
         "d_loan": df["loan_rate_avg"].diff(),
@@ -48,7 +51,17 @@ def make_lagged(df: pd.DataFrame, K: int) -> pd.DataFrame:
     d_base = df["base_rate"].diff()
     for k in range(K + 1):
         out[f"d_base_lag{k}"] = d_base.shift(k)
-    return out.dropna().reset_index(drop=True)
+    out = out.dropna().reset_index(drop=True)
+
+    if sample_start is not None:
+        first_avail = str(out["date"].iloc[0])
+        if first_avail > sample_start:
+            raise ValueError(
+                f"K={K} 시차 구성 후 첫 유효 월({first_avail})이 "
+                f"요청 추정 시작일({sample_start})보다 늦습니다."
+            )
+        out = out[out["date"] >= sample_start].reset_index(drop=True)
+    return out
 
 
 def fit_dl(df_lagged: pd.DataFrame, K: int, hac_lags: int):
@@ -116,56 +129,64 @@ def main() -> None:
     timing_rows = []
     hac_options_shown = False
 
-    for K in K_LIST:
-        lagged = make_lagged(df, K)
-        n_obs = len(lagged)
-        sample_start = str(lagged["date"].iloc[0])
-        sample_end = str(lagged["date"].iloc[-1])
-        rule_lags = newey_west_rule_of_thumb(n_obs)
+    for spec_cfg in SPECS:
+        spec_name = spec_cfg["spec"]
+        req_start = spec_cfg["sample_start"]
+        for K in spec_cfg["k_list"]:
+            lagged = make_lagged(df, K, sample_start=req_start)
+            n_obs = len(lagged)
+            sample_start = str(lagged["date"].iloc[0])
+            sample_end = str(lagged["date"].iloc[-1])
+            rule_lags = newey_west_rule_of_thumb(n_obs)
 
-        for hac_lags in (rule_lags, 12):
-            result = fit_dl(lagged, K, hac_lags)
-            if not hac_options_shown:
-                print(f"statsmodels 버전: {sm.__version__}, HAC 옵션: {result.cov_kwds}")
-                hac_options_shown = True
+            for hac_lags in (rule_lags, 12):
+                result = fit_dl(lagged, K, hac_lags)
+                if not hac_options_shown:
+                    print(f"statsmodels 버전: {sm.__version__}, HAC 옵션: {result.cov_kwds}")
+                    hac_options_shown = True
 
-            cum_df = cumulative(result, K)
-            t_info = timing(result, K)
-            r2 = float(result.rsquared)
-            dw = float(durbin_watson(result.resid))
+                cum_df = cumulative(result, K)
+                t_info = timing(result, K)
+                r2 = float(result.rsquared)
+                dw = float(durbin_watson(result.resid))
 
-            cum_df.insert(0, "K", K)
-            cum_df["hac_lags"] = hac_lags
-            cum_df["n_obs"] = n_obs
-            cum_df["sample_start"] = sample_start
-            cum_df["sample_end"] = sample_end
-            coef_frames.append(cum_df)
+                cum_df.insert(0, "K", K)
+                cum_df.insert(0, "spec", spec_name)
+                cum_df["hac_lags"] = hac_lags
+                cum_df["n_obs"] = n_obs
+                cum_df["sample_start"] = sample_start
+                cum_df["sample_end"] = sample_end
+                coef_frames.append(cum_df)
 
-            timing_rows.append({
-                "K": K,
-                "hac_lags": hac_lags,
-                "n_obs": n_obs,
-                "B_K": t_info["B_K"],
-                "k_50": t_info["k_50"],
-                "k_90": t_info["k_90"],
-                "last_sig_k": t_info["last_sig_k"],
-                "r2": r2,
-                "dw": dw,
-            })
+                timing_rows.append({
+                    "spec": spec_name,
+                    "K": K,
+                    "hac_lags": hac_lags,
+                    "n_obs": n_obs,
+                    "B_K": t_info["B_K"],
+                    "k_50": t_info["k_50"],
+                    "k_90": t_info["k_90"],
+                    "last_sig_k": t_info["last_sig_k"],
+                    "r2": r2,
+                    "dw": dw,
+                })
 
-            print(
-                f"\n[K={K}, hac_lags={hac_lags}] 표본 {sample_start}~{sample_end} (T={n_obs}), "
-                f"R2={r2:.4f}, DW={dw:.4f}, B_K={t_info['B_K']:.4f}, "
-                f"k_50={t_info['k_50']}, k_90={t_info['k_90']}, last_sig_k={t_info['last_sig_k']}"
-            )
-            print(cum_df[["k", "beta", "se", "pvalue", "cum", "cum_se"]].to_string(index=False))
+                print(
+                    f"\n[{spec_name} | K={K}, hac_lags={hac_lags}] 표본 {sample_start}~{sample_end} (T={n_obs}), "
+                    f"R2={r2:.4f}, DW={dw:.4f}, B_K={t_info['B_K']:.4f}, "
+                    f"k_50={t_info['k_50']}, k_90={t_info['k_90']}, last_sig_k={t_info['last_sig_k']}"
+                )
+                print(cum_df[["k", "beta", "se", "pvalue", "cum", "cum_se"]].to_string(index=False))
 
     coefs_out = pd.concat(coef_frames, ignore_index=True)
     coefs_out = coefs_out[[
-        "K", "k", "beta", "se", "pvalue", "cum", "cum_se",
+        "spec", "K", "k", "beta", "se", "pvalue", "cum", "cum_se",
         "hac_lags", "n_obs", "sample_start", "sample_end",
     ]]
     timing_out = pd.DataFrame(timing_rows)
+    timing_out = timing_out[[
+        "spec", "K", "hac_lags", "n_obs", "B_K", "k_50", "k_90", "last_sig_k", "r2", "dw",
+    ]]
     for col in ("k_50", "k_90", "last_sig_k"):
         timing_out[col] = timing_out[col].astype("Int64")
 
@@ -175,6 +196,22 @@ def main() -> None:
 
     print("\n=== 전달 시점 요약 (transmission_timing.csv) ===")
     print(timing_out.to_string(index=False))
+
+    main_meta = coefs_out[coefs_out["spec"] == "main"][["K", "n_obs", "sample_start", "sample_end"]].drop_duplicates()
+    same_n = main_meta["n_obs"].nunique() == 1
+    same_period = main_meta[["sample_start", "sample_end"]].drop_duplicates().shape[0] == 1
+    print(f"\n=== main 공통 표본 확인 (same_n_obs={same_n}, same_period={same_period}) ===")
+    print(main_meta.to_string(index=False))
+
+    k6_beta0 = coefs_out[(coefs_out["K"] == 6) & (coefs_out["k"] == 0)][
+        ["spec", "hac_lags", "sample_start", "sample_end", "beta"]
+    ].rename(columns={"beta": "beta_0"})
+    k6_cmp = k6_beta0.merge(
+        timing_out[timing_out["K"] == 6][["spec", "hac_lags", "n_obs", "B_K", "k_50", "k_90", "last_sig_k", "r2", "dw"]],
+        on=["spec", "hac_lags"],
+    )
+    print("\n=== main (K=6) vs crisis_check (K=6) 비교 ===")
+    print(k6_cmp.to_string(index=False))
     print(f"\n저장 완료: {COEFS_PATH}, {TIMING_PATH}")
 
 
