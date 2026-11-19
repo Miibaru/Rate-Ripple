@@ -43,6 +43,11 @@ for col in df.columns:
 "
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) `data/processed/ecos_monthly.csv` 검증
 ```text
@@ -71,6 +76,14 @@ loan_rate_avg: count=223, min_date=2008-03, max_date=2026-09, first_val=6.9, las
 loan_rate_corporate: count=223, min_date=2008-03, max_date=2026-09, first_val=6.92, last_val=4.49, na_count=1, na_dates=['2026-10']
 loan_rate_household: count=223, min_date=2008-03, max_date=2026-09, first_val=6.89, last_val=4.96, na_count=1, na_dates=['2026-10']
 loan_rate_mortgage: count=223, min_date=2008-03, max_date=2026-09, first_val=6.7, last_val=4.88, na_count=1, na_dates=['2026-10']
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
