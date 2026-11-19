@@ -42,6 +42,8 @@ pip install --user --break-system-packages -r requirements.txt
 - 2~5행: 원격 환경은 `main` 하나만 받아 오는 방식(single-branch)으로 클론하므로, 작업 브랜치를 추적 목록에 추가한 뒤 받아서 전환한다.
 - 6행: 새 세션마다 pandas·requests 가 없어서 설치한다 (00-4 보고서). 브랜치 전환 뒤에 설치해야 작업 브랜치의 requirements.txt 를 쓴다.
 - 작업 브랜치를 main 에 합친 뒤에는 2~5행을 지운다.
+- **수정 (2026-11-19, 01-1 보고서)**: 부팅 시점에는 GitHub 인증이 준비되지 않아 2~6행이 실패한다.
+  Setup Script 에는 1행(`ln -sf ...`)만 남기고, 나머지는 `AGENTS.md` 의 "세션 시작 체크리스트"로 옮겼다.
 
 ## 4. (Gemini) 확인
 ```

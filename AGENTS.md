@@ -8,6 +8,18 @@
 - 실행·구현: Codex, Gemini
 - 분석 방법과 설계 결정: 사용자(저자)
 
+## 세션 시작 체크리스트 (Antigravity 원격 환경)
+원격 환경은 부팅 때 GitHub 인증이 아직 없어 Setup Script 의 git 명령이 실패한다 (docs/reports/01-1). 그래서 세션마다 처음에 직접 실행한다.
+```bash
+cd /home/antigravity/Miibaru/Rate-Ripple
+git remote set-branches --add origin claude/gifted-turing-2ir62z
+git fetch origin claude/gifted-turing-2ir62z
+git checkout claude/gifted-turing-2ir62z && git pull
+pip install --user --break-system-packages -r requirements.txt
+git branch --show-current && python -c "import pandas; print(pandas.__version__)"
+```
+마지막 줄이 `claude/gifted-turing-2ir62z` 와 `3.1.1` 이 아니면 작업을 시작하지 말고 보고한다.
+
 ## 작업 방식
 1. 지시받은 `docs/tasks/NN_*.md` 하나만 진행한다. 지시서의 단계를 순서대로, 한 번에 한 단계씩.
 2. 코드를 쓰기 전에 무엇을, 왜 할지 3~5줄로 제안하고 사용자 확인을 받는다.

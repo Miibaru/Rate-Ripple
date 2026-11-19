@@ -54,3 +54,5 @@
 - 막힌 점 / 다음 할 일:
   - 원격 환경이 main 만 클론(single-branch)하고, 세션마다 pandas 가 없음 → Setup Script 수정안을 지시서 00 3단계에 반영. 다음 새 세션에서 동작 확인 필요
   - 다음: 지시서 01 1단계 (121Y006 항목 확인)
+  - 01-1 (docs/reports/01-1_items_121Y006.md, Gemini 커밋 0a6ffa2): 121Y006 항목 19개 × 주기 3종. SERIES 4개 중 `대출평균` 은 실제 이름이 `대출평균 1)`(각주 번호)이라 이름 매칭 불일치. 나머지 3개(기업대출 BECBLA02, 가계대출 BECBLA03, 주택담보대출 BECBLA0302)는 일치. 월별 자료 끝은 2026-09
+  - Setup Script 의 git·pip 명령이 부팅 시 실패(GitHub 인증 미준비) → Setup Script 는 `ln -sf` 한 줄만, 나머지는 AGENTS.md 세션 시작 체크리스트로 옮김
