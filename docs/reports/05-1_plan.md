@@ -15,6 +15,11 @@ git pull && git log -n 5 --oneline
 fc-list :lang=ko; echo "--- fc-list exit: $? ---"; ls -la /usr/share/fonts ~/.local/share/fonts 2>&1 || true; python -c "import importlib.util; print('matplotlib_installed:', importlib.util.find_spec('matplotlib') is not None)"
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 최신화, 한글 글꼴(`fc-list :lang=ko`) 및 `matplotlib` 설치 여부 확인
 ```text
@@ -74,6 +79,14 @@ drwxr-xr-x   4 nobody nogroup 4096 Nov 12 23:17 opentype
 drwxr-xr-x   6 nobody nogroup 4096 Nov 12 23:17 truetype
 drwxr-xr-x   4 nobody nogroup 4096 Nov 12 19:05 type1
 matplotlib_installed: False
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
