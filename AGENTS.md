@@ -14,7 +14,9 @@
 cd /home/antigravity/Miibaru/Rate-Ripple
 git remote set-branches --add origin claude/gifted-turing-2ir62z
 git fetch origin claude/gifted-turing-2ir62z
-git checkout claude/gifted-turing-2ir62z && git pull
+git checkout claude/gifted-turing-2ir62z
+git branch -u origin/claude/gifted-turing-2ir62z   # upstream 추적 설정 (01-2 보고서: 없으면 pull 실패)
+git pull
 pip install --user --break-system-packages -r requirements.txt
 git branch --show-current && python -c "import pandas; print(pandas.__version__)"
 ```
