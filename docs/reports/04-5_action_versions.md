@@ -22,6 +22,11 @@ print('exact_byte_match:', expected == actual, 'lines:', len(actual.decode('utf-
 " && git diff .github/workflows/collect_ecos.yml
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 지시서 YAML 바이트 대조 및 diff 확인
 ```text
@@ -42,6 +47,14 @@ index b3168d4..0126f8a 100644
          with:
            python-version: "3.11"
  
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
