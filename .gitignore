@@ -1,0 +1,8 @@
+# 인증키
+.env
+# 원자료 DB 는 커밋하지 않음. 분석용 정리 표(data/processed/)만 커밋 (2026-11-18, P2)
+data/*
+!data/processed/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
