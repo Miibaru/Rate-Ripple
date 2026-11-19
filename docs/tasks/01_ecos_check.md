@@ -39,7 +39,10 @@ python collect_ecos.py search 가계신용
 - 코드를 추측해서 넣지 말 것. API 결과로만 확정한다.
 
 ### 3. SERIES 추가 후 수집
-- 사용자가 고른 표를 `item_code` 로 `SERIES` 에 추가한다 (`name: household_loan_balance`).
+- **결정됨 (2026-11-19, 사용자 "3으로 할게")**: 151Y002 에서 두 시리즈를 모두 수집한다. 주 분석은 예금은행, 전체는 점검용.
+  - `household_loan_bank`: stat_code 151Y002, item_code 1111000, label "가계대출 잔액 - 예금은행"
+  - `household_loan_all`: stat_code 151Y002, item_code 1110000, label "가계대출 잔액 - 예금취급기관 전체"
+  - 151Y003·151Y006(지역 차원 있음)은 쓰지 않는다.
 - `python collect_ecos.py` 실행 후 시리즈별 행 수, 시작·끝 월, 단위를 표로 보고한다.
 - 주의: 잔액(십억원)과 금리(%)가 한 CSV 에 섞인다. `unit` 열이 저장되는지 확인한다.
 - **CSV 저장 위치 변경 (P2 결정)**: `save()` 가 넓은 표 CSV 를 `data/ecos_monthly.csv` 대신 `data/processed/ecos_monthly.csv` 에 쓰도록 바꾸고 커밋한다.

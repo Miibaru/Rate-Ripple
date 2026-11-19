@@ -45,10 +45,12 @@
   - 인증키: 지시서 00 의 업로드 방식대로 진행함 (방식 선택에 대한 별도 발언은 없음)
   - 패키지 버전(원문): "고정한다로 결정해" — requirements.txt 를 pandas==3.1.1, requests==2.34.2 로 고정 (원격 환경에 설치된 버전)
   - 121Y006 항목 지정 방식(원문): "A로 할게" — item_name 대신 item_code(BECBLA01·BECBLA02·BECBLA03·BECBLA0302)로 지정
+  - 가계대출 잔액 기관 범위(원문): "3으로 할게" — 151Y002 에서 예금은행(1111000)과 예금취급기관 전체(1110000)를 둘 다 수집, 주 분석은 예금은행
   - 이유: (직접 채워 넣을 것)
 - AI가 제안했지만 채택하지 않은 것과 이유:
   - 버전 미고정: 사용자가 고정을 선택
   - B(item_name 유지, `대출평균 1)` 로 수정): 사용자가 A 선택
+  - 가계대출 선택지 1(예금은행만)·2(전체만): 사용자가 3 선택
   - Gemini 가 제안한 "main 에 .gitignore 추가": 작업 브랜치에 이미 있어 중복·충돌 우려 → Claude 가 반대 의견을 냈고 사용자가 브랜치 전환으로 진행
 - 검증 방법과 결과(수치):
   - docs/reports/00-4_env_check.md (Gemini, 커밋 7ef625c): `.env -> /home/antigravity/upload/.env`, `git check-ignore` → `.gitignore:2:.env`, `load_api_key()` → True
