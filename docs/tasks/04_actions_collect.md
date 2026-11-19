@@ -86,6 +86,7 @@ jobs:
 1. GitHub 저장소 → Settings → Secrets and variables → Actions → **New repository secret**
    - Name: `ECOS_API_KEY`, Secret: 발급받은 키 → Add secret
 2. Settings → Billing(계정 설정)에서 Actions 지출 한도(spending limit)가 $0 인지 확인
+   - **시작 월은 항상 `200803`** 으로 실행한다. `save()` 는 그 실행에서 받은 자료만으로 CSV 를 덮어쓰고, Actions 의 data.db 는 매번 새로 만들어지므로 늦은 월을 넣으면 CSV 앞 기간이 사라진다 (04-1 보고서 지적).
 3. Actions 탭 → 왼쪽 "ECOS 수집" → **Run workflow** → Branch: `claude/gifted-turing-2ir62z`, 시작 월 `200803` → Run
 4. 끝나면 실행 화면의 "ECOS 수집" 단계 로그(시리즈별 개월 수·기간)를 확인. 작업 브랜치에 "ECOS 데이터 수집 (시작 월 200803, GitHub Actions)" 커밋이 생기면 성공.
 
