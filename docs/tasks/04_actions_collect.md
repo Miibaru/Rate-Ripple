@@ -34,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -78,6 +78,12 @@ jobs:
 **푸시가 거절될 수 있다**: GitHub 은 `.github/workflows/` 파일을 바꾸려면 토큰에 `workflow` 권한을 요구한다. `refusing to allow ... without workflow scope` 같은 메시지가 나오면 우회하지 말고 멈춰서 보고한다 (사용자가 GitHub 웹에서 같은 내용으로 파일을 만든다).
 
 보고서: `docs/reports/04-1_workflow.md`
+
+## 04-5 · (Gemini) 액션 버전 올리기 (2026-11-19 추가)
+첫 실행에서 경고: `Node.js 20 is deprecated ... actions/checkout@v4, actions/setup-python@v5` (실행은 성공, Node 24 로 강제 실행됨).
+- `.github/workflows/collect_ecos.yml` 에서 `actions/checkout@v4` → `@v6`, `actions/setup-python@v5` → `@v6` 두 줄만 바꾼다. 두 버전 모두 `action.yml` 이 `node24` 임을 기획 측에서 확인함.
+- 바꾼 뒤 파일이 위 YAML 블록과 바이트 단위로 같은지 다시 대조하고, 보고서 `docs/reports/04-5_action_versions.md` 를 올린다.
+- 사용자가 Actions 를 다시 한 번 실행(브랜치 `claude/gifted-turing-2ir62z`, 시작 월 200803)해 경고가 사라졌는지 확인한다. 수동 실행은 고른 브랜치의 워크플로 파일을 쓰므로 main 병합 없이 확인할 수 있다.
 
 ## 04-2 · (Claude) main 병합
 `workflow_dispatch` 의 실행 버튼은 워크플로 파일이 **기본 브랜치(main)에 있어야** Actions 탭에 나타난다. 04-1 이 끝나면 사용자 확인을 받아 작업 브랜치를 main 에 병합한다.
