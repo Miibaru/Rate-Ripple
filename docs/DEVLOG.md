@@ -106,3 +106,9 @@
   - 지시서 04 완료. 다음: 지시서 03 의 03-2 (추정 코드)
   - 정리(원문): "Antigravity에서 파일 지우기, 줄 지우기 모두 완료." — 업로드 키 파일 삭제, Setup Script 의 ln -sf 줄 삭제. 키는 GitHub Secrets 에만 있음
   - 03-2 제안 (docs/reports/03-2_plan.md, Gemini 커밋 006e021·830c5d5): 지시서 함수 구성과 일치. 기획 측 보완 3가지를 지시서에 추가(pvalue 열, 시점 결과 CSV 분리, 관행식 T·(a) 정의 명확화)
+  - 03-2·03-3 (analysis/transmission.py, docs/reports/03-3_results.md, Gemini 커밋 8daf234·1302db2): statsmodels==0.15.0 고정. 결과 파일 data/processed/transmission_coefs.csv, transmission_timing.csv
+    - 출처 transmission_timing.csv: K=12(표본 2009-04~2026-09, T=210) B_12=0.6845, 50% 도달 k=0, 90% 도달 k=1, 마지막 유의 시차 k=10, R²=0.443, DW=1.60 / K=6(표본 2008-10~2026-09, T=216) B_6=0.6860, k_50=1, k_90=2, 마지막 유의 k=1, R²=0.493, DW=1.48. 관행식 HAC 시차는 두 K 모두 4. HAC 시차 4·12 에 따라 계수는 같고 표준오차만 다르며 시점 결론은 같음
+    - Claude 검산: numpy 최소제곱으로 β 재계산(최대 차이 7e-16), R²·DW 일치, statsmodels 0.15.0 로 K=12·HAC12 누적 표준오차 0.121435 재현(파일과 일치)
+    - 관찰: K=12 와 K=6 은 시차 때문에 표본 시작이 다름(2009-04 vs 2008-10) → K=12 에는 금융위기 직후 반응(2008-10~2009-03)이 종속변수에서 빠짐. 2008-10 은 기준금리 1%p 인하에도 대출평균 금리가 0.35%p 상승(7.44→7.79)
+    - HAC 기본값: 소표본 보정 없음(use_correction=False), z 검정(use_t=False)
+
