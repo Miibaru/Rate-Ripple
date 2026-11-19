@@ -2,7 +2,7 @@
 ECOS(한국은행 경제통계시스템) 월별 금리·대출 데이터 수집기
 
 사용법
-  python collect_ecos.py                 # SERIES 전체 수집 → data/data.db, data/ecos_monthly.csv
+  python collect_ecos.py                 # SERIES 전체 수집 → data/data.db, data/processed/ecos_monthly.csv
   python collect_ecos.py --start 201001  # 시작 월 지정 (기본 201001)
   python collect_ecos.py search 대출금리   # 통계표 이름으로 통계표 코드 찾기
   python collect_ecos.py items 121Y006   # 통계표 안의 항목 이름·코드 보기
@@ -25,6 +25,7 @@ BASE_URL = "https://ecos.bok.or.kr/api"
 PAGE_SIZE = 10000
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
+PROCESSED_DIR = DATA_DIR / "processed"
 
 # ── 수집할 시계열 ────────────────────────────────────────────────
 # item_code 를 알면 item_code 로, 모르면 item_name(통계표 안 항목 이름)으로 지정합니다.
@@ -33,16 +34,17 @@ SERIES = [
     {"name": "base_rate", "label": "한국은행 기준금리",
      "stat_code": "722Y001", "item_code": "0101000"},
     {"name": "loan_rate_avg", "label": "예금은행 대출금리(신규취급액) - 대출평균",
-     "stat_code": "121Y006", "item_name": "대출평균"},
+     "stat_code": "121Y006", "item_code": "BECBLA01"},
     {"name": "loan_rate_corporate", "label": "예금은행 대출금리(신규취급액) - 기업대출",
-     "stat_code": "121Y006", "item_name": "기업대출"},
+     "stat_code": "121Y006", "item_code": "BECBLA02"},
     {"name": "loan_rate_household", "label": "예금은행 대출금리(신규취급액) - 가계대출",
-     "stat_code": "121Y006", "item_name": "가계대출"},
+     "stat_code": "121Y006", "item_code": "BECBLA03"},
     {"name": "loan_rate_mortgage", "label": "예금은행 대출금리(신규취급액) - 주택담보대출",
-     "stat_code": "121Y006", "item_name": "주택담보대출"},
-    # 가계대출 잔액: 통계표 코드를 `search 가계대출` 로 확인한 뒤 채워 넣으세요.
-    # {"name": "household_loan_balance", "label": "예금은행 가계대출 잔액",
-    #  "stat_code": "여기에_코드", "item_name": "가계대출"},
+     "stat_code": "121Y006", "item_code": "BECBLA0302"},
+    {"name": "household_loan_bank", "label": "가계대출 잔액 - 예금은행",
+     "stat_code": "151Y002", "item_code": "1111000"},
+    {"name": "household_loan_all", "label": "가계대출 잔액 - 예금취급기관 전체",
+     "stat_code": "151Y002", "item_code": "1110000"},
 ]
 
 
@@ -152,6 +154,7 @@ def fetch_series(spec: dict, key: str, start: str, end: str) -> pd.DataFrame:
 
 def save(df: pd.DataFrame) -> None:
     DATA_DIR.mkdir(exist_ok=True)
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DATA_DIR / "data.db") as con:
         con.execute("""
             CREATE TABLE IF NOT EXISTS ecos_monthly (
@@ -162,7 +165,7 @@ def save(df: pd.DataFrame) -> None:
             df[["date", "series", "label", "value", "unit", "stat_code"]].itertuples(index=False, name=None))
 
     wide = df.pivot(index="date", columns="series", values="value").sort_index()
-    wide.to_csv(DATA_DIR / "ecos_monthly.csv", encoding="utf-8-sig")
+    wide.to_csv(PROCESSED_DIR / "ecos_monthly.csv", encoding="utf-8-sig")
 
 
 def collect(key: str, start: str, end: str) -> None:
@@ -177,13 +180,14 @@ def collect(key: str, start: str, end: str) -> None:
         if df.empty:
             print("  ! 데이터 없음 — 건너뜀")
             continue
-        print(f"  {len(df)}개월, {df['date'].min()} ~ {df['date'].max()}, 최근값 {df['value'].iloc[-1]}")
+        unit = df["unit"].iloc[-1]
+        print(f"  {len(df)}개월, {df['date'].min()} ~ {df['date'].max()}, 최근값 {df['value'].iloc[-1]} ({unit})")
         frames.append(df)
 
     if not frames:
         sys.exit("받은 데이터가 없습니다. 인증키와 통계표 코드를 확인하세요.")
     save(pd.concat(frames, ignore_index=True))
-    print(f"\n저장 완료: {DATA_DIR / 'data.db'}, {DATA_DIR / 'ecos_monthly.csv'}")
+    print(f"\n저장 완료: {DATA_DIR / 'data.db'}, {PROCESSED_DIR / 'ecos_monthly.csv'}")
 
 
 # ── 코드 찾기 도우미 ─────────────────────────────────────────────
