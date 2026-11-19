@@ -1,3 +1,5 @@
 # 버전 고정 (2026-11-19 결정). 버전은 Antigravity 원격 환경에 실제 설치된 값 (docs/reports/00-4_env_check.md)
 pandas==3.1.1
 requests==2.34.2
+# 분석 ① 분포시차 회귀(OLS + Newey-West HAC 표준오차)용 패키지 (docs/reports/03-3_results.md)
+statsmodels==0.15.0
