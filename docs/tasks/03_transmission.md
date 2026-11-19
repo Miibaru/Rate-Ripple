@@ -39,7 +39,10 @@
   - `cumulative(result, K)` — 누적 전달률과 표준오차
   - `timing(result, K)` — "몇 개월 뒤" (a)·(b) 계산
   - `main()` — K ∈ {12, 6} × hac_lags ∈ {관행식, 12} 실행 → `data/processed/transmission_coefs.csv` 저장
-- CSV 열: `K, k, beta, se, cum, cum_se, hac_lags, n_obs, sample_start, sample_end`
+- CSV 열: `K, k, beta, se, pvalue, cum, cum_se, hac_lags, n_obs, sample_start, sample_end` (`pvalue` 는 (b) 판정의 근거라 함께 저장 — 2026-11-19 추가)
+- 시점 결과는 `data/processed/transmission_timing.csv` 로 따로 저장: `K, hac_lags, n_obs, B_K, k_50, k_90, last_sig_k, r2, dw` (보고서·대시보드가 이 파일을 출처로 쓴다)
+- 관행식의 T 는 **해당 K 의 유효 관측치 수** (K=12 와 K=6 이 다르다). statsmodels HAC 옵션(`maxlags`, 소표본 보정 여부)을 보고서에 적는다.
+- (a) 정의: B_k ≥ 0.5·B_K (또는 0.9·B_K) 를 **처음** 만족하는 k. 그 뒤 다시 내려가도 첫 시점을 쓴다.
 - `requirements.txt` 에 statsmodels 를 **설치된 실제 버전으로 `==` 고정**해 추가하고 이유를 적는다.
 
 ### 03-3 · 실행과 결과 보고
