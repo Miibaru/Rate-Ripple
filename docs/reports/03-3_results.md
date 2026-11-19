@@ -102,6 +102,17 @@ K,hac_lags,n_obs,B_K,k_50,k_90,last_sig_k,r2,dw
 6,12,216,0.6859617434647801,1,2,1,0.4925553355352146,1.4779883285809112
 ```
 
+### 3) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
+```
+
 ## 결과 정리
 - **수치 출처**: `analysis/transmission.py` (`load_series`, `make_lagged`, `fit_dl`, `cumulative`, `timing`, `newey_west_rule_of_thumb`, `main`), 결과 파일 `data/processed/transmission_coefs.csv`, `data/processed/transmission_timing.csv`
 - **패키지 및 HAC 옵션**:
