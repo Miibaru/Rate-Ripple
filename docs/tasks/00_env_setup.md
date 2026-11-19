@@ -30,10 +30,18 @@ docs/tasks/00_env_setup.md 의 2단계만 해 줘.
 ```
 
 ## 3. (사용자) Setup Script 저장
-2단계에서 받은 두 경로로 아래 한 줄을 Environment Setup Script 에 넣고 저장한다. 키 값은 들어가지 않는다.
+Environment Setup Script 전체를 아래로 바꾼다. 키 값은 들어가지 않는다. (2026-11-19 확정: 업로드 파일은 `/home/antigravity/upload/.env`)
 ```
-ln -sf <마운트된 rate-ripple.env 경로> <저장소 루트 경로>/.env
+ln -sf /home/antigravity/upload/.env /home/antigravity/Miibaru/Rate-Ripple/.env
+cd /home/antigravity/Miibaru/Rate-Ripple
+git remote set-branches --add origin claude/gifted-turing-2ir62z
+git fetch origin claude/gifted-turing-2ir62z
+git checkout claude/gifted-turing-2ir62z
+pip install --user --break-system-packages -r requirements.txt
 ```
+- 2~5행: 원격 환경은 `main` 하나만 받아 오는 방식(single-branch)으로 클론하므로, 작업 브랜치를 추적 목록에 추가한 뒤 받아서 전환한다.
+- 6행: 새 세션마다 pandas·requests 가 없어서 설치한다 (00-4 보고서). 브랜치 전환 뒤에 설치해야 작업 브랜치의 requirements.txt 를 쓴다.
+- 작업 브랜치를 main 에 합친 뒤에는 2~5행을 지운다.
 
 ## 4. (Gemini) 확인
 ```

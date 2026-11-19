@@ -37,3 +37,18 @@
   - KIND 상장폐지현황(유가증권, 2015–2025)을 사용자가 2026-11-18 에 내려받아 data/kind_delisted.xls 로 저장함 (KIND 제공 형식이 xls)
   - pykrx 최신판은 KRX 로그인(KRX_ID, KRX_PW)이 필요함 → .env 에 추가 필요
   - 한계로 기록할 것: E2(3년 연속) 기준에서는 3년을 채우기 전에 폐지된 기업이 한계기업으로 잡히지 않을 수 있음
+
+## 2026-11-19 · 실행 환경 준비: 인증키 연결과 보고서 통로
+- 목표: Antigravity 원격 환경(Gemini)이 키를 저장소 밖에서 읽고, 실행 결과를 GitHub 로 Claude 에게 전달하게 만들기
+- 내가 내린 결정과 이유:
+  - 보고서 통로(원문): "gemini가 결과를 github에 올리도록 해서 네가 직접 결과를 읽을수 있게 만들어"
+  - 인증키: 지시서 00 의 업로드 방식대로 진행함 (방식 선택에 대한 별도 발언은 없음)
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - Gemini 가 제안한 "main 에 .gitignore 추가": 작업 브랜치에 이미 있어 중복·충돌 우려 → Claude 가 반대 의견을 냈고 사용자가 브랜치 전환으로 진행
+- 검증 방법과 결과(수치):
+  - docs/reports/00-4_env_check.md (Gemini, 커밋 7ef625c): `.env -> /home/antigravity/upload/.env`, `git check-ignore` → `.gitignore:2:.env`, `load_api_key()` → True
+  - 키 값은 어디에도 출력되지 않음 (변수 이름만 확인)
+- 막힌 점 / 다음 할 일:
+  - 원격 환경이 main 만 클론(single-branch)하고, 세션마다 pandas 가 없음 → Setup Script 수정안을 지시서 00 3단계에 반영. 다음 새 세션에서 동작 확인 필요
+  - 다음: 지시서 01 1단계 (121Y006 항목 확인)
