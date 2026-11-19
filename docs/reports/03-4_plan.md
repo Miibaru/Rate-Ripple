@@ -14,6 +14,11 @@
 git pull && git log -n 5 --oneline
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 최신화 확인
 ```text
@@ -29,6 +34,14 @@ Fast-forward
 1302db2 03-3 보고서에 푸시 후 최종 git status 출력 추가
 8daf234 03-2·03-3 분포시차 회귀 코드 구현, 결과 CSV 및 보고서 추가
 2decde2 03-2 제안 검토: pvalue 열·시점 CSV·정의 보완
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
