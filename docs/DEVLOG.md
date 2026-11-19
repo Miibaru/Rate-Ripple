@@ -43,8 +43,10 @@
 - 내가 내린 결정과 이유:
   - 보고서 통로(원문): "gemini가 결과를 github에 올리도록 해서 네가 직접 결과를 읽을수 있게 만들어"
   - 인증키: 지시서 00 의 업로드 방식대로 진행함 (방식 선택에 대한 별도 발언은 없음)
+  - 패키지 버전(원문): "고정한다로 결정해" — requirements.txt 를 pandas==3.1.1, requests==2.34.2 로 고정 (원격 환경에 설치된 버전)
   - 이유: (직접 채워 넣을 것)
 - AI가 제안했지만 채택하지 않은 것과 이유:
+  - 버전 미고정: 사용자가 고정을 선택
   - Gemini 가 제안한 "main 에 .gitignore 추가": 작업 브랜치에 이미 있어 중복·충돌 우려 → Claude 가 반대 의견을 냈고 사용자가 브랜치 전환으로 진행
 - 검증 방법과 결과(수치):
   - docs/reports/00-4_env_check.md (Gemini, 커밋 7ef625c): `.env -> /home/antigravity/upload/.env`, `git check-ignore` → `.gitignore:2:.env`, `load_api_key()` → True
