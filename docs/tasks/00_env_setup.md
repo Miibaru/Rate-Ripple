@@ -1,5 +1,7 @@
 # 작업 지시 00 · Antigravity 원격 환경에 인증키 연결
 
+> **폐기됨 (2026-11-19)**: Antigravity 가 `.env` 업로드 파일을 막아(권한 000·크기 0) 이 방법을 쓰지 않는다. 키는 GitHub Actions Secrets 로만 쓴다 → `04_actions_collect.md`. 아래는 기록용.
+
 담당: 사용자(업로드·설정 화면) + Gemini(경로 확인), 판단: 사용자
 원칙: 키는 저장소에도, Setup Script(평문으로 저장됨)에도, 채팅에도 넣지 않는다.
 
