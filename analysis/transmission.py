@@ -1,0 +1,182 @@
+"""
+분석 ①: 한국은행 기준금리 → 예금은행 신규취급액 대출금리(대출평균) 전달 분석
+
+추정식 (월별 차분 분포시차 회귀, 단위 %p):
+    Δ loan_rate_avg_t = α + Σ_{k=0..K} β_k · Δ base_rate_{t-k} + ε_t
+
+사용법:
+    python analysis/transmission.py
+"""
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+from statsmodels.stats.stattools import durbin_watson
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT / "data" / "processed" / "ecos_monthly.csv"
+COEFS_PATH = ROOT / "data" / "processed" / "transmission_coefs.csv"
+TIMING_PATH = ROOT / "data" / "processed" / "transmission_timing.csv"
+
+K_LIST = (12, 6)
+DEFAULT_START = "2008-03"
+
+
+def load_series(csv_path: Path = DATA_PATH, start_date: str = DEFAULT_START) -> pd.DataFrame:
+    """ECOS 월별 CSV에서 기준금리와 신규 대출평균 금리만 읽어 결측 행을 제거한다."""
+    df = pd.read_csv(csv_path, usecols=["date", "base_rate", "loan_rate_avg"])
+    df = df[df["date"] >= start_date].sort_values("date")
+    df = df.dropna(subset=["base_rate", "loan_rate_avg"]).reset_index(drop=True)
+
+    dates = pd.to_datetime(df["date"], format="%Y-%m")
+    expected = pd.date_range(dates.min(), dates.max(), freq="MS").strftime("%Y-%m").tolist()
+    missing = sorted(set(expected) - set(df["date"]))
+    if missing:
+        raise ValueError(f"분석 시계열 중간에 빠진 월이 있습니다: {missing}")
+    return df
+
+
+def make_lagged(df: pd.DataFrame, K: int) -> pd.DataFrame:
+    """전월 대비 차분(Δ)과 기준금리 차분의 0..K 시차 열을 생성한다."""
+    out = pd.DataFrame({
+        "date": df["date"],
+        "d_loan": df["loan_rate_avg"].diff(),
+    })
+    d_base = df["base_rate"].diff()
+    for k in range(K + 1):
+        out[f"d_base_lag{k}"] = d_base.shift(k)
+    return out.dropna().reset_index(drop=True)
+
+
+def fit_dl(df_lagged: pd.DataFrame, K: int, hac_lags: int):
+    """분포시차 OLS 모형을 추정하고 Newey-West(HAC) 표준오차를 계산한다."""
+    lag_cols = [f"d_base_lag{k}" for k in range(K + 1)]
+    X = sm.add_constant(df_lagged[lag_cols], has_constant="add")
+    y = df_lagged["d_loan"]
+    return sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": hac_lags})
+
+
+def cumulative(result, K: int) -> pd.DataFrame:
+    """시차별 계수·표준오차·p값과 누적 전달률 B_k 및 표준오차 sqrt(1'V1)를 계산한다."""
+    lag_cols = [f"d_base_lag{k}" for k in range(K + 1)]
+    params = result.params[lag_cols].to_numpy(dtype=float)
+    bse = result.bse[lag_cols].to_numpy(dtype=float)
+    pvalues = result.pvalues[lag_cols].to_numpy(dtype=float)
+    cov = result.cov_params().loc[lag_cols, lag_cols].to_numpy(dtype=float)
+
+    rows = []
+    for k in range(K + 1):
+        cum = float(params[: k + 1].sum())
+        ones = np.ones(k + 1)
+        cum_var = float(ones @ cov[: k + 1, : k + 1] @ ones)
+        cum_se = float(np.sqrt(max(cum_var, 0.0)))
+        rows.append({
+            "k": k,
+            "beta": float(params[k]),
+            "se": float(bse[k]),
+            "pvalue": float(pvalues[k]),
+            "cum": cum,
+            "cum_se": cum_se,
+        })
+    return pd.DataFrame(rows)
+
+
+def timing(result, K: int) -> dict:
+    """누적 전달률 50%·90% 첫 도달 시차(a)와 마지막 5% 유의 시차(b)를 계산한다."""
+    cum_df = cumulative(result, K)
+    B_K = float(cum_df.loc[cum_df["k"] == K, "cum"].iloc[0])
+
+    if B_K <= 0:
+        k_50 = pd.NA
+        k_90 = pd.NA
+    else:
+        hit_50 = cum_df.loc[cum_df["cum"] >= 0.5 * B_K, "k"]
+        hit_90 = cum_df.loc[cum_df["cum"] >= 0.9 * B_K, "k"]
+        k_50 = int(hit_50.iloc[0]) if not hit_50.empty else pd.NA
+        k_90 = int(hit_90.iloc[0]) if not hit_90.empty else pd.NA
+
+    sig_ks = cum_df.loc[cum_df["pvalue"] < 0.05, "k"]
+    last_sig_k = int(sig_ks.max()) if not sig_ks.empty else pd.NA
+    return {"B_K": B_K, "k_50": k_50, "k_90": k_90, "last_sig_k": last_sig_k}
+
+
+def newey_west_rule_of_thumb(n_obs: int) -> int:
+    """유효 관측치 수 T에 대한 Newey-West 관행 시차 수 floor(4*(T/100)^(2/9))를 계산한다."""
+    return math.floor(4 * (n_obs / 100) ** (2 / 9))
+
+
+def main() -> None:
+    df = load_series()
+    print(f"원자료(결측 제거 후): {len(df)}개월 ({df['date'].iloc[0]} ~ {df['date'].iloc[-1]})")
+
+    coef_frames = []
+    timing_rows = []
+    hac_options_shown = False
+
+    for K in K_LIST:
+        lagged = make_lagged(df, K)
+        n_obs = len(lagged)
+        sample_start = str(lagged["date"].iloc[0])
+        sample_end = str(lagged["date"].iloc[-1])
+        rule_lags = newey_west_rule_of_thumb(n_obs)
+
+        for hac_lags in (rule_lags, 12):
+            result = fit_dl(lagged, K, hac_lags)
+            if not hac_options_shown:
+                print(f"statsmodels 버전: {sm.__version__}, HAC 옵션: {result.cov_kwds}")
+                hac_options_shown = True
+
+            cum_df = cumulative(result, K)
+            t_info = timing(result, K)
+            r2 = float(result.rsquared)
+            dw = float(durbin_watson(result.resid))
+
+            cum_df.insert(0, "K", K)
+            cum_df["hac_lags"] = hac_lags
+            cum_df["n_obs"] = n_obs
+            cum_df["sample_start"] = sample_start
+            cum_df["sample_end"] = sample_end
+            coef_frames.append(cum_df)
+
+            timing_rows.append({
+                "K": K,
+                "hac_lags": hac_lags,
+                "n_obs": n_obs,
+                "B_K": t_info["B_K"],
+                "k_50": t_info["k_50"],
+                "k_90": t_info["k_90"],
+                "last_sig_k": t_info["last_sig_k"],
+                "r2": r2,
+                "dw": dw,
+            })
+
+            print(
+                f"\n[K={K}, hac_lags={hac_lags}] 표본 {sample_start}~{sample_end} (T={n_obs}), "
+                f"R2={r2:.4f}, DW={dw:.4f}, B_K={t_info['B_K']:.4f}, "
+                f"k_50={t_info['k_50']}, k_90={t_info['k_90']}, last_sig_k={t_info['last_sig_k']}"
+            )
+            print(cum_df[["k", "beta", "se", "pvalue", "cum", "cum_se"]].to_string(index=False))
+
+    coefs_out = pd.concat(coef_frames, ignore_index=True)
+    coefs_out = coefs_out[[
+        "K", "k", "beta", "se", "pvalue", "cum", "cum_se",
+        "hac_lags", "n_obs", "sample_start", "sample_end",
+    ]]
+    timing_out = pd.DataFrame(timing_rows)
+    for col in ("k_50", "k_90", "last_sig_k"):
+        timing_out[col] = timing_out[col].astype("Int64")
+
+    COEFS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    coefs_out.to_csv(COEFS_PATH, index=False, encoding="utf-8")
+    timing_out.to_csv(TIMING_PATH, index=False, encoding="utf-8")
+
+    print("\n=== 전달 시점 요약 (transmission_timing.csv) ===")
+    print(timing_out.to_string(index=False))
+    print(f"\n저장 완료: {COEFS_PATH}, {TIMING_PATH}")
+
+
+if __name__ == "__main__":
+    main()
