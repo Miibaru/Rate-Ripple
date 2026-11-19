@@ -27,7 +27,7 @@
 
 ## 단계
 ### 03-1 · 표본 기간 재수집
-- `python collect_ecos.py --start 200803` 실행 → `data/processed/ecos_monthly.csv` 갱신·커밋.
+- **변경 (2026-11-19)**: 수집은 GitHub Actions 로 한다 (지시서 04). Gemini 는 수집하지 않고, Actions 가 커밋한 CSV 로 아래 항목을 보고한다.
 - 보고: 시리즈별 행 수·기간, `base_rate` 와 `loan_rate_avg` 의 2008-03 첫 값, 결측 월 여부.
 - 주의: 다른 시리즈(가계대출 잔액 등)의 시작 시점이 2008-03 보다 늦으면 그대로 보고만 한다.
 
