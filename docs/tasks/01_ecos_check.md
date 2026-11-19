@@ -21,11 +21,13 @@ python collect_ecos.py items 121Y006
 - 출력 전체를 사용자에게 보여준다.
 - `SERIES` 의 `item_name` 4개("대출평균", "기업대출", "가계대출", "주택담보대출")가 **정확히 같은 이름**으로 있는지,
   같은 이름이 둘 이상(예: 잔액 기준/신규 기준, 상위·하위 분류) 있는지 표로 정리한다.
-- 확인되면 `item_name` 대신 **`item_code` 로 바꾸는 것을 제안**한다. 이름 매칭은 하위 항목이 여러 개일 때
+- **결정됨 (2026-11-19, 사용자 "A로 할게")**: `item_code` 로 바꾼다 — BECBLA01(대출평균), BECBLA02(기업대출), BECBLA03(가계대출), BECBLA0302(주택담보대출). `label` 유지.
+- (원래 제안) 확인되면 `item_name` 대신 **`item_code` 로 바꾸는 것을 제안**한다. 이름 매칭은 하위 항목이 여러 개일 때
   "첫 번째만 씁니다"로 임의 선택되기 때문이다. 바꿀지는 사용자가 정한다.
 
 ### 2. 월별 가계대출 잔액 통계표 찾기
 ```
+python collect_ecos.py search 대출금리   # 121Y006 의 통계표 이름(신규취급액 기준인지) 확인용
 python collect_ecos.py search 가계대출
 python collect_ecos.py search 가계신용
 ```
