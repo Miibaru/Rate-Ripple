@@ -14,6 +14,11 @@
 git pull && git log -n 5 --oneline && cat requirements.txt && python -c "import importlib.util; print('statsmodels_installed:', importlib.util.find_spec('statsmodels') is not None)"
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 최신화 및 `requirements.txt`·`statsmodels` 설치 여부 확인
 ```text
@@ -33,6 +38,14 @@ ee20cf2 04-5 Actions 워크플로 액션 버전 v6 업그레이드 및 보고서
 pandas==3.1.1
 requests==2.34.2
 statsmodels_installed: False
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
