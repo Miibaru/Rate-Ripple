@@ -5,3 +5,5 @@ requests==2.34.2
 statsmodels==0.15.0
 # 분석 ① 시차별 누적 전달률 그림 생성용 패키지 (docs/reports/05-2_figure.md)
 matplotlib==3.11.2
+# 대시보드 웹 앱(화면 1) 실행용 패키지 (docs/reports/06-2_screen1.md)
+streamlit==1.67.0
