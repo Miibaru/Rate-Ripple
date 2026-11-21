@@ -1,0 +1,109 @@
+# DART·KRX 수집 → 정리 CSV 커밋, 원자료 DB(data/data.db)는 artifact 로 보관
+# 수동 실행 전용 (Actions 탭 → Run workflow). push 때 자동 실행하지 않는다.
+name: DART 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "실행할 명령"
+        required: true
+        type: choice
+        options: [members, crosscheck, corps, fs, dump, extract]
+      args:
+        description: "추가 인자 (예: --years 2015 / --limit 5 / dump 는 corp_code 연도)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: collect-dart
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: 패키지 설치
+        run: pip install -r requirements.txt
+
+      - name: 추가 인자 형식 확인
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          PATTERN='^[A-Za-z0-9_ -]*$'
+          [[ "$ARGS" =~ $PATTERN ]] || { echo "추가 인자에는 영문·숫자·공백·-·_ 만 쓸 수 있습니다"; exit 1; }
+
+      - name: 이전 원자료 DB 내려받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p data
+          RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dart-db&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -n dart-db -D data
+            echo "이전 실행($RUN_ID)의 data.db 를 이어서 씁니다."
+          else
+            echo "보관된 data.db 가 없어 새로 시작합니다."
+          fi
+
+      - name: 수집 실행
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+          COMMAND: ${{ inputs.command }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          set -o pipefail
+          mkdir -p data/processed/dart_review
+          python collect_dart.py "$COMMAND" $ARGS 2>&1 | tee "data/processed/dart_review/last_${COMMAND}.txt"
+
+      - name: 원자료 DB 보관 (artifact)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dart-db
+          path: data/data.db
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: 비밀값 노출 검사
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          for v in "$DART_API_KEY" "$KRX_ID" "$KRX_PW"; do
+            [ -z "$v" ] && continue
+            if grep -rqF -- "$v" data/processed; then
+              echo "커밋할 파일에 비밀값이 들어 있어 중단합니다."; exit 1
+            fi
+          done
+
+      - name: 결과 커밋
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+          else
+            git commit -m "DART 수집: $COMMAND (GitHub Actions)"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi
