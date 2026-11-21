@@ -15,6 +15,11 @@ git pull && git log -n 5 --oneline
 python -c "import importlib.util; print('streamlit_installed:', importlib.util.find_spec('streamlit') is not None)" && ls -la app 2>&1 || true
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 최신화, `streamlit` 설치 여부 및 `app/` 디렉터리 확인
 ```text
@@ -34,6 +39,14 @@ d308def 05-2 보고서에 푸시 후 최종 git status 출력 추가
 89b904e 05-2 시차별 누적 전달률 그림 생성 스크립트, PNG 및 보고서 추가
 streamlit_installed: False
 ls: cannot access 'app': No such file or directory
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
