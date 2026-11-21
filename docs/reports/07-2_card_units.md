@@ -209,3 +209,14 @@ Collecting usage statistics. To deactivate, set browser.gatherUsageStats to fals
 - **카드 줄 깨짐 여부 한 줄 확인**: 2행 × 2열 배치로 카드 1~4의 모든 라벨(`(기준금리 1%p 당)` 포함)·값·`help` 아이콘이 잘림이나 겹침 없이 한 줄씩 정상 표시된다.
 - **사용자가 결정할 것**: 없음 (`docs/tasks/07_card_units.md` 완료)
 - **문제 / 이상한 점**: 없음
+
+#### 3) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
+```
