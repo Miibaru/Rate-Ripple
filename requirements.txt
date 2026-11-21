@@ -1,5 +1,5 @@
-# 버전 고정 (2026-11-19 결정). 버전은 Antigravity 원격 환경에 실제 설치된 값 (docs/reports/00-4_env_check.md)
-pandas==3.1.1
+# 버전 고정 (2026-11-19 결정). pykrx==1.2.9 의 pandas<3.0 제약에 따라 2026-11-21 pandas==2.3.3 으로 조정 (docs/reports/02-2_workflow_and_members.md)
+pandas==2.3.3
 requests==2.34.2
 # 분석 ① 분포시차 회귀(OLS + Newey-West HAC 표준오차)용 패키지 (docs/reports/03-3_results.md)
 statsmodels==0.15.0
@@ -7,3 +7,5 @@ statsmodels==0.15.0
 matplotlib==3.11.2
 # 대시보드 웹 앱(화면 1) 실행용 패키지 (docs/reports/06-2_screen1.md)
 streamlit==1.67.0
+# 과거 시점의 KOSPI 상장 종목 목록(생존편향 방지) (docs/reports/02-2_workflow_and_members.md)
+pykrx==1.2.9
