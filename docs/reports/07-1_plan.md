@@ -13,6 +13,11 @@
 git pull && git log -n 5 --oneline
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+
 ## 출력
 ### 1) 최신화 확인
 ```text
@@ -29,6 +34,14 @@ Fast-forward
 ec67290 06-2 보고서에 푸시 후 최종 git status 출력 추가
 247bf5a 06-2 대시보드 화면 1 구현, 캡처 및 보고서 추가
 67893a2 06-1 제안 보고서에 푸시 후 최종 git status 출력 추가
+```
+
+### 2) 커밋·푸시 후 최종 상태 확인
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
 ```
 
 ## 결과 정리
