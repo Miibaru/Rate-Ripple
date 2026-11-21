@@ -77,6 +77,17 @@ Collecting usage statistics. To deactivate, set browser.gatherUsageStats to fals
   Stopping...
 ```
 
+### 3) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
+```
+
 ## 결과 정리
 - **바뀌기 전·후 라벨 표** (`app/screen_transmission.py` 의 `render_transmission_screen()`):
 
