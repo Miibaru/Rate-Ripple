@@ -231,3 +231,24 @@
 - 막힌 점 / 다음 할 일:
   - GitHub 호스팅 러너(해외 IP)에서 KRX 로그인·pykrx 가 동작하는지 모름 → 02-4 의 members --years 2015 시험으로 확인
   - 다음: Gemini 02-1 (collect_dart.py 구현 계획 제안)
+
+## 2026-11-21 · 분석 ② 02-1·02-2: 수집 워크플로와 members 구현
+- 목표: DART 수집 워크플로를 만들고 1단계(연도별 KOSPI 구성) 명령을 Actions 에서 시험할 준비
+- 내가 내린 결정과 이유:
+  - 시작(원문): "지시서 02의 02-1 진행"
+  - 02-1 계획 승인(원문): "승인. 모두 선택지A로 진행해." — 연말 거래일은 KOSPI 지수(1001) 12월 일별 자료의 마지막 날, 6개 명령을 처음부터 등록하고 미구현은 안내 후 종료, fs 는 (기업, 연도) 1건마다 DB 커밋
+  - pandas·pykrx 충돌(원문): "A로 하자" — pandas 3.1.1 → 2.3.3, pykrx==1.2.9 추가
+  - main 병합(원문): "허가"
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - 02-1: 연말 거래일을 get_nearest_business_day_in_a_week 로(지시서의 지수 기준과 다름), members 만 먼저 등록, fs 20건 단위 배치 커밋 — 사용자가 모두 A 선택
+  - 충돌: B(수집 전용 requirements-dart.txt 분리, 워크플로 수정 필요), C(pykrx 없이 requests 로 KRX 직접 구현) — 사용자가 A 선택
+- 검증 방법과 결과(수치):
+  - 02-2 첫 시도 (docs/reports/02-2_workflow_and_members.md, Gemini 커밋 82acb3c): pykrx 1.2.9 는 pandas<3.0 요구 → pandas==3.1.1 과 ResolutionImpossible. pykrx auth.py 189행이 로그인 때 KRX_ID 를 그대로 출력함을 발견. 수정 없이 중단·보고
+  - pandas 2.3.3 호환: 분석 ① main K=12 HAC 4 재추정 β·cum_se 가 저장 CSV 와 최대 8.3e-17 차이, 화면 1 AppTest 예외·오류·경고 0, 카드 4개 값 같음 (Gemini 실행)
+  - 02-2 재실행 (Gemini 커밋 def8db6): collect_dart.py 공통 기반 + members, 워크플로 파일. 키 없이 실행 시 키 이름만 안내하고 종료(빈 DB 안 만듦), 가짜 값으로 마스킹 시험 — 출력·트레이스백에 원래 값 없음, DB 테이블 6개 지시서 스키마와 같음
+  - Claude 확인: 워크플로 파일이 지시서 YAML 과 바이트 단위로 같음(cmp), collect_dart.py 코드 검토. AGENTS.md 체크리스트 pandas 확인 버전을 2.3.3 으로 갱신(커밋 92e615f)
+- 막힌 점 / 다음 할 일:
+  - pykrx 종목명은 현재 이름이라 당시 이름과 다를 수 있음(표본은 종목코드 기준이라 영향 없음)
+  - KRX_ID 가 짧거나 흔한 문자열이면 비밀값 검사가 오탐으로 커밋을 막을 수 있음 — 02-4 에서 생기면 조정
+  - 다음: 02-4 (사용자) Secrets 3개 등록 → Actions "DART 수집" members --years 2015 시험 실행
