@@ -54,6 +54,17 @@ main_exact_match: True
 crisis_exact_match: True
 ```
 
+### 2) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
+```
+
 ## 결과 정리
 - **그림 경로**: `docs/figures/transmission_cumulative.png` (`1600 × 900 px`, `8 × 4.5 in`, `dpi 200`, `113K`)
 - **패키지 고정**: `requirements.txt` 에 `matplotlib==3.11.2` 추가 (분석 ① 시차별 누적 전달률 그림 생성용)
