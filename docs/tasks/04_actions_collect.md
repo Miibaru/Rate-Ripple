@@ -34,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -79,6 +79,12 @@ jobs:
 
 보고서: `docs/reports/04-1_workflow.md`
 
+## 04-5 · (Gemini) 액션 버전 올리기 (2026-11-19 추가)
+첫 실행에서 경고: `Node.js 20 is deprecated ... actions/checkout@v4, actions/setup-python@v5` (실행은 성공, Node 24 로 강제 실행됨).
+- `.github/workflows/collect_ecos.yml` 에서 `actions/checkout@v4` → `@v6`, `actions/setup-python@v5` → `@v6` 두 줄만 바꾼다. 두 버전 모두 `action.yml` 이 `node24` 임을 기획 측에서 확인함.
+- 바꾼 뒤 파일이 위 YAML 블록과 바이트 단위로 같은지 다시 대조하고, 보고서 `docs/reports/04-5_action_versions.md` 를 올린다.
+- 사용자가 Actions 를 다시 한 번 실행(브랜치 `claude/gifted-turing-2ir62z`, 시작 월 200803)해 경고가 사라졌는지 확인한다. 수동 실행은 고른 브랜치의 워크플로 파일을 쓰므로 main 병합 없이 확인할 수 있다.
+
 ## 04-2 · (Claude) main 병합
 `workflow_dispatch` 의 실행 버튼은 워크플로 파일이 **기본 브랜치(main)에 있어야** Actions 탭에 나타난다. 04-1 이 끝나면 사용자 확인을 받아 작업 브랜치를 main 에 병합한다.
 
@@ -86,6 +92,7 @@ jobs:
 1. GitHub 저장소 → Settings → Secrets and variables → Actions → **New repository secret**
    - Name: `ECOS_API_KEY`, Secret: 발급받은 키 → Add secret
 2. Settings → Billing(계정 설정)에서 Actions 지출 한도(spending limit)가 $0 인지 확인
+   - **시작 월은 항상 `200803`** 으로 실행한다. `save()` 는 그 실행에서 받은 자료만으로 CSV 를 덮어쓰고, Actions 의 data.db 는 매번 새로 만들어지므로 늦은 월을 넣으면 CSV 앞 기간이 사라진다 (04-1 보고서 지적).
 3. Actions 탭 → 왼쪽 "ECOS 수집" → **Run workflow** → Branch: `claude/gifted-turing-2ir62z`, 시작 월 `200803` → Run
 4. 끝나면 실행 화면의 "ECOS 수집" 단계 로그(시리즈별 개월 수·기간)를 확인. 작업 브랜치에 "ECOS 데이터 수집 (시작 월 200803, GitHub Actions)" 커밋이 생기면 성공.
 
