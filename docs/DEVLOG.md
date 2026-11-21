@@ -211,4 +211,6 @@
   - main 병합 전 시험 병합: 충돌 없음, main 쪽 ecos_monthly.csv 와 작업 브랜치 파일 내용 같음, inputs/kind_delisted.xls 유지 → 병합 커밋 f879f4f
 - 막힌 점 / 다음 할 일:
   - README·보고서 1절 문장은 Claude 초안, 저자 검토 필요 (특히 README "작업 방식" 문단)
+  - README 검수(원문): "제미나이에게 readme 검수를 시켰어" — Gemini 커밋 63ec0b4: 표 단위를 각 행에 병기(0.44%p 등), HAC 시차 4·대상 금리 명시, 그림 설명 추가, 항목 코드 전체 표기, 직접 수집 명령을 --start 200803 으로 수정(collect_ecos.py 기본값 201001 이 표본 시작보다 늦음 — Claude 초안의 실제 오류), 구조에 워크플로·docs/figures 추가, "작업 방식" 문단에 Claude·Gemini 역할 구분
+    - Claude 확인: 수치는 05·06 검산 값과 같음, collect_ecos.py 214행 기본값 201001 확인
   - 다음: 분석 ② — 지시서 02 를 GitHub Actions 수집 방식으로 갱신
