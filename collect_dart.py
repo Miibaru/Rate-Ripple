@@ -17,12 +17,18 @@ import argparse
 import contextlib
 import io
 import os
+import re
 import sqlite3
 import sys
+import time
+import xml.etree.ElementTree as ET
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, TypeVar
 
 import pandas as pd
+import requests
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
@@ -34,10 +40,19 @@ KIND_DELISTED_PATH = ROOT / "inputs" / "kind_delisted.xls"
 KIND_GROUPED_CSV = PROCESSED_DIR / "kind_delisted_grouped.csv"
 DELIST_RULES_CSV = REVIEW_DIR / "delist_reason_rules.csv"
 CROSSCHECK_MISMATCH_CSV = REVIEW_DIR / "crosscheck_mismatch.csv"
+DART_CORP_CSV = PROCESSED_DIR / "dart_corp.csv"
+CORP_MAP_FAIL_CSV = REVIEW_DIR / "corp_map_fail.csv"
+CORP_EXCLUDED_FIN_CSV = REVIEW_DIR / "corps_excluded_financial.csv"
+SPECIAL_STOCKS_CSV = REVIEW_DIR / "special_stocks.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
 KOSPI_INDEX_CODE = "1001"
+
+DART_BASE_URL = "https://opendart.fss.or.kr/api"
+DART_DAILY_LIMIT = 20000
+DART_SLEEP_SEC = 0.15
+FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
 
 # 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
 # 참고: '해산 사유 발생' 30건에는 합병 외 파산(117930 한진해운)·펀드/리츠 해산이 일부 혼재하며 보고서 한계로 명시
@@ -61,6 +76,10 @@ T = TypeVar("T")
 
 class DartCollectError(Exception):
     """수집 과정의 오류(비밀값은 생성 전에 마스킹한다)."""
+
+
+class DartQuotaError(DartCollectError):
+    """OpenDART 일일 호출 한도 초과(status=020) 오류."""
 
 
 # ── 키 읽기 · 비밀값 마스킹 ──────────────────────────────────────
@@ -697,13 +716,560 @@ def cmd_crosscheck(
     )
 
 
-# ── 3~6단계: 순차 구현 예정 ──────────────────────────────────────
+# ── OpenDART 공통 HTTP 도우미 ────────────────────────────────────
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _raise_dart_status(status: str, message: str, api_key: str) -> None:
+    masked = mask_secrets(message, (api_key,))
+    if status == "020":
+        raise DartQuotaError(f"OpenDART 호출 한도 초과(020): {masked}")
+    raise DartCollectError(f"OpenDART 오류({status}): {masked}")
+
+
+def dart_request_bytes(
+    endpoint: str,
+    api_key: str,
+    params: dict[str, object] | None = None,
+) -> bytes:
+    """OpenDART 바이너리 응답(corpCode.xml ZIP 등)을 받아온다. 오류 시 키를 가린다."""
+    url = f"{DART_BASE_URL}/{endpoint}"
+    full_params = {"crtfc_key": api_key, **(params or {})}
+    for attempt in range(3):
+        try:
+            res = requests.get(url, params=full_params, timeout=30)
+            res.raise_for_status()
+            raw = res.content
+            break
+        except requests.RequestException as exc:
+            if attempt == 2:
+                raise DartCollectError(f"OpenDART 요청 실패: {mask_secrets(exc, (api_key,))}") from None
+            time.sleep(2 ** attempt)
+
+    # OpenDART 가 ZIP 대신 XML/JSON 오류 응답을 돌려준 경우 처리
+    stripped = raw.lstrip()
+    if stripped.startswith(b"{"):
+        try:
+            body = res.json()
+        except ValueError as exc:
+            raise DartCollectError(f"OpenDART 응답 해석 실패: {mask_secrets(exc, (api_key,))}") from None
+        status = str(body.get("status", "")).strip()
+        if status and status != "000":
+            _raise_dart_status(status, str(body.get("message", "")), api_key)
+    elif stripped.startswith(b"<") and b"<result>" in stripped[:512]:
+        try:
+            root = ET.fromstring(raw)
+            status = (root.findtext("status") or "").strip()
+            msg = (root.findtext("message") or "").strip()
+        except ET.ParseError as exc:
+            raise DartCollectError(f"OpenDART XML 오류 응답 해석 실패: {mask_secrets(exc, (api_key,))}") from None
+        if status and status != "000":
+            _raise_dart_status(status, msg, api_key)
+    return raw
+
+
+def dart_request_json(
+    endpoint: str,
+    api_key: str,
+    params: dict[str, object] | None = None,
+) -> dict[str, object]:
+    """OpenDART JSON 응답을 받아온다. status 000·013 반환, 020 은 DartQuotaError."""
+    url = f"{DART_BASE_URL}/{endpoint}"
+    full_params = {"crtfc_key": api_key, **(params or {})}
+    for attempt in range(3):
+        try:
+            res = requests.get(url, params=full_params, timeout=30)
+            res.raise_for_status()
+            body = res.json()
+            break
+        except (requests.RequestException, ValueError) as exc:
+            if attempt == 2:
+                raise DartCollectError(f"OpenDART 요청 실패: {mask_secrets(exc, (api_key,))}") from None
+            time.sleep(2 ** attempt)
+
+    status = str(body.get("status", "")).strip()
+    if status in ("000", "013"):
+        return body
+    _raise_dart_status(status or "UNKNOWN", str(body.get("message", "")), api_key)
+    return body  # pragma: no cover
+
+
+# ── 3·4단계: 종목코드 매핑 + 업종 필터 (OpenDART) ────────────────
+def download_corp_code_xml(api_key: str) -> bytes:
+    """OpenDART corpCode.xml(ZIP) 을 내려받는다."""
+    return dart_request_bytes("corpCode.xml", api_key)
+
+
+def parse_corp_code_xml(zip_bytes: bytes) -> pd.DataFrame:
+    """corpCode.xml ZIP 에서 종목코드가 있는 법인 대응표를 파싱한다."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            xml_names = [n for n in zf.namelist() if n.lower().endswith(".xml")]
+            if not xml_names:
+                raise DartCollectError("corpCode.xml ZIP 안에 XML 파일이 없습니다.")
+            xml_bytes = zf.read(xml_names[0])
+    except zipfile.BadZipFile as exc:
+        raise DartCollectError(f"corpCode.xml ZIP 해제 실패: {exc}") from None
+
+    root = ET.fromstring(xml_bytes)
+    rows: list[dict[str, str]] = []
+    for item in root.findall("list"):
+        stock_code = (item.findtext("stock_code") or "").strip()
+        if not stock_code:
+            continue
+        rows.append({
+            "corp_code": (item.findtext("corp_code") or "").strip(),
+            "corp_name": (item.findtext("corp_name") or "").strip(),
+            "stock_code": stock_code,
+            "modify_date": (item.findtext("modify_date") or "").strip(),
+        })
+    return pd.DataFrame(rows, columns=["corp_code", "corp_name", "stock_code", "modify_date"])
+
+
+def load_kind_delisted_optional(
+    con: sqlite3.Connection,
+    csv_path: Path = KIND_GROUPED_CSV,
+) -> pd.DataFrame:
+    """폐지 여부 대조용 KIND 목록을 DB 또는 커밋 CSV 에서 읽는다 (없으면 빈 표)."""
+    df = pd.read_sql_query(
+        "SELECT stock_code, name, delist_date, reason, reason_group FROM kind_delisted",
+        con,
+        dtype={"stock_code": str, "name": str, "delist_date": str, "reason": str, "reason_group": str},
+    )
+    if not df.empty:
+        return df
+    if csv_path.exists():
+        return pd.read_csv(csv_path, dtype={"stock_code": str, "delist_date": str})
+    return pd.DataFrame(columns=["stock_code", "name", "delist_date", "reason", "reason_group"])
+
+
+def map_stock_codes(
+    members_df: pd.DataFrame,
+    corp_xml_df: pd.DataFrame,
+    kind_df: pd.DataFrame | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """S2 고유 종목코드를 corpCode.xml 로 매핑해 (성공, 실패, 중복경고) 표를 반환한다."""
+    s2_sorted = members_df.sort_values(["stock_code", "year"])
+    s2_uniq = (
+        s2_sorted.groupby("stock_code", as_index=False)
+        .agg(
+            s2_name=("name", "last"),
+            s2_first_year=("year", "min"),
+            s2_last_year=("year", "max"),
+            n_years=("year", "nunique"),
+        )
+        .sort_values("stock_code")
+        .reset_index(drop=True)
+    )
+    s2_uniq["ends_with_0"] = s2_uniq["stock_code"].str.endswith("0")
+
+    if kind_df is not None and not kind_df.empty:
+        k_sub = (
+            kind_df.sort_values("delist_date")
+            .drop_duplicates("stock_code", keep="last")[["stock_code", "delist_date", "reason_group"]]
+        )
+        s2_uniq = s2_uniq.merge(k_sub, on="stock_code", how="left")
+        s2_uniq["is_delisted"] = s2_uniq["delist_date"].notna()
+        s2_uniq["delist_date"] = s2_uniq["delist_date"].fillna("")
+        s2_uniq["reason_group"] = s2_uniq["reason_group"].fillna("")
+    else:
+        s2_uniq["is_delisted"] = False
+        s2_uniq["delist_date"] = ""
+        s2_uniq["reason_group"] = ""
+
+    target_codes = set(s2_uniq["stock_code"])
+    xml_sub = corp_xml_df[corp_xml_df["stock_code"].isin(target_codes)].copy()
+
+    # 선택지 A: 같은 stock_code 에 corp_code 가 2개 이상이면 modify_date 최신 선택 + 중복 목록 반환
+    dup_mask = xml_sub.duplicated("stock_code", keep=False)
+    dup_df = (
+        xml_sub[dup_mask]
+        .sort_values(["stock_code", "modify_date", "corp_code"], ascending=[True, False, False])
+        .reset_index(drop=True)
+    )
+    xml_dedup = (
+        xml_sub.sort_values(["stock_code", "modify_date", "corp_code"], ascending=[True, False, False])
+        .drop_duplicates("stock_code", keep="first")
+        .reset_index(drop=True)
+    )
+
+    merged = s2_uniq.merge(xml_dedup, on="stock_code", how="left")
+    mapped = merged[merged["corp_code"].notna()].copy()
+    mapped = mapped[
+        [
+            "stock_code",
+            "corp_code",
+            "corp_name",
+            "s2_name",
+            "modify_date",
+            "ends_with_0",
+            "is_delisted",
+            "delist_date",
+            "reason_group",
+        ]
+    ].sort_values("stock_code").reset_index(drop=True)
+
+    failed = merged[merged["corp_code"].isna()].copy()
+    failed = failed[
+        [
+            "stock_code",
+            "s2_name",
+            "ends_with_0",
+            "s2_first_year",
+            "s2_last_year",
+            "n_years",
+            "is_delisted",
+            "delist_date",
+            "reason_group",
+        ]
+    ].sort_values(["ends_with_0", "stock_code"], ascending=[False, True]).reset_index(drop=True)
+    return mapped, failed, dup_df
+
+
+def is_financial_induty(induty_code: str) -> bool:
+    """표준산업분류코드 앞 두 자리가 64·65·66(금융 및 보험업)인지 판별한다."""
+    code = str(induty_code or "").strip()
+    return len(code) >= 2 and code[:2] in FINANCIAL_INDUTY_PREFIXES
+
+
+def fetch_company_info(corp_code: str, api_key: str) -> dict[str, str]:
+    """OpenDART company.json 으로 기업 개황·업종코드를 조회한다."""
+    body = dart_request_json("company.json", api_key, {"corp_code": corp_code})
+    return {
+        "status": str(body.get("status", "")).strip(),
+        "message": str(body.get("message", "")).strip(),
+        "corp_code": corp_code,
+        "corp_name": str(body.get("corp_name", "")).strip(),
+        "stock_code": str(body.get("stock_code", "")).strip(),
+        "corp_cls": str(body.get("corp_cls", "")).strip(),
+        "induty_code": str(body.get("induty_code", "")).strip(),
+        "acc_mt": str(body.get("acc_mt", "")).strip(),
+    }
+
+
+def save_dart_corp_row(con: sqlite3.Connection, row: dict[str, str]) -> None:
+    """비금융 기업 1건을 dart_corp 테이블에 저장하고 즉시 커밋한다."""
+    con.execute(
+        "INSERT OR REPLACE INTO dart_corp "
+        "(corp_code, corp_name, stock_code, corp_cls, induty_code, fetched_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            row["corp_code"],
+            row["corp_name"],
+            row["stock_code"],
+            row["corp_cls"],
+            row["induty_code"],
+            row["fetched_at"],
+        ),
+    )
+    con.commit()
+
+
+def export_dart_corp_csv(
+    con: sqlite3.Connection,
+    out_path: Path = DART_CORP_CSV,
+) -> pd.DataFrame:
+    """DB 의 dart_corp 전체를 정렬해 CSV 로 내보낸다."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df = pd.read_sql_query(
+        "SELECT corp_code, corp_name, stock_code, corp_cls, induty_code, fetched_at "
+        "FROM dart_corp ORDER BY stock_code, corp_code",
+        con,
+        dtype={
+            "corp_code": str,
+            "corp_name": str,
+            "stock_code": str,
+            "corp_cls": str,
+            "induty_code": str,
+            "fetched_at": str,
+        },
+    )
+    df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return df
+
+
+def detect_special_stocks(
+    corp_df: pd.DataFrame,
+    kind_df: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """dart_corp 에서 리츠·외국기업(DR)·스팩·선박/인프라펀드 등 특수 종목 후보를 탐지한다."""
+    delisted_codes = set(kind_df["stock_code"]) if (kind_df is not None and not kind_df.empty) else set()
+    reit_pat = re.compile(r"리츠|REIT|부동산투자회사", re.IGNORECASE)
+    spac_pat = re.compile(r"스팩|SPAC|기업인수목적", re.IGNORECASE)
+    fund_pat = re.compile(
+        r"선박투자|선박|맥쿼리|맵스|하이골드|바다로|하나니켈|베트남개발|한국패러랠|트러스제|코크렙|펀드|투자회사",
+        re.IGNORECASE,
+    )
+    infra_pat = re.compile(r"인프라", re.IGNORECASE)
+    infra_exclude = re.compile(r"현대인프라코어|두산인프라코어", re.IGNORECASE)
+
+    rows: list[dict[str, object]] = []
+    for _, r in corp_df.iterrows():
+        code = str(r["stock_code"]).strip()
+        name = str(r["corp_name"]).strip()
+        induty = str(r["induty_code"]).strip()
+        tags: list[str] = []
+
+        if code.startswith("9"):
+            tags.append("외국기업/DR")
+        if spac_pat.search(name):
+            tags.append("스팩(SPAC)")
+        if reit_pat.search(name) and "메리츠" not in name:
+            tags.append("리츠(REIT)")
+        if fund_pat.search(name) or (infra_pat.search(name) and not infra_exclude.search(name)):
+            tags.append("선박·인프라·펀드")
+
+        if tags:
+            rows.append({
+                "category": "|".join(tags),
+                "corp_code": str(r["corp_code"]).strip(),
+                "stock_code": code,
+                "corp_name": name,
+                "corp_cls": str(r["corp_cls"]).strip(),
+                "induty_code": induty,
+                "is_delisted": code in delisted_codes,
+            })
+
+    cols = ["category", "corp_code", "stock_code", "corp_name", "corp_cls", "induty_code", "is_delisted"]
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    return pd.DataFrame(rows, columns=cols).sort_values(["category", "stock_code"]).reset_index(drop=True)
+
+
+def _export_corps_review_outputs(
+    con: sqlite3.Connection,
+    kind_df: pd.DataFrame,
+    excluded_fin: list[dict[str, object]],
+    dart_corp_csv: Path | None = None,
+    excluded_csv: Path | None = None,
+    special_csv: Path | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    dart_corp_csv = dart_corp_csv or DART_CORP_CSV
+    excluded_csv = excluded_csv or CORP_EXCLUDED_FIN_CSV
+    special_csv = special_csv or SPECIAL_STOCKS_CSV
+
+    corp_df = export_dart_corp_csv(con, dart_corp_csv)
+
+    fin_cols = [
+        "corp_code",
+        "stock_code",
+        "corp_name",
+        "corp_cls",
+        "induty_code",
+        "is_delisted",
+        "delist_date",
+    ]
+    fin_df = (
+        pd.DataFrame(excluded_fin, columns=fin_cols).sort_values("stock_code").reset_index(drop=True)
+        if excluded_fin
+        else pd.DataFrame(columns=fin_cols)
+    )
+    excluded_csv.parent.mkdir(parents=True, exist_ok=True)
+    fin_df.to_csv(excluded_csv, index=False, encoding="utf-8-sig")
+
+    special_df = detect_special_stocks(corp_df, kind_df)
+    special_csv.parent.mkdir(parents=True, exist_ok=True)
+    special_df.to_csv(special_csv, index=False, encoding="utf-8-sig")
+    return corp_df, fin_df, special_df
+
+
+def cmd_corps(
+    limit: int | None,
+    db_path: Path = DB_PATH,
+    sleep_sec: float = DART_SLEEP_SEC,
+) -> None:
+    """3·4단계: OpenDART corpCode.xml 매핑 + company.json 금융업(64·65·66) 제외 및 특수 종목 집계."""
+    if limit is not None and limit <= 0:
+        raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
+
+    api_key = load_secrets("DART_API_KEY")["DART_API_KEY"]
+
+    with connect_db(db_path) as con:
+        members_df = load_kospi_members_for_crosscheck(con)
+        kind_df = load_kind_delisted_optional(con)
+
+        print("3단계: OpenDART corpCode.xml 다운로드 및 종목코드 매핑 시작...")
+        zip_bytes = download_corp_code_xml(api_key)
+        corp_xml_df = parse_corp_code_xml(zip_bytes)
+        mapped_df, fail_df, dup_df = map_stock_codes(members_df, corp_xml_df, kind_df)
+
+        CORP_MAP_FAIL_CSV.parent.mkdir(parents=True, exist_ok=True)
+        fail_df.to_csv(CORP_MAP_FAIL_CSV, index=False, encoding="utf-8-sig")
+
+        fail_common = int(fail_df["ends_with_0"].sum())
+        fail_other = int((~fail_df["ends_with_0"]).sum())
+        fail_delisted = int(fail_df["is_delisted"].sum())
+        mapped_delisted = int(mapped_df["is_delisted"].sum())
+        print(
+            f"  corpCode.xml 종목코드 보유 법인: {len(corp_xml_df)}건 | "
+            f"S2 고유 종목 {len(mapped_df) + len(fail_df)}개 → "
+            f"매핑 성공 {len(mapped_df)}개 (폐지 {mapped_delisted}개), "
+            f"매핑 실패 {len(fail_df)}개 (끝자리 0: {fail_common}개, 비보통주 등: {fail_other}개, 폐지: {fail_delisted}개)"
+        )
+        if not dup_df.empty:
+            dup_codes = dup_df["stock_code"].unique().tolist()
+            print(f"  ! 경고: corpCode.xml 중복 stock_code {len(dup_codes)}건 (modify_date 최신 선택): {dup_codes}")
+            print(dup_df[["stock_code", "corp_code", "corp_name", "modify_date"]].to_string(index=False))
+        if fail_common > 0:
+            print("  ! 끝자리 0 종목 중 매핑 실패 목록 (상위 20건):")
+            print(
+                fail_df[fail_df["ends_with_0"]][
+                    ["stock_code", "s2_name", "s2_first_year", "s2_last_year", "is_delisted", "delist_date"]
+                ]
+                .head(20)
+                .to_string(index=False)
+            )
+
+        existing_codes = {
+            r[0] for r in con.execute("SELECT corp_code FROM dart_corp").fetchall()
+        }
+        pending_df = mapped_df[~mapped_df["corp_code"].isin(existing_codes)].reset_index(drop=True)
+        skipped_existing = len(mapped_df) - len(pending_df)
+        if limit is not None:
+            pending_df = pending_df.head(limit).reset_index(drop=True)
+
+        expected_calls = 1 + len(pending_df)
+        print(
+            f"\n4단계: company.json 업종 조회 시작 — 대상 {len(pending_df)}개 "
+            f"(기존 dart_corp 건너뜀 {skipped_existing}개, 예상 총 호출 {expected_calls}건 / 일일 한도 {DART_DAILY_LIMIT}건)"
+        )
+        if expected_calls > DART_DAILY_LIMIT:
+            print(
+                f"  ! 경고: 예상 호출 수({expected_calls}건)가 일일 한도({DART_DAILY_LIMIT}건)를 넘습니다. "
+                "--limit 옵션으로 나눠 실행하세요."
+            )
+
+        excluded_fin: list[dict[str, object]] = []
+        status_013: list[dict[str, object]] = []
+        missing_induty: list[dict[str, object]] = []
+        non_dec_acc: list[dict[str, object]] = []
+        delisted_checked = 0
+        delisted_with_induty = 0
+        queried = 0
+
+        try:
+            for idx, row in pending_df.iterrows():
+                if idx > 0 and sleep_sec > 0:
+                    time.sleep(sleep_sec)
+                info = fetch_company_info(str(row["corp_code"]), api_key)
+                queried += 1
+
+                if info["status"] == "013":
+                    status_013.append({
+                        "corp_code": row["corp_code"],
+                        "stock_code": row["stock_code"],
+                        "corp_name": row["corp_name"],
+                        "is_delisted": bool(row["is_delisted"]),
+                    })
+                    continue
+
+                corp_name = info["corp_name"] or str(row["corp_name"])
+                # 폐지 기업은 company.json 의 stock_code 가 비어 있을 수 있어 S2 종목코드를 보존
+                stock_code = info["stock_code"] or str(row["stock_code"])
+                induty_code = info["induty_code"]
+                is_delisted = bool(row["is_delisted"])
+
+                if is_delisted:
+                    delisted_checked += 1
+                    if induty_code:
+                        delisted_with_induty += 1
+
+                if info["acc_mt"] and info["acc_mt"] != "12":
+                    non_dec_acc.append({
+                        "corp_code": row["corp_code"],
+                        "stock_code": stock_code,
+                        "corp_name": corp_name,
+                        "acc_mt": info["acc_mt"],
+                    })
+
+                if is_financial_induty(induty_code):
+                    excluded_fin.append({
+                        "corp_code": row["corp_code"],
+                        "stock_code": stock_code,
+                        "corp_name": corp_name,
+                        "corp_cls": info["corp_cls"],
+                        "induty_code": induty_code,
+                        "is_delisted": is_delisted,
+                        "delist_date": str(row["delist_date"]),
+                    })
+                    continue
+
+                if not induty_code:
+                    missing_induty.append({
+                        "corp_code": row["corp_code"],
+                        "stock_code": stock_code,
+                        "corp_name": corp_name,
+                        "is_delisted": is_delisted,
+                    })
+
+                save_dart_corp_row(
+                    con,
+                    {
+                        "corp_code": str(row["corp_code"]),
+                        "corp_name": corp_name,
+                        "stock_code": stock_code,
+                        "corp_cls": info["corp_cls"],
+                        "induty_code": induty_code,
+                        "fetched_at": _utc_now_iso(),
+                    },
+                )
+
+                if queried % 100 == 0:
+                    print(f"  진행: {queried}/{len(pending_df)}건 조회 완료...")
+        except DartQuotaError as exc:
+            _export_corps_review_outputs(con, kind_df, excluded_fin)
+            remaining = len(pending_df) - queried
+            print(f"  ! {exc}")
+            print(f"  받은 데까지 저장했습니다 (조회 {queried}건, 남은 {remaining}건). 내일 다시 실행하면 이어서 진행합니다.")
+            sys.exit(1)
+
+        corp_df, fin_df, special_df = _export_corps_review_outputs(con, kind_df, excluded_fin)
+
+    print("\n=== 4단계 업종 필터 요약 ===")
+    print(f"  company.json 조회: {queried}건 (013 데이터 없음: {len(status_013)}건)")
+    print(f"  금융·보험업(64·65·66) 제외: {len(fin_df)}건")
+    print(f"  비금융 저장(dart_corp 누적): {len(corp_df)}건")
+    print(f"  폐지 기업 company.json 업종 보유: {delisted_with_induty}/{delisted_checked}건")
+    print(f"  induty_code 결측(비금융 유지): {len(missing_induty)}건")
+    print(f"  결산월이 12월이 아닌 기업(참고): {len(non_dec_acc)}건")
+    if status_013:
+        print("  ! company.json 013 목록:", status_013[:10])
+    if missing_induty:
+        print("  ! induty_code 결측 목록:", missing_induty[:10])
+
+    print("\n=== 특수 종목 후보 집계 (special_stocks.csv, 임의 제외 없음) ===")
+    if special_df.empty:
+        print("  (후보 없음)")
+    else:
+        for cat, cnt in special_df["category"].value_counts().items():
+            print(f"  {cat}: {int(cnt)}건")
+        print(f"  합계: {len(special_df)}건")
+
+    # 연도별 흐름 요약 (S2 전체 → corpCode 매핑 성공 → dart_corp 비금융)
+    mapped_set = set(mapped_df["stock_code"])
+    nonfin_set = set(corp_df["stock_code"])
+    flow_rows = []
+    for yr, grp in members_df.groupby("year"):
+        codes = set(grp["stock_code"])
+        flow_rows.append({
+            "year": int(yr),
+            "kospi_total": len(codes),
+            "mapped_dart": len(codes & mapped_set),
+            "non_financial_dart_corp": len(codes & nonfin_set),
+        })
+    print("\n=== 연도별 기업 수 흐름 (현재 dart_corp 기준) ===")
+    print(pd.DataFrame(flow_rows).to_string(index=False))
+
+    print(
+        f"\n저장 완료: {db_path}, {DART_CORP_CSV}, "
+        f"{CORP_MAP_FAIL_CSV}, {CORP_EXCLUDED_FIN_CSV}, {SPECIAL_STOCKS_CSV}"
+    )
+
+
+# ── 5~6단계: 순차 구현 예정 ──────────────────────────────────────
 def _not_implemented(command: str) -> None:
     sys.exit(f"'{command}' 명령은 아직 구현 전입니다 (다음 단계에서 순차 구현 예정).")
-
-
-def cmd_corps(limit: int | None) -> None:
-    _not_implemented("corps")
 
 
 def cmd_fs(years: list[int], limit: int | None, max_minutes: int) -> None:
