@@ -39,7 +39,10 @@
   - `cumulative(result, K)` — 누적 전달률과 표준오차
   - `timing(result, K)` — "몇 개월 뒤" (a)·(b) 계산
   - `main()` — K ∈ {12, 6} × hac_lags ∈ {관행식, 12} 실행 → `data/processed/transmission_coefs.csv` 저장
-- CSV 열: `K, k, beta, se, cum, cum_se, hac_lags, n_obs, sample_start, sample_end`
+- CSV 열: `K, k, beta, se, pvalue, cum, cum_se, hac_lags, n_obs, sample_start, sample_end` (`pvalue` 는 (b) 판정의 근거라 함께 저장 — 2026-11-19 추가)
+- 시점 결과는 `data/processed/transmission_timing.csv` 로 따로 저장: `K, hac_lags, n_obs, B_K, k_50, k_90, last_sig_k, r2, dw` (보고서·대시보드가 이 파일을 출처로 쓴다)
+- 관행식의 T 는 **해당 K 의 유효 관측치 수** (K=12 와 K=6 이 다르다). statsmodels HAC 옵션(`maxlags`, 소표본 보정 여부)을 보고서에 적는다.
+- (a) 정의: B_k ≥ 0.5·B_K (또는 0.9·B_K) 를 **처음** 만족하는 k. 그 뒤 다시 내려가도 첫 시점을 쓴다.
 - `requirements.txt` 에 statsmodels 를 **설치된 실제 버전으로 `==` 고정**해 추가하고 이유를 적는다.
 
 ### 03-3 · 실행과 결과 보고
@@ -47,8 +50,21 @@
 - 4가지 조합 각각의 "몇 개월 뒤" (a)50%·90% 도달 달, (b) 마지막 유의 시차를 한 표로 보고. B_K 가 0 이하이면 (a) 는 계산하지 말고 '문제' 칸에 적는다.
 - 해석은 하지 않는다 (해석·한계 정리는 기획 담당과 사용자가 한다). 이상해 보이는 값(누적 전달률이 음수이거나 2 이상 등)은 '문제' 칸에 적는다.
 
+### 03-4 · 공통 표본으로 다시 추정 (2026-11-19 추가, 사용자 "추천대로 하자")
+배경: 시차 때문에 K=12 는 2009-04, K=6 은 2008-10 부터 추정되어 표본이 달랐다. K=12 에서만 금융위기 직후 반응(2008-10 ~ 2009-03)이 빠졌다.
+결정: **주 결과는 공통 표본 2009-04 ~**, 지금의 K=6·2008-10 시작 결과는 **금융위기 포함 점검**으로 함께 보고. HAC 는 statsmodels 기본값(소표본 보정 없음, z 검정) 유지.
+- 코드 전에 3~5줄 제안 → `docs/reports/03-4_plan.md` 커밋 → 사용자 확인.
+- `analysis/transmission.py` 에 추정 표본 시작일 인자를 추가한다 (시차·차분을 만든 **뒤** `date >= 추정 시작일` 로 자른다. 원자료는 2008-03 부터 그대로 읽어 시차 값으로 쓴다).
+- 실행할 조합 (모두 `spec` 이름을 붙인다):
+  - `main` — 추정 시작 2009-04: K ∈ {12, 6} × hac_lags ∈ {관행식, 12} (4개)
+  - `crisis_check` — 추정 시작 2008-10: K = 6 × hac_lags ∈ {관행식, 12} (2개, K=12 는 이 시작일이 불가능)
+- 두 CSV 맨 앞에 `spec` 열을 추가해 6개 조합을 모두 저장한다 (기존 파일 덮어쓰기). 관행식 T 는 각 조합의 유효 관측치 수.
+- 보고: 6개 조합의 시점 요약표, main 의 K=12·K=6 이 같은 n_obs·표본 기간인지 확인, main K=6 과 crisis_check K=6 의 β_0·B_K·k_50·k_90 나란히 비교. 해석은 하지 않는다.
+- 보고서: `docs/reports/03-4_results.md`
+
 ## 완료 기준
 - [ ] 03-1 재수집 CSV 커밋
 - [ ] `analysis/transmission.py`, `transmission_coefs.csv` 커밋, 모든 수치의 출처가 이 파일·함수
 - [ ] statsmodels 버전 고정
-- [ ] 보고서 03-1 ~ 03-3, 상태 출력은 커밋·푸시 후 최종 상태로
+- [ ] 03-4 공통 표본 재추정, CSV 에 spec 열
+- [ ] 보고서 03-1 ~ 03-4, 상태 출력은 커밋·푸시 후 최종 상태로
