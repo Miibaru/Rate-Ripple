@@ -3,3 +3,5 @@ pandas==3.1.1
 requests==2.34.2
 # 분석 ① 분포시차 회귀(OLS + Newey-West HAC 표준오차)용 패키지 (docs/reports/03-3_results.md)
 statsmodels==0.15.0
+# 분석 ① 시차별 누적 전달률 그림 생성용 패키지 (docs/reports/05-2_figure.md)
+matplotlib==3.11.2
