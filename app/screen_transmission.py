@@ -91,11 +91,13 @@ def render_transmission_screen() -> None:
     m = extract_metrics(main_df, timing_df)
     p = extract_rate_periods(rates_df)
 
-    # 1. 핵심 수치 카드 4개
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric(label="같은 달 반응 B_0 (기준금리 1%p 당)", value=f"{m['b0']:.2f}%p")
-    col2.metric(label="1개월 누적 B_1 (기준금리 1%p 당)", value=f"{m['b1']:.2f}%p")
-    col3.metric(
+    # 1. 핵심 수치 카드 4개 (2행 × 2열 배치)
+    row1_col1, row1_col2 = st.columns(2)
+    row1_col1.metric(label="같은 달 반응 B_0 (기준금리 1%p 당)", value=f"{m['b0']:.2f}%p")
+    row1_col2.metric(label="1개월 누적 B_1 (기준금리 1%p 당)", value=f"{m['b1']:.2f}%p")
+
+    row2_col1, row2_col2 = st.columns(2)
+    row2_col1.metric(
         label="12개월 누적 B_12 (기준금리 1%p 당)",
         value=f"{m['b12']:.2f}%p",
         help=(
@@ -103,7 +105,7 @@ def render_transmission_screen() -> None:
             f"{m['b12_low']:.2f} ~ {m['b12_high']:.2f} (기준금리 1%p 당 %p)"
         ),
     )
-    col4.metric(label="최종값의 90% 도달", value=f"{m['k90']}개월")
+    row2_col2.metric(label="최종값의 90% 도달", value=f"{m['k90']}개월")
     st.caption(
         f"단위: 기준금리 1%p 당 %p "
         f"(주 결과 {m['sample_start']} ~ {m['sample_end']}, K={m['K']}, HAC 시차 {m['hac_lags']}) · "
