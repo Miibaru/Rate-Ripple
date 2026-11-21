@@ -93,10 +93,10 @@ def render_transmission_screen() -> None:
 
     # 1. 핵심 수치 카드 4개
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric(label="같은 달 반응 B_0", value=f"{m['b0']:.2f}%p")
-    col2.metric(label="1개월 누적 B_1", value=f"{m['b1']:.2f}%p")
+    col1.metric(label="같은 달 반응 B_0 (기준금리 1%p 당)", value=f"{m['b0']:.2f}%p")
+    col2.metric(label="1개월 누적 B_1 (기준금리 1%p 당)", value=f"{m['b1']:.2f}%p")
     col3.metric(
-        label="12개월 누적 B_12",
+        label="12개월 누적 B_12 (기준금리 1%p 당)",
         value=f"{m['b12']:.2f}%p",
         help=(
             f"95% 신뢰구간 (B_12 ± 1.96·cum_se): "
