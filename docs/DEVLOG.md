@@ -132,3 +132,21 @@
   - 초안 문장은 저자 검토·수정 예정
   - 그림: 지시서 05 (Gemini)
 
+
+## 2026-11-21 · 분석 ① 그림 (지시서 05)
+- 목표: 보고서 2.2 절과 대시보드 화면 1 에 쓸 시차별 누적 전달률 그림 1개
+- 내가 내린 결정과 이유:
+  - 05-1 제안 승인(원문): "05-1 승인"
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - Claude: 관행식 HAC 시차 행을 min(hac_lags) 대신 newey_west_rule_of_thumb(n_obs) 로 고르기 → 제안대로 승인(결과는 같음, T=210 → 4)
+- 검증 방법과 결과(수치):
+  - 05-1 (docs/reports/05-1_plan.md, Gemini 커밋 da773d9·95b911e): Noto Sans CJK KR 설치 확인, 제안 5줄이 지시서 명세와 일치
+  - 05-2 (docs/reports/05-2_figure.md, Gemini 커밋 89b904e·d308def): analysis/plot_transmission.py, docs/figures/transmission_cumulative.png (1600×900px, 200dpi), matplotlib==3.11.2
+  - Claude 검산: transmission_coefs.csv 에서 B_k ± 1.96·cum_se 재계산, 보고서 값과 소수 6자리 일치
+    - main K=12: k=0 0.4372 [0.246, 0.629], k=1 0.7754 [0.522, 1.029], k=6 0.8762 [0.580, 1.172], k=12 0.6845 [0.383, 0.986]
+    - crisis_check K=6: k=0 0.2283, k=1 0.5806, k=6 0.6860
+  - PNG 직접 확인: 한글 정상, 지시서 항목(선 2개·음영·완전 전달 기준선·범례·출처·제목 없음) 모두 있음, y축 0~1.25 에서 신뢰구간 잘림 없음
+- 막힌 점 / 다음 할 일:
+  - 지시서 외 추가: 선 위 점 표시(marker)
+  - 다음: docs/report.md 2.2 절에 그림·캡션 삽입
