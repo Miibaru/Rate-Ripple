@@ -10,11 +10,13 @@
 
 from pathlib import Path
 
+import matplotlib.dates as mdates
 import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+ECOS_PATH = ROOT / "data" / "processed" / "ecos_monthly.csv"
 COEFS_PATH = ROOT / "data" / "processed" / "transmission_coefs.csv"
 FIG_PATH = ROOT / "docs" / "figures" / "transmission_cumulative.png"
 
@@ -134,6 +136,73 @@ def plot_cumulative(
         ha="left",
         va="bottom",
     )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=200)
+    return fig
+
+
+def load_rate_series(csv_path: Path = ECOS_PATH) -> pd.DataFrame:
+    """ecos_monthly.csv에서 기준금리와 신규 대출금리(대출평균) 원자료 시계열을 읽는다."""
+    df = pd.read_csv(csv_path, usecols=["date", "base_rate", "loan_rate_avg"])
+    df = df.sort_values("date").reset_index(drop=True)
+    df["date_dt"] = pd.to_datetime(df["date"], format="%Y-%m")
+    return df
+
+
+def plot_rate_series(
+    df: pd.DataFrame,
+    out_path: Path | None = None,
+) -> plt.Figure:
+    """기준금리와 예금은행 신규 대출금리(대출평균) 월별 원자료 시계열을 한 그림에 그린다."""
+    _configure_korean_font()
+
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=200)
+
+    base_df = df.dropna(subset=["base_rate"])
+    loan_df = df.dropna(subset=["loan_rate_avg"])
+
+    ax.plot(
+        loan_df["date_dt"],
+        loan_df["loan_rate_avg"],
+        color="#1B4F72",
+        linewidth=2.0,
+        label="예금은행 신규 대출금리 (대출평균)",
+        zorder=3,
+    )
+    ax.plot(
+        base_df["date_dt"],
+        base_df["base_rate"],
+        color="#6B7280",
+        linestyle="--",
+        linewidth=1.8,
+        label="한국은행 기준금리",
+        zorder=2,
+    )
+
+    ax.xaxis.set_major_locator(mdates.YearLocator(2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    ax.set_xlabel("월", fontsize=10.5, labelpad=6)
+    ax.set_ylabel("금리 (%)", fontsize=10.5, labelpad=6)
+    ax.set_ylim(bottom=0.0)
+
+    ax.grid(axis="y", linestyle="-", color="#E5E7EB", linewidth=0.7, zorder=0)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#D1D5DB", fontsize=9.5)
+
+    fig.text(
+        0.01,
+        0.01,
+        "출처: 한국은행 ECOS (data/processed/ecos_monthly.csv)",
+        fontsize=8.5,
+        color="#4B5563",
+        ha="left",
+        va="bottom",
+    )
+    fig.autofmt_xdate(rotation=0, ha="center")
     fig.tight_layout(rect=(0, 0.04, 1, 1))
 
     if out_path is not None:
