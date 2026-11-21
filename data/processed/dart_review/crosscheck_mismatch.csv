@@ -1,0 +1,48 @@
+﻿side,stock_code,name,ends_with_0,s2_last_year,s2_exit_year,kind_delist_date,kind_reason,kind_reason_group,in_s2_any_year
+only_s2,000075,삼양홀딩스우,False,2024,2025,,,,True
+only_s2,000327,노루홀딩스2우B,False,2016,2017,,,,True
+only_s2,000547,흥국화재2우B,False,2022,2023,,,,True
+only_s2,000885,한화우,False,2024,2025,,,,True
+only_s2,000995,DB하이텍1우,False,2022,2023,,,,True
+only_s2,001529,동양3우B,False,2021,2022,,,,True
+only_s2,001689,대상3우B,False,2016,2017,,,,True
+only_s2,001725,신영증권우,False,2023,2024,,,,True
+only_s2,001745,SK네트웍스우,False,2022,2023,,,,True
+only_s2,001799,대한제당3우B,False,2019,2020,,,,True
+only_s2,002005,한국유리우,False,2017,2018,,,,True
+only_s2,003415,쌍용양회우,False,2019,2020,,,,True
+only_s2,003419,쌍용양회3우B,False,2016,2017,,,,True
+only_s2,003945,삼양제넥우,False,2015,2016,,,,True
+only_s2,004135,대덕GDS우,False,2017,2018,,,,True
+only_s2,004565,현대비앤지스틸우,False,2022,2023,,,,True
+only_s2,004987,성신양회2우B,False,2018,2019,,,,True
+only_s2,004989,성신양회3우B,False,2018,2019,,,,True
+only_s2,005255,녹십자홀딩스1우,False,2016,2017,,,,True
+only_s2,007197,한솔아트원제지2우B,False,2016,2017,,,,True
+only_s2,009275,신원우,False,2021,2022,,,,True
+only_s2,010145,삼성중공우,False,2022,2023,,,,True
+only_s2,013367,일성건설2우B,False,2017,2018,,,,True
+only_s2,016385,KG스틸우,False,2021,2022,,,,True
+only_s2,068875,LG생명과학우,False,2016,2017,,,,True
+only_kind,000360,삼환기업,True,,,2015-04-15,자본전액잠식,부실,False
+only_kind,000420,로케트전기,True,,,2015-02-24,감사의견 의견거절,부실,False
+only_kind,000800,경남기업,True,,,2015-04-15,자본전액잠식,부실,False
+only_kind,000830,삼성물산,True,,,2015-09-15,해산 사유 발생,합병·지주전환,False
+only_kind,003600,SK,True,,,2015-08-17,해산 사유 발생,합병·지주전환,False
+only_kind,003640,유니온스틸,True,,,2015-01-16,해산 사유 발생,합병·지주전환,False
+only_kind,010520,현대하이스코,True,,,2015-07-15,해산 사유 발생,합병·지주전환,False
+only_kind,014350,신일건업,True,,,2015-04-15,자본전액잠식,부실,False
+only_kind,016420,NH농협증권,True,,,2015-01-20,해산 사유 발생,합병·지주전환,False
+only_kind,081210,아시아4호,True,,,2015-01-20,존속기간 만료,자진·기타,False
+only_kind,081930,아시아8호,True,,,2015-02-17,신청에 의한 상장폐지,자진·기타,False
+only_kind,081940,아시아9호,True,,,2015-01-08,존속기간 만료,자진·기타,False
+only_kind,082240,아시아5호,True,,,2015-03-13,신청에 의한 상장폐지,자진·기타,False
+only_kind,082250,아시아6호,True,,,2015-03-13,신청에 의한 상장폐지,자진·기타,False
+only_kind,082260,아시아7호,True,,,2015-03-13,신청에 의한 상장폐지,자진·기타,False
+only_kind,090540,코크렙8호,True,,,2015-01-16,해산 사유 발생,합병·지주전환,False
+only_kind,121550,코크렙15호,True,,,2015-10-16,매출액 미달 2년 계속,부실,False
+only_kind,138440,이코리아리츠,True,,,2015-09-16,"기업의 계속성, 경영의 투명성 및 기타 공익과 투자자 보호 등을 종합적으로 고려하여 상장폐지 기준에 해당한다고 결정",부실,False
+only_kind,149130,케이비부국위탁리츠,True,,,2015-03-02,감사의견 부적정,부실,False
+only_kind,192520,경남은행,True,,,2015-06-23,지주회사(최대주주등)의 완전자회사화 등,합병·지주전환,False
+only_kind,950010,평산차업,True,,,2015-11-05,시가총액 미달,부실,False
+only_kind,950100,SBI모기지,True,,,2015-01-07,신청에 의한 상장폐지,자진·기타,False
