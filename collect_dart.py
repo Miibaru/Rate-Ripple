@@ -30,10 +30,31 @@ DB_PATH = DATA_DIR / "data.db"
 PROCESSED_DIR = DATA_DIR / "processed"
 REVIEW_DIR = PROCESSED_DIR / "dart_review"
 KOSPI_MEMBERS_CSV = PROCESSED_DIR / "kospi_members.csv"
+KIND_DELISTED_PATH = ROOT / "inputs" / "kind_delisted.xls"
+KIND_GROUPED_CSV = PROCESSED_DIR / "kind_delisted_grouped.csv"
+DELIST_RULES_CSV = REVIEW_DIR / "delist_reason_rules.csv"
+CROSSCHECK_MISMATCH_CSV = REVIEW_DIR / "crosscheck_mismatch.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
 KOSPI_INDEX_CODE = "1001"
+
+# 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
+# 참고: '해산 사유 발생' 30건에는 합병 외 파산(117930 한진해운)·펀드/리츠 해산이 일부 혼재하며 보고서 한계로 명시
+DELIST_REASON_MAP: dict[str, str] = {
+    "감사의견 의견거절": "부실",
+    "감사의견 의견거절 2년 계속": "부실",
+    "기업의 계속성, 경영의 투명성 및 기타 공익과 투자자 보호 등을 종합적으로 고려하여 상장폐지 기준에 해당한다고 결정": "부실",
+    "자본전액잠식": "부실",
+    "감사의견 부적정": "부실",
+    "시가총액 미달": "부실",
+    "매출액 미달 2년 계속": "부실",
+    "해산 사유 발생": "합병·지주전환",
+    "지주회사(최대주주등)의 완전자회사화 등": "합병·지주전환",
+    "신청에 의한 상장폐지": "자진·기타",
+    "존속기간 만료": "자진·기타",
+    "SPAC 상장예비심사청구서 미제출 등": "자진·기타",
+}
 
 T = TypeVar("T")
 
@@ -354,13 +375,331 @@ def cmd_members(years: list[int], db_path: Path = DB_PATH) -> None:
     print(f"연도별 누적 종목 수: {counts}")
 
 
-# ── 2~6단계: 순차 구현 예정 ──────────────────────────────────────
+# ── 2단계: 상장폐지 대조 (S1, KRX KIND) ──────────────────────────
+def classify_delist_reason(reason: str) -> str:
+    """확정된 사유 문자열 규칙으로 폐지사유를 3분류로 매핑한다."""
+    return DELIST_REASON_MAP.get(reason.strip(), "미분류")
+
+
+def read_kind_delisted(xls_path: Path = KIND_DELISTED_PATH) -> pd.DataFrame:
+    """KIND 상장폐지현황 파일(HTML 표, EUC-KR)을 읽어 정규화된 DataFrame 으로 반환한다."""
+    if not xls_path.exists():
+        raise DartCollectError(f"KIND 상장폐지 파일이 없습니다: {xls_path}")
+
+    raw_head = xls_path.read_bytes()[:512]
+    if raw_head.startswith(b"\xd0\xcf\x11\xe0") or raw_head.startswith(b"PK\x03\x04"):
+        raise DartCollectError(
+            f"{xls_path} 은 바이너리 엑셀 파일입니다. HTML 표 기준 파서와 형식이 다릅니다."
+        )
+
+    tables = pd.read_html(
+        xls_path,
+        encoding="euc-kr",
+        flavor="lxml",
+        converters={"종목코드": str},
+    )
+    if not tables:
+        raise DartCollectError(f"KIND 파일에서 HTML 표를 찾지 못했습니다: {xls_path}")
+
+    raw = tables[0]
+    required = {"회사명", "종목코드", "폐지일자", "폐지사유"}
+    missing_cols = sorted(required - set(raw.columns))
+    if missing_cols:
+        raise DartCollectError(f"KIND 표에 필수 열이 없습니다: {missing_cols}")
+
+    out = pd.DataFrame({
+        "stock_code": raw["종목코드"].astype(str).str.strip(),
+        "name": raw["회사명"].astype(str).str.strip(),
+        "delist_date": raw["폐지일자"].astype(str).str.strip(),
+        "reason": raw["폐지사유"].astype(str).str.strip(),
+    })
+    out["reason_group"] = out["reason"].map(classify_delist_reason)
+
+    bad_codes = out[out["stock_code"].str.len() != 6]
+    if not bad_codes.empty:
+        raise DartCollectError(f"6자리가 아닌 종목코드가 있습니다: {bad_codes['stock_code'].tolist()[:5]}")
+
+    unknown = out[out["reason_group"] == "미분류"]["reason"].unique().tolist()
+    if unknown:
+        print(f"  ! 경고: 분류 규칙에 없는 폐지사유 {len(unknown)}종이 있습니다: {unknown}")
+
+    return out.sort_values(["delist_date", "stock_code"]).reset_index(drop=True)
+
+
+def save_kind_delisted(con: sqlite3.Connection, df: pd.DataFrame) -> None:
+    """KIND 상장폐지 목록을 kind_delisted 테이블에 저장한다."""
+    con.execute("DELETE FROM kind_delisted")
+    con.executemany(
+        "INSERT OR REPLACE INTO kind_delisted "
+        "(stock_code, name, delist_date, reason, reason_group) "
+        "VALUES (?, ?, ?, ?, ?)",
+        df[["stock_code", "name", "delist_date", "reason", "reason_group"]].itertuples(
+            index=False, name=None
+        ),
+    )
+    con.commit()
+
+
+def export_kind_delisted_csvs(
+    df: pd.DataFrame,
+    grouped_path: Path = KIND_GROUPED_CSV,
+    rules_path: Path = DELIST_RULES_CSV,
+) -> pd.DataFrame:
+    """분류된 KIND 폐지 목록과 사유별 분류 규칙 집계표를 CSV 로 내보낸다."""
+    grouped_path.parent.mkdir(parents=True, exist_ok=True)
+    rules_path.parent.mkdir(parents=True, exist_ok=True)
+
+    df.to_csv(grouped_path, index=False, encoding="utf-8-sig")
+
+    group_order = {"부실": 0, "합병·지주전환": 1, "자진·기타": 2, "미분류": 3}
+    rules = (
+        df.groupby(["reason", "reason_group"], as_index=False)
+        .size()
+        .rename(columns={"size": "count"})
+    )
+    rules["_ord"] = rules["reason_group"].map(lambda g: group_order.get(g, 99))
+    rules = (
+        rules.sort_values(["_ord", "count", "reason"], ascending=[True, False, True])
+        .drop(columns=["_ord"])
+        .reset_index(drop=True)
+    )
+    rules.to_csv(rules_path, index=False, encoding="utf-8-sig")
+    return rules
+
+
+def load_kospi_members_for_crosscheck(
+    con: sqlite3.Connection,
+    csv_path: Path = KOSPI_MEMBERS_CSV,
+) -> pd.DataFrame:
+    """DB 의 krx_kospi_members 를 읽고, 비어 있으면 커밋된 kospi_members.csv 로 채운다."""
+    df = pd.read_sql_query(
+        "SELECT year, ref_date, stock_code, name "
+        "FROM krx_kospi_members ORDER BY year, stock_code",
+        con,
+        dtype={"stock_code": str, "ref_date": str, "name": str},
+    )
+    if not df.empty:
+        return df
+
+    if not csv_path.exists():
+        raise DartCollectError(
+            f"krx_kospi_members 가 비어 있고 {csv_path} 도 없습니다. 먼저 members 를 실행하세요."
+        )
+    df = pd.read_csv(csv_path, dtype={"stock_code": str, "ref_date": str, "name": str})
+    save_kospi_members(con, df)
+    print(f"참고: DB 의 krx_kospi_members 가 비어 있어 {csv_path} ({len(df)}행)을 적재했습니다.")
+    return df
+
+
+def find_s2_exits(members_df: pd.DataFrame) -> pd.DataFrame:
+    """S2(연도별 KOSPI 구성)에서 t년 말 존재 → t+1년 말 부재 종목을 추출한다."""
+    years = sorted(members_df["year"].unique().tolist())
+    rows: list[dict[str, object]] = []
+    for y1, y2 in zip(years, years[1:]):
+        sub1 = members_df[members_df["year"] == y1].set_index("stock_code")
+        s2_codes = set(members_df.loc[members_df["year"] == y2, "stock_code"])
+        left_codes = sorted(set(sub1.index) - s2_codes)
+        for code in left_codes:
+            rows.append({
+                "stock_code": code,
+                "s2_name": str(sub1.loc[code, "name"]),
+                "last_year": int(y1),
+                "exit_year": int(y2),
+                "ends_with_0": code.endswith("0"),
+            })
+    return pd.DataFrame(
+        rows, columns=["stock_code", "s2_name", "last_year", "exit_year", "ends_with_0"]
+    )
+
+
+def crosscheck_delisted(
+    members_df: pd.DataFrame,
+    exits_df: pd.DataFrame,
+    kind_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, dict[str, int]]:
+    """S2 이탈 종목과 KIND 폐지 목록을 종목코드로 대조해 일치·불일치 표를 만든다."""
+    all_s2_codes = set(members_df["stock_code"])
+    s2_exit_codes = set(exits_df["stock_code"])
+    kind_codes = set(kind_df["stock_code"])
+
+    both_codes = s2_exit_codes & kind_codes
+    only_s2_codes = sorted(s2_exit_codes - kind_codes)
+    only_kind_codes = sorted(kind_codes - s2_exit_codes)
+
+    exits_by_code = exits_df.set_index("stock_code")
+    kind_by_code = kind_df.set_index("stock_code")
+
+    mismatch_rows: list[dict[str, object]] = []
+    for code in only_s2_codes:
+        r = exits_by_code.loc[code]
+        mismatch_rows.append({
+            "side": "only_s2",
+            "stock_code": code,
+            "name": r["s2_name"],
+            "ends_with_0": bool(r["ends_with_0"]),
+            "s2_last_year": int(r["last_year"]),
+            "s2_exit_year": int(r["exit_year"]),
+            "kind_delist_date": "",
+            "kind_reason": "",
+            "kind_reason_group": "",
+            "in_s2_any_year": True,
+        })
+
+    for code in only_kind_codes:
+        r = kind_by_code.loc[code]
+        mismatch_rows.append({
+            "side": "only_kind",
+            "stock_code": code,
+            "name": r["name"],
+            "ends_with_0": code.endswith("0"),
+            "s2_last_year": pd.NA,
+            "s2_exit_year": pd.NA,
+            "kind_delist_date": r["delist_date"],
+            "kind_reason": r["reason"],
+            "kind_reason_group": r["reason_group"],
+            "in_s2_any_year": code in all_s2_codes,
+        })
+
+    mismatch_df = pd.DataFrame(
+        mismatch_rows,
+        columns=[
+            "side",
+            "stock_code",
+            "name",
+            "ends_with_0",
+            "s2_last_year",
+            "s2_exit_year",
+            "kind_delist_date",
+            "kind_reason",
+            "kind_reason_group",
+            "in_s2_any_year",
+        ],
+    )
+    for col in ("s2_last_year", "s2_exit_year"):
+        mismatch_df[col] = mismatch_df[col].astype("Int64")
+
+    summary = {
+        "s2_exits_total": len(s2_exit_codes),
+        "s2_exits_common": int(exits_df["ends_with_0"].sum()),
+        "s2_exits_other": int((~exits_df["ends_with_0"]).sum()),
+        "kind_total": len(kind_codes),
+        "matched": len(both_codes),
+        "only_s2": len(only_s2_codes),
+        "only_s2_common": int(
+            mismatch_df[(mismatch_df["side"] == "only_s2") & (mismatch_df["ends_with_0"])].shape[0]
+        ),
+        "only_s2_other": int(
+            mismatch_df[(mismatch_df["side"] == "only_s2") & (~mismatch_df["ends_with_0"])].shape[0]
+        ),
+        "only_kind": len(only_kind_codes),
+        "only_kind_2015": int(
+            mismatch_df[
+                (mismatch_df["side"] == "only_kind")
+                & (mismatch_df["kind_delist_date"].str.startswith("2015-"))
+            ].shape[0]
+        ),
+        "only_kind_2016_plus": int(
+            mismatch_df[
+                (mismatch_df["side"] == "only_kind")
+                & (~mismatch_df["kind_delist_date"].str.startswith("2015-"))
+            ].shape[0]
+        ),
+    }
+    return mismatch_df, summary
+
+
+def cmd_crosscheck(
+    db_path: Path = DB_PATH,
+    kind_path: Path = KIND_DELISTED_PATH,
+) -> None:
+    """2단계: KIND 상장폐지 목록을 분류·저장하고 S2 연도별 이탈 종목과 대조한다."""
+    kind_df = read_kind_delisted(kind_path)
+    rules_df = export_kind_delisted_csvs(kind_df)
+
+    with connect_db(db_path) as con:
+        save_kind_delisted(con, kind_df)
+        members_df = load_kospi_members_for_crosscheck(con)
+
+    exits_df = find_s2_exits(members_df)
+    mismatch_df, summary = crosscheck_delisted(members_df, exits_df, kind_df)
+
+    CROSSCHECK_MISMATCH_CSV.parent.mkdir(parents=True, exist_ok=True)
+    mismatch_df.to_csv(CROSSCHECK_MISMATCH_CSV, index=False, encoding="utf-8-sig")
+
+    print(
+        f"KIND 상장폐지 목록: {len(kind_df)}건 "
+        f"({kind_df['delist_date'].min()} ~ {kind_df['delist_date'].max()})"
+    )
+    print("\n=== 폐지 사유 분류별 집계 ===")
+    group_counts = kind_df["reason_group"].value_counts()
+    for g in ("부실", "합병·지주전환", "자진·기타", "미분류"):
+        if g in group_counts:
+            print(f"  {g}: {int(group_counts[g])}건")
+
+    print("\n=== 폐지 사유 문자열별 분류 규칙 (delist_reason_rules.csv) ===")
+    print(rules_df.to_string(index=False))
+
+    print("\n=== S2 연도별 이탈 종목 수 (t년 말 존재 → t+1년 말 부재) ===")
+    exit_by_yr = (
+        exits_df.groupby(["last_year", "exit_year"])
+        .agg(
+            total=("stock_code", "count"),
+            ends_with_0=("ends_with_0", "sum"),
+            other=("ends_with_0", lambda s: int((~s).sum())),
+        )
+        .reset_index()
+    )
+    print(exit_by_yr.to_string(index=False))
+
+    print("\n=== S2 이탈 ↔ KIND 폐지 대조 요약 ===")
+    print(
+        f"  S2 이탈 합계: {summary['s2_exits_total']}개 "
+        f"(끝자리 0: {summary['s2_exits_common']}개, 비보통주 등 기타: {summary['s2_exits_other']}개)"
+    )
+    print(f"  KIND 폐지 합계: {summary['kind_total']}개")
+    print(f"  양쪽 일치: {summary['matched']}개")
+    print(
+        f"  S2 에만 있음 (only_s2): {summary['only_s2']}개 "
+        f"(끝자리 0: {summary['only_s2_common']}개, 기타: {summary['only_s2_other']}개)"
+    )
+    print(
+        f"  KIND 에만 있음 (only_kind): {summary['only_kind']}개 "
+        f"(2015년 폐지: {summary['only_kind_2015']}개, 2016~2025년 폐지: {summary['only_kind_2016_plus']}개)"
+    )
+
+    print("\n=== 불일치 목록: only_s2 (끝자리 0 종목) ===")
+    s2_common_mis = mismatch_df[(mismatch_df["side"] == "only_s2") & (mismatch_df["ends_with_0"])]
+    if s2_common_mis.empty:
+        print("  (없음)")
+    else:
+        print(
+            s2_common_mis[["stock_code", "name", "s2_last_year", "s2_exit_year"]].to_string(
+                index=False
+            )
+        )
+
+    print("\n=== 불일치 목록: only_kind (2016~2025년 폐지) ===")
+    kind_post2015 = mismatch_df[
+        (mismatch_df["side"] == "only_kind")
+        & (~mismatch_df["kind_delist_date"].str.startswith("2015-"))
+    ]
+    if kind_post2015.empty:
+        print("  (없음)")
+    else:
+        print(
+            kind_post2015[
+                ["stock_code", "name", "kind_delist_date", "kind_reason_group", "in_s2_any_year"]
+            ].to_string(index=False)
+        )
+
+    print(
+        f"\n저장 완료: {db_path}, {KIND_GROUPED_CSV}, {DELIST_RULES_CSV}, {CROSSCHECK_MISMATCH_CSV}"
+    )
+
+
+# ── 3~6단계: 순차 구현 예정 ──────────────────────────────────────
 def _not_implemented(command: str) -> None:
     sys.exit(f"'{command}' 명령은 아직 구현 전입니다 (다음 단계에서 순차 구현 예정).")
-
-
-def cmd_crosscheck() -> None:
-    _not_implemented("crosscheck")
 
 
 def cmd_corps(limit: int | None) -> None:
