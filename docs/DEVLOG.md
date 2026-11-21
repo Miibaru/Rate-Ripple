@@ -157,12 +157,20 @@
   - 화면 구성(선택): "그림+수치+시계열 (추천)" — 누적 전달률 그림, 핵심 수치 카드, 기준금리·대출금리 원자료 시계열
   - 그래프 방식(선택): "matplotlib 재사용 (추천)" — 05 의 plot_cumulative() 를 그대로 사용
   - 배포(선택): "로컬 실행까지만 (추천)"
+  - 06-1 제안 승인(원문): "모두 선택지A로 하자" — 진입점 app/app.py + 화면 app/screen_transmission.py, 저장소 루트를 sys.path 에 추가해 import, 시계열 함수는 analysis/plot_transmission.py 에 추가, CSV 읽기에 st.cache_data 적용
   - 이유: (직접 채워 넣을 것)
 - AI가 제안했지만 채택하지 않은 것과 이유:
   - 화면 구성: 그림+수치만(보고서와 거의 같음), 모형 전환 선택 상자 추가(작업·설명 증가) — 사용자가 추천안 선택
   - 그래프 방식: Altair 대화형 차트(보고서 그림과 코드가 달라 일치 확인 필요) — 사용자가 matplotlib 선택
   - 배포: Streamlit Community Cloud 배포 — 화면 3개 이후로 미룸
+  - 06-1 (Gemini 제안): pages/ 멀티페이지 구성, PYTHONPATH=. 로 실행, pyproject.toml + pip install -e ., 시계열 함수를 화면 파일 안에 작성, st.cache_data 미적용 — 사용자가 모두 A 선택
 - 검증 방법과 결과(수치):
-  - (06-2 보고서에서 화면 수치와 CSV 대조 예정)
+  - 06-1 (docs/reports/06-1_plan.md, Gemini 커밋 ddc56af·67893a2): 구현 계획 5줄과 선택지 4개, 설치 전 streamlit 미설치 확인
+  - 06-2 (docs/reports/06-2_screen1.md, Gemini 커밋 247bf5a·ec67290): streamlit==1.67.0, app/app.py, app/screen_transmission.py, plot_transmission.py 에 load_rate_series()·plot_rate_series() 추가(기존 함수 불변, 보고서 그림 재생성 시 변경 없음). AppTest 예외·오류·경고 없음
+  - 화면 수치 대조(출처 transmission_coefs.csv·transmission_timing.csv, main K=12 HAC 4): B_0 0.44 (0.4372), B_1 0.78 (0.7754), B_12 0.68 (0.6845) 신뢰구간 0.38~0.99, 90% 도달 1개월 — 05 단계 Claude 재계산 값과 일치
+  - 자료 기간 캡션: 기준금리 2008-03 ~ 2026-10 (224개월), 대출평균 2008-03 ~ 2026-09 (223개월) — 03-1 기록과 일치
+  - Claude 캡처 확인(docs/figures/app_screen1.png): 지시서 순서·항목 그대로, 한글 정상, 지시서 외 요소 없음
 - 막힌 점 / 다음 할 일:
-  - 지시서 06 작성. 다음: Gemini 06-1 구현 계획 제안
+  - 첫 실행 때 app/app.py 이름이 app 폴더와 겹쳐 import 오류 → app/ 도 sys.path 에 넣고 from screen_transmission import 로 해결
+  - 수치 카드는 "0.44%p" 로만 표시, "기준금리 1%p 당" 단위는 아래 캡션에만 있음
+  - 최소 범위(분석 ①, 화면 1개, 보고서 분석 ① 절) 완료
