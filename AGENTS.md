@@ -20,7 +20,7 @@ git pull
 pip install --user --break-system-packages -r requirements.txt
 git branch --show-current && python -c "import pandas; print(pandas.__version__)"
 ```
-마지막 줄이 `claude/gifted-turing-2ir62z` 와 `3.1.1` 이 아니면 작업을 시작하지 말고 보고한다.
+마지막 줄이 `claude/gifted-turing-2ir62z` 와 `2.3.3` 이 아니면 작업을 시작하지 말고 보고한다. (pandas 는 2026-11-21 pykrx 제약으로 3.1.1 → 2.3.3, docs/reports/02-2_workflow_and_members.md)
 
 ## 작업 방식
 1. 지시받은 `docs/tasks/NN_*.md` 하나만 진행한다. 지시서의 단계를 순서대로, 한 번에 한 단계씩.
