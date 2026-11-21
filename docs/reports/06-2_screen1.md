@@ -81,6 +81,17 @@ Collecting usage statistics. To deactivate, set browser.gatherUsageStats to fals
   Stopping...
 ```
 
+### 3) 커밋·푸시 후 최종 상태 확인
+```bash
+git status
+```
+```text
+On branch claude/gifted-turing-2ir62z
+Your branch is up to date with 'origin/claude/gifted-turing-2ir62z'.
+
+nothing to commit, working tree clean
+```
+
 ## 결과 정리
 - **Streamlit 버전**: `1.67.0` (`requirements.txt` 에 `streamlit==1.67.0` 고정 추가)
 - **화면 캡처 파일**: `docs/figures/app_screen1.png` (`536,114 bytes`, `/usr/bin/chromium` 헤드리스 전체 페이지 캡처, 이미지 2개 및 한글 텍스트 정상 렌더링 확인)
