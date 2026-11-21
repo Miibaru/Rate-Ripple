@@ -38,7 +38,10 @@
 
 출처: `data/processed/transmission_timing.csv`, `data/processed/transmission_coefs.csv` (`analysis/transmission.py` 의 `main()` → `fit_dl()`, `cumulative()`, `timing()`)
 
-*(그림 예정: 시차별 누적 전달률과 95% 신뢰구간 — `docs/figures/transmission_cumulative.png`)*
+![시차별 누적 전달률](figures/transmission_cumulative.png)
+
+**그림 1.** 기준금리 1%p 변화 후 k개월까지의 누적 전달률 B_k. 실선은 주 결과(2009-04 ~ 2026-09, K=12), 음영은 그 95% 신뢰구간(HAC 시차 4, B_k ± 1.96·누적 표준오차), 회색 점선은 금융위기 포함 점검(2008-10 ~ , K=6), 가는 점선은 완전 전달(B_k = 1)이다.
+출처: `data/processed/transmission_coefs.csv` (`analysis/transmission.py`) → `analysis/plot_transmission.py` 의 `plot_cumulative()`
 
 ### 2.3 답
 2009년 4월 ~ 2026년 9월 자료에서 기준금리가 1%p 변하면 예금은행 신규 대출금리(대출평균)는 **같은 달 약 0.4%p, 다음 달까지 약 0.75%p** 움직였고, 최종 누적분의 90% 가 **1개월 안에** 반영되었다. 12개월 누적 전달률은 **약 0.68** (95% 신뢰구간 약 0.38~0.99)로 1보다 작아 전달이 불완전했다. 금융위기 직후(2008-10 ~ 2009-03)를 표본에 넣으면 같은 달 반응이 0.23으로 약해지고 90% 도달이 2개월로 늦어졌다.
