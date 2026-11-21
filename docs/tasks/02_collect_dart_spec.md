@@ -1,7 +1,148 @@
 # 작업 지시 02 · collect_dart.py 구현 명세
 
-담당: Codex 또는 Gemini (구현), 판단: 사용자
-먼저 `CLAUDE.md` 를 읽고, `collect_ecos.py` 의 스타일(작은 함수, 한국어 주석·메시지, `.env` 키 로딩, SQLite 저장)을 따른다.
+담당: Gemini (코드·워크플로 파일), 사용자 (Secrets 등록·Actions 실행·판단), Claude (main 병합·확인)
+먼저 `AGENTS.md` 세션 시작 체크리스트를 실행하고 `CLAUDE.md` 를 읽는다. `collect_ecos.py` 의 스타일(작은 함수, 한국어 주석·메시지, SQLite 저장)을 따른다. 단계마다 `docs/reports/02-N_*.md` 보고서를 올린다.
+
+## 실행 환경: GitHub Actions (2026-11-21 갱신)
+키가 필요한 수집은 GitHub Actions 에서만 한다 (지시서 04, AGENTS.md). Gemini 는 키를 다루지 않고, 코드를 쓴 뒤 Actions 가 커밋한 결과 파일로 보고한다.
+
+사용자 결정 (2026-11-21):
+| 항목 | 결정 |
+|---|---|
+| 원자료 보관 | "artifact 보관 (추천)" — `data/data.db` 는 커밋하지 않고 Actions artifact `dart-db`(90일 보관)로 남긴다. 다음 실행은 가장 최근 `dart-db` 를 내려받아 이어 쓴다. 커밋은 정리된 CSV 와 확인용 출력만 |
+| KRX 로그인 | "Secrets 에 바로 등록" — `KRX_ID`, `KRX_PW` 를 저장소 Secrets 에 등록하고 처음부터 로그인해서 실행 |
+
+작업 흐름 (명령마다 반복):
+1. Gemini 가 명령을 구현하고, 키 없이 할 수 있는 확인(`--help`, 키가 없을 때 안내 메시지로 멈추는지, 문법 오류 없음)만 하고 커밋·푸시한다.
+2. 사용자가 Actions → "DART 수집" → Run workflow 에서 브랜치 `claude/gifted-turing-2ir62z`, 명령, 추가 인자를 골라 실행한다.
+3. 워크플로가 결과 CSV 와 실행 출력(`data/processed/dart_review/last_<명령>.txt`)을 작업 브랜치에 커밋한다.
+4. Gemini 가 `git pull` 후 그 파일로 보고서를 쓴다. 판단할 것이 있으면 멈춘다.
+
+키 읽기: `DART_API_KEY`, `KRX_ID`, `KRX_PW` 를 **환경변수에서 먼저** 읽고, 없을 때만 `.env` 를 읽는다 (`collect_ecos.py` 의 `.env` 읽기 방식 재사용, python-dotenv 는 추가하지 않음). 셋 다 출력·로그·예외 메시지·파일에 절대 쓰지 않는다. 필요한 키가 없으면 어떤 키가 없는지 이름만 말하고 종료한다.
+
+### 워크플로 파일 `.github/workflows/collect_dart.yml`
+아래 내용 **그대로** 만든다. 바꾸고 싶은 점은 바꾸지 말고 보고서에 제안으로 적는다. `.github/workflows/` 푸시가 `workflow scope` 문제로 거절되면 우회하지 말고 멈춘다.
+
+```yaml
+# DART·KRX 수집 → 정리 CSV 커밋, 원자료 DB(data/data.db)는 artifact 로 보관
+# 수동 실행 전용 (Actions 탭 → Run workflow). push 때 자동 실행하지 않는다.
+name: DART 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "실행할 명령"
+        required: true
+        type: choice
+        options: [members, crosscheck, corps, fs, dump, extract]
+      args:
+        description: "추가 인자 (예: --years 2015 / --limit 5 / dump 는 corp_code 연도)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: collect-dart
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: 패키지 설치
+        run: pip install -r requirements.txt
+
+      - name: 추가 인자 형식 확인
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          PATTERN='^[A-Za-z0-9_ -]*$'
+          [[ "$ARGS" =~ $PATTERN ]] || { echo "추가 인자에는 영문·숫자·공백·-·_ 만 쓸 수 있습니다"; exit 1; }
+
+      - name: 이전 원자료 DB 내려받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p data
+          RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dart-db&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -n dart-db -D data
+            echo "이전 실행($RUN_ID)의 data.db 를 이어서 씁니다."
+          else
+            echo "보관된 data.db 가 없어 새로 시작합니다."
+          fi
+
+      - name: 수집 실행
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+          COMMAND: ${{ inputs.command }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          set -o pipefail
+          mkdir -p data/processed/dart_review
+          python collect_dart.py "$COMMAND" $ARGS 2>&1 | tee "data/processed/dart_review/last_${COMMAND}.txt"
+
+      - name: 원자료 DB 보관 (artifact)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dart-db
+          path: data/data.db
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: 비밀값 노출 검사
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          for v in "$DART_API_KEY" "$KRX_ID" "$KRX_PW"; do
+            [ -z "$v" ] && continue
+            if grep -rqF -- "$v" data/processed; then
+              echo "커밋할 파일에 비밀값이 들어 있어 중단합니다."; exit 1
+            fi
+          done
+
+      - name: 결과 커밋
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+          else
+            git commit -m "DART 수집: $COMMAND (GitHub Actions)"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi
+```
+
+설계 메모 (보고서에 옮길 필요 없음)
+- 입력값은 `run:` 안에 `${{ }}` 로 직접 넣지 않고 환경변수로 넘긴다. `args` 는 여러 단어로 나뉘어야 해서 따옴표 없이 쓰므로, 앞 단계에서 쓸 수 있는 문자를 제한한다.
+- `이전 원자료 DB 내려받기`: 이름이 `dart-db` 인 만료되지 않은 artifact 중 가장 최근 것을 고른다. 실패한 실행의 artifact 도 대상이다 (중간까지 받은 자료를 잃지 않기 위해). 90일 동안 실행이 없으면 만료되어 처음부터 다시 수집한다.
+- `원자료 DB 보관` 은 `if: always()` — 수집이 오류(예: 호출 한도 `020`)로 멈춰도 그때까지 받은 자료를 남긴다.
+- `tee` 로 남기는 실행 출력은 Actions 로그와 달리 비밀값이 자동으로 가려지지 않는다. 그래서 커밋 전에 비밀값이 파일에 있는지 검사한다.
+- 실행 시간이 길어 그 사이 작업 브랜치에 다른 커밋이 생길 수 있으므로 푸시 전에 `pull --rebase` 한다.
+- `upload-artifact@v7` 은 2026-11-21 기획 단계에서 `action.yml` 이 `node24` 임을 확인했다 (v4·v5 는 node20).
+- `timeout-minutes: 150` 은 안전장치다. 오래 걸리는 `fs` 는 스크립트가 `--max-minutes`(기본 120) 안에서 스스로 멈추고 정상 종료해야 한다 (아래 명령행).
 
 ## 사용자가 정한 설계 (2026-11-18)
 | 항목 | 결정 | 의미 |
@@ -30,11 +171,11 @@
 - `pykrx.stock.get_market_ticker_list(<그날>, market="KOSPI")` 와 `get_market_ticker_name` 으로 종목코드·이름 → `krx_kospi_members`.
 - 우선주 등 보통주가 아닌 종목은 3단계 매핑에서 걸러진다. 걸러진 개수를 보고한다.
 - **KRX 로그인 필요**: pykrx 최신 README 에 따르면 KRX 로그인이 필요한 API 는 환경변수 `KRX_ID`, `KRX_PW` 가 있어야 한다.
-  `.env` 에서 이 두 값을 읽어 `pykrx` 를 import 하기 **전에** `os.environ` 에 넣는다 (`collect_ecos.py` 의 `.env` 읽기 방식 재사용, python-dotenv 는 추가하지 않음).
-  비밀번호이므로 출력·로그·예외 메시지에 절대 나오지 않게 한다.
-- **먼저 동작 확인**: pykrx 가 2015년 날짜로 정상 목록을 주는지 1개 연도로 시험하고 종목 수를 보고한다.
-  막히면(빈 결과, 로그인 요구 등) 즉시 멈추고 보고한다. 우회 방법은 사용자와 정한다.
-- 동작이 확인되면 `requirements.txt` 에 `pykrx` 추가. 이유: "과거 시점의 KOSPI 상장 종목 목록(생존편향 방지)".
+  Actions 에서는 Secrets 가 환경변수로 들어온다. `.env` 로 실행할 때는 `pykrx` 를 import 하기 **전에** 두 값을 `os.environ` 에 넣는다.
+  비밀번호이므로 출력·로그·예외 메시지·파일에 절대 나오지 않게 한다.
+- **먼저 동작 확인**: Actions 에서 `members --years 2015` 로 1개 연도만 시험하고 종목 수를 보고한다.
+  막히면(빈 결과, 로그인 실패, 해외 IP 차단 등) 즉시 멈추고 보고한다. 우회 방법은 사용자와 정한다.
+- `pykrx` 는 Actions 가 설치할 수 있도록 **처음부터** `requirements.txt` 에 넣는다. 버전은 코드 작성 시 설치한 실제 버전으로 `==` 고정. 이유: "과거 시점의 KOSPI 상장 종목 목록(생존편향 방지)". 시험에서 막혀 다른 방법으로 바꾸면 그때 뺀다.
 
 ### 2단계 · 상장폐지 대조 (S1, KRX KIND)
 - 사용자가 KIND(kind.krx.co.kr) → 상장폐지현황에서 시장=유가증권, 기간 2015-01-01~2025-12-31 로 내려받은 파일이
@@ -68,7 +209,13 @@
 ### 6단계 · 계정 추출
 - `dart_fs_raw` → `dart_firm_year` (아래 매핑).
 - P2 결정: 분석에 쓰는 결과는 `data/processed/` 에 CSV 로도 내보내 커밋한다 —
-  `dart_firm_year.csv`, `kospi_members.csv`, `kind_delisted_grouped.csv`. 원자료(`dart_fs_raw`)는 DB 에만 둔다.
+  `dart_firm_year.csv`, `kospi_members.csv`, `kind_delisted_grouped.csv`, `dart_corp.csv`. 원자료(`dart_fs_raw`)는 DB 에만 둔다 (DB 는 artifact).
+
+### 확인용 출력 (`data/processed/dart_review/`, 커밋)
+Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록, 사람이 확인할 표는 이 폴더에 CSV 로 쓴다. 예:
+`crosscheck_mismatch.csv`(한쪽에만 있는 종목), `delist_reason_rules.csv`(사유 문자열 → 분류 초안), `special_stocks.csv`(리츠·DR 등 후보),
+`corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도·status 별 호출 수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용).
+각 명령의 화면 출력은 워크플로가 `last_<명령>.txt` 로 남긴다.
 
 ## 계정 매핑 (먼저 확인하고 확정)
 `account_id`(XBRL 태그)로 찾고, 없으면 `account_nm` 으로 찾는다. **아래 태그·이름은 후보이므로 확정 전에 검증한다.**
@@ -85,7 +232,7 @@
 - D3 규칙: `interest_expense` 가 있으면 그것, 없으면 `interest_paid` 의 절댓값. 어느 쪽을 썼는지 `interest_source` 에 `IS`/`CF`/`NA` 로 남긴다.
 - 금액 문자열은 쉼표 제거 후 정수 변환, 괄호·'-' 음수 처리. 단위는 원.
 
-## SQLite 스키마 (`data/data.db`)
+## SQLite 스키마 (`data/data.db`, Actions artifact `dart-db` 로 보관)
 ```
 krx_kospi_members (year, ref_date, stock_code, name, PRIMARY KEY (year, stock_code))
 kind_delisted     (stock_code, name, delist_date, reason, reason_group, PRIMARY KEY (stock_code, delist_date))
@@ -99,11 +246,13 @@ dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, 
 ```
 
 ## API 운영 규칙
-- 키는 `.env` 의 `DART_API_KEY`. 오류 메시지·로그에서 키를 `***` 로 가린다 (`collect_ecos.py` 와 같은 버그를 만들지 말 것).
+- 키는 환경변수(Actions Secrets) `DART_API_KEY`, 없으면 `.env`. 오류 메시지·로그에서 키를 `***` 로 가린다 (`collect_ecos.py` 와 같은 버그를 만들지 말 것).
 - 응답 `status`: `000` 정상, `013` 데이터 없음(로그에 기록하고 넘어감), `020` 호출 한도 초과(즉시 중단하고 안내).
 - **재개 가능**: `dart_fetch_log` 에 이미 `000`/`013` 으로 기록된 (기업, 연도)는 건너뛴다.
 - 호출 간 짧은 대기(예: 0.1–0.2초). 실행 전에 예상 호출 수(`company.json` 기업 수 + 재무제표 기업-연도 수)를 출력하고,
   하루 한도(20,000건)를 넘으면 나눠 실행하도록 안내한다.
+- **시간 상한**: `fs` 는 `--max-minutes`(기본 120)를 넘기 전에 새 요청을 멈추고, 받은 데까지 저장한 뒤 남은 건수를 출력하고 **정상 종료**한다. 다시 실행하면 이어서 받는다.
+- `020`(한도 초과)이면 그때까지 저장하고 **0이 아닌 종료 코드**로 끝낸다 (이 경우 워크플로는 커밋하지 않지만 DB 는 artifact 로 남는다).
 
 ## 명령행
 ```
@@ -114,12 +263,23 @@ python collect_dart.py fs                      # 5단계: 재무제표 원자료
 python collect_dart.py dump <corp_code> <year> # 계정 매핑 확인용 원자료 출력
 python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_firm_year
 ```
+공통 옵션 (Actions 의 "추가 인자" 칸에 넣는다)
+- `--years 2015` 또는 `--years 2015-2017` — 연도 제한 (기본 2015–2025). `members`, `fs` 에서 사용
+- `--limit N` — 앞의 N개 기업만 (시험 실행용). `corps`, `fs` 에서 사용
+- `--max-minutes M` — `fs` 시간 상한 (기본 120)
 
 ## 검증 (결과는 숫자로 보고, DEVLOG 에 기록)
 - 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → CFS 있음 → 영업이익·이자 둘 다 있음
 - 폐지 기업: 연도별 이탈 수, KIND 와 일치/불일치 수, 사유 분류별 개수
 - 연도별 `interest_source` 비율 (IS / CF / NA)
 - 대조: 기업 3곳(폐지 기업 1곳 포함)의 영업이익·이자비용을 DART 웹사이트 사업보고서와 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
+
+## 진행 순서 (보고서 02-N)
+- **02-1 (Gemini)**: 코드 전에 3~5줄 제안 → `docs/reports/02-1_plan.md` → 사용자 확인. `collect_dart.py` 의 함수 구성, 키 읽기 순서, `--max-minutes` 처리 방법, 키 없이 할 수 있는 확인 방법을 적는다.
+- **02-2 (Gemini)**: 워크플로 파일(위 YAML 그대로) + 공통 부분(키 읽기, DB, 옵션, 키 가리기) + `members` 구현. `requirements.txt` 에 `pykrx` 고정. 키 없이 실행했을 때 키 이름만 말하고 멈추는지 보고.
+- **02-3 (Claude)**: 워크플로 파일을 main 에 병합 (실행 버튼은 main 에 파일이 있어야 나타난다). 사용자 확인 후.
+- **02-4 (사용자)**: Secrets 에 `DART_API_KEY`, `KRX_ID`, `KRX_PW` 등록 → Actions 에서 `members`, 추가 인자 `--years 2015` 실행 → 실행 시간(분) 메모.
+- **02-5 (Gemini)**: `kospi_members.csv`, `last_members.txt` 로 1단계 동작 확인 보고. 이후 2~6단계도 같은 흐름(구현 → 사용자 실행 → 보고)으로 한 단계씩, 보고서 번호를 이어서 붙인다.
 
 ## 완료 기준
 - [ ] 1단계 pykrx 동작 확인 결과 보고 후 진행

@@ -214,3 +214,20 @@
   - README 검수(원문): "제미나이에게 readme 검수를 시켰어" — Gemini 커밋 63ec0b4: 표 단위를 각 행에 병기(0.44%p 등), HAC 시차 4·대상 금리 명시, 그림 설명 추가, 항목 코드 전체 표기, 직접 수집 명령을 --start 200803 으로 수정(collect_ecos.py 기본값 201001 이 표본 시작보다 늦음 — Claude 초안의 실제 오류), 구조에 워크플로·docs/figures 추가, "작업 방식" 문단에 Claude·Gemini 역할 구분
     - Claude 확인: 수치는 05·06 검산 값과 같음, collect_ecos.py 214행 기본값 201001 확인
   - 다음: 분석 ② — 지시서 02 를 GitHub Actions 수집 방식으로 갱신
+
+## 2026-11-21 · 분석 ② 준비: 지시서 02 를 GitHub Actions 수집으로 갱신
+- 목표: 키가 필요한 DART·KRX 수집을 지시서 04 규칙(Actions 에서만)에 맞추기
+- 내가 내린 결정과 이유:
+  - 요청(원문): "지시서 02 Actions 수집 방식으로 갱신해줘"
+  - 원자료 보관(선택): "artifact 보관 (추천)" — data.db 는 Actions artifact(90일)로 남기고 다음 실행이 이어 씀, 커밋은 정리 CSV·확인용 출력만
+  - KRX 로그인(선택): "Secrets 에 바로 등록" — KRX_ID·KRX_PW 를 저장소 Secrets 에 등록
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - 원자료 보관: 매번 처음부터 수집(계정 매핑을 고칠 때마다 수천 건 재호출), 원자료 CSV 커밋(용량이 크고 CLAUDE.md 규칙 변경 필요)
+  - KRX 로그인: 로그인 없이 먼저 시험 후 결정(Claude 추천) — 사용자가 바로 등록 선택
+- 검증 방법과 결과(수치):
+  - upload-artifact 버전: v4·v5 는 node20, v6·v7 은 node24, v8 없음 → v7 사용 (2026-11-21 action.yml 확인)
+  - 지시서의 워크플로 YAML 을 파이썬 yaml 로 읽어 단계 9개·명령 6개 확인, artifact 선택 jq 식을 예시 JSON 으로 시험(만료 제외 최신 선택, 없으면 빈 값), 추가 인자 검사식이 `; rm`·`$(id)` 를 거부함 확인. 실제 Actions 실행은 아직 안 함
+- 막힌 점 / 다음 할 일:
+  - GitHub 호스팅 러너(해외 IP)에서 KRX 로그인·pykrx 가 동작하는지 모름 → 02-4 의 members --years 2015 시험으로 확인
+  - 다음: Gemini 02-1 (collect_dart.py 구현 계획 제안)
