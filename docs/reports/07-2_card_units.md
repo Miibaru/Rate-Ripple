@@ -119,3 +119,93 @@ nothing to commit, working tree clean
 
 ## 문제 / 이상한 점
 - `layout="centered"` 의 본문 폭 안에 `st.columns(4)` 로 4개 카드를 나란히 둔 상태에서 `(기준금리 1%p 당)` 을 라벨에 붙이자 Streamlit `st.metric` 기본 스타일(`white-space: nowrap; text-overflow: ellipsis`)에 의해 카드 1~3 라벨이 모두 말줄임(`...`)으로 잘렸다. 지시서 `07_card_units.md` 규칙에 따라 추가 수정을 하지 않고 캡처와 선택지를 보고한다.
+
+## 재실행 2026-11-21
+- 사용자 결정: 선택지 1 (카드 2행 × 2열 배치, `st.columns(2)` 두 행)
+
+### 한 일
+- `app/screen_transmission.py` 의 `render_transmission_screen()` 에서 수치 카드 배치를 `st.columns(4)` 에서 `st.columns(2)` 두 행(2행 × 2열)으로 변경했다.
+- `AppTest` 로 4개 카드 라벨·값·`help` 및 예외·오류·경고 없음을 확인했다.
+- 헤드리스 Chromium(`1280×1892`, 2x)으로 `docs/figures/app_screen1.png` 를 재캡처하고 육안 확인했다.
+
+### 실행 명령
+```bash
+python -c "
+from streamlit.testing.v1 import AppTest
+
+at = AppTest.from_file('app/app.py').run(timeout=30)
+print('AppTest exceptions:', at.exception)
+print('AppTest errors:', at.error)
+print('AppTest warnings:', at.warning)
+for i, m in enumerate(at.metric, 1):
+    print(f'metric {i}: label={m.label!r}, value={m.value!r}, help={m.help!r}')
+" && git diff app/screen_transmission.py
+```
+
+### 출력
+#### 1) `AppTest` 검증 및 diff 확인
+```text
+2026-11-21 00:53:11.290 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+AppTest exceptions: ElementList()
+AppTest errors: ElementList()
+AppTest warnings: ElementList()
+metric 1: label='같은 달 반응 B_0 (기준금리 1%p 당)', value='0.44%p', help=''
+metric 2: label='1개월 누적 B_1 (기준금리 1%p 당)', value='0.78%p', help=''
+metric 3: label='12개월 누적 B_12 (기준금리 1%p 당)', value='0.68%p', help='95% 신뢰구간 (B_12 ± 1.96·cum_se): 0.38 ~ 0.99 (기준금리 1%p 당 %p)'
+metric 4: label='최종값의 90% 도달', value='1개월', help=''
+diff --git a/app/screen_transmission.py b/app/screen_transmission.py
+index 74e8362..cb27912 100644
+--- a/app/screen_transmission.py
++++ b/app/screen_transmission.py
+@@ -91,11 +91,13 @@ def render_transmission_screen() -> None:
+     m = extract_metrics(main_df, timing_df)
+     p = extract_rate_periods(rates_df)
+ 
+-    # 1. 핵심 수치 카드 4개
+-    col1, col2, col3, col4 = st.columns(4)
+-    col1.metric(label="같은 달 반응 B_0 (기준금리 1%p 당)", value=f"{m['b0']:.2f}%p")
+-    col2.metric(label="1개월 누적 B_1 (기준금리 1%p 당)", value=f"{m['b1']:.2f}%p")
+-    col3.metric(
++    # 1. 핵심 수치 카드 4개 (2행 × 2열 배치)
++    row1_col1, row1_col2 = st.columns(2)
++    row1_col1.metric(label="같은 달 반응 B_0 (기준금리 1%p 당)", value=f"{m['b0']:.2f}%p")
++    row1_col2.metric(label="1개월 누적 B_1 (기준금리 1%p 당)", value=f"{m['b1']:.2f}%p")
++
++    row2_col1, row2_col2 = st.columns(2)
++    row2_col1.metric(
+         label="12개월 누적 B_12 (기준금리 1%p 당)",
+         value=f"{m['b12']:.2f}%p",
+         help=(
+@@ -103,7 +105,7 @@ def render_transmission_screen() -> None:
+             f"{m['b12_low']:.2f} ~ {m['b12_high']:.2f} (기준금리 1%p 당 %p)"
+         ),
+     )
+-    col4.metric(label="최종값의 90% 도달", value=f"{m['k90']}개월")
++    row2_col2.metric(label="최종값의 90% 도달", value=f"{m['k90']}개월")
+     st.caption(
+         f"단위: 기준금리 1%p 당 %p "
+         f"(주 결과 {m['sample_start']} ~ {m['sample_end']}, K={m['K']}, HAC 시차 {m['hac_lags']}) · "
+```
+
+#### 2) 헤드리스 Streamlit 실행 로그 및 재캡처 결과
+```text
+render ready: {'hasEnd': True, 'loaded': 2, 'totalImgs': 2, 'h': 1892}
+saved screenshot: docs/figures/app_screen1.png 558023 bytes
+=== streamlit log ===
+
+Collecting usage statistics. To deactivate, set browser.gatherUsageStats to false.
+
+2026-11-21 00:53:13.905 Uvicorn server started on 127.0.0.1:8501
+
+  You can now view your Streamlit app in your browser.
+
+  URL: http://127.0.0.1:8501
+
+  Stopping...
+```
+
+### 결과 정리
+- **캡처 경로**: `docs/figures/app_screen1.png` (`558,023 bytes`)
+- **카드 줄 깨짐 여부 한 줄 확인**: 2행 × 2열 배치로 카드 1~4의 모든 라벨(`(기준금리 1%p 당)` 포함)·값·`help` 아이콘이 잘림이나 겹침 없이 한 줄씩 정상 표시된다.
+- **사용자가 결정할 것**: 없음 (`docs/tasks/07_card_units.md` 완료)
+- **문제 / 이상한 점**: 없음
