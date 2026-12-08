@@ -35,7 +35,7 @@ git branch --show-current && python -c "import pandas; print(pandas.__version__)
 
 ## 절대 규칙 (CLAUDE.md 요약)
 - `.env` 의 `ECOS_API_KEY`, `DART_API_KEY`, `KRX_ID`, `KRX_PW` 를 코드·로그·오류 메시지·커밋에 넣지 않는다. 예외 메시지에 URL 이 들어가면 키를 `***` 로 가린다.
-- `.env` 와 `data/data.db` 는 커밋하지 않는다. 커밋하는 데이터는 `data/processed/*.csv`(정리된 표)와 `inputs/`(손으로 내려받은 원본)뿐이다.
+- `.env` 와 `data/data.db` 는 커밋하지 않는다. 커밋하는 데이터는 `data/processed/*.csv`(정리된 표)와 `inputs/README.md`(원본 내려받는 방법)뿐이다. 손으로 받은 원본 파일은 커밋하지 않는다.
 - **키가 필요한 데이터 수집은 GitHub Actions 에서만 한다** (docs/tasks/04_actions_collect.md). Antigravity 환경에서는 키를 찾거나 읽으려 하지 말고, 커밋된 `data/processed/*.csv` 로 작업한다. 수집이 필요하면 멈추고 사용자에게 Actions 실행을 요청한다.
 - 숫자를 지어내지 않는다. 통계표 코드, XBRL 계정 태그, 결과 수치는 API 응답이나 코드 실행으로만 확정한다.
 - 주석·메시지·커밋 메시지는 한국어. 커밋은 단계마다 작게, 한국어 한 줄.
