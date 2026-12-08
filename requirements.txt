@@ -9,3 +9,5 @@ matplotlib==3.11.2
 streamlit==1.67.0
 # 과거 시점의 KOSPI 상장 종목 목록(생존편향 방지) (docs/reports/02-2_workflow_and_members.md)
 pykrx==1.2.9
+# KIND 상장폐지현황 HTML 표 읽기 (pd.read_html flavor="lxml") (docs/reports/02-7_crosscheck.md)
+lxml==6.1.3
