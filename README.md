@@ -1,5 +1,15 @@
 # rate-ripple — 금리 파급효과 분석 대시보드
 
+> Source available for review only; all rights reserved.
+
+**English summary.** rate-ripple measures how Bank of Korea policy-rate changes pass through to households and firms, using only public data.
+
+- **Method:** a monthly distributed-lag regression (12 lags, Newey-West HAC standard errors) of new bank lending rates on the base rate, 2009-04 – 2026-09; finding: about 0.78 %p of a 1 %p change reaches new lending rates within one month (`analysis/transmission.py`).
+- **Data pipeline:** `collect_ecos.py` (Bank of Korea ECOS API) and `collect_dart.py` (OpenDART financial statements, firm-level analysis in progress) run in GitHub Actions with repository secrets, store raw data in SQLite, and commit only tidy CSVs to `data/processed/`.
+- **Stack:** Python 3.11+, pandas, statsmodels, SQLite, matplotlib, Streamlit, GitHub Actions.
+- **Run (no API key needed):** `pip install -r requirements.txt` then `streamlit run app/app.py`.
+- **See:** the cumulative pass-through chart and dashboard screenshot below (`docs/figures/`) and the report in `docs/report.md` (Korean).
+
 기준금리 변화가 가계와 기업에 어떻게 번지는지 한국은행·금융감독원 공공 데이터로 분석하는 프로젝트입니다.
 결과는 Streamlit 대시보드와 짧은 보고서(`docs/report.md`)로 정리합니다.
 
@@ -45,7 +55,7 @@ streamlit run app/app.py
 | 예금은행 대출금리(신규취급액): 대출평균·기업·가계·주택담보 | 한국은행 ECOS | 121Y006 / BECBLA01·BECBLA02·BECBLA03·BECBLA0302 |
 | 가계대출 잔액: 예금은행·예금취급기관 전체 | 한국은행 ECOS | 151Y002 / 1111000·1110000 |
 | 상장사 재무제표 (분석 ②) | 금융감독원 OpenDART | 수집 예정 |
-| 유가증권시장 상장폐지 현황 (분석 ②) | 한국거래소 KIND | `inputs/kind_delisted.xls` ([설명](inputs/README.md)) |
+| 유가증권시장 상장폐지 현황 (분석 ②) | 한국거래소 KIND | 직접 내려받음, 저장소에는 넣지 않음 ([내려받는 방법](inputs/README.md)) |
 
 ECOS 자료는 GitHub Actions 워크플로 `ECOS 수집`(수동 실행)이 저장소 Secrets 의 키로 받아 `data/processed/ecos_monthly.csv` 로 커밋합니다.
 직접 수집하려면 `.env` 에 `ECOS_API_KEY` 를 넣고 `python collect_ecos.py --start 200803` 을 실행합니다 (기본 시작 월 `201001` 은 분석 ① 표본 시작보다 늦습니다).
@@ -59,7 +69,7 @@ analysis/plot_transmission.py       분석 ① 그림 (보고서·대시보드 �
 app/app.py                          대시보드 진입점
 app/screen_transmission.py          대시보드 화면 1
 data/processed/                     분석·대시보드용 정리 표 (커밋)
-inputs/                             손으로 내려받은 원본 파일
+inputs/                             손으로 내려받는 원본 파일 안내 (원본은 커밋하지 않음)
 docs/figures/                       보고서·README용 그림과 화면 캡처
 docs/report.md                      분석 보고서
 docs/DEVLOG.md                      개발 기록 (단계별 결정과 검증)

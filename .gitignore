@@ -3,6 +3,9 @@
 # 원자료 DB 는 커밋하지 않음. 분석용 정리 표(data/processed/)만 커밋 (2026-11-18, P2)
 data/*
 !data/processed/
+# 손으로 내려받은 원본(KIND 등)은 재배포 제한 때문에 커밋하지 않음 (inputs/README.md 참고)
+inputs/*.xls
+inputs/*.xlsx
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
