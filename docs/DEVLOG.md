@@ -283,3 +283,31 @@
   - "해산 사유 발생" 30건에 파산(117930 한진해운)과 펀드·리츠 해산 4건이 섞여 부실 폐지 수가 적게 잡혔을 수 있음 → 보고서 한계에 적을 것
   - artifact 의 data.db 에는 kind_delisted 테이블이 없음(Gemini 환경에서 실행). 필요하면 Actions 에서 crosscheck 1회 실행
   - 다음: 3·4단계 corps (DART 고유번호 매핑, 금융업 제외, 특수 종목 집계) — 02-8 부터
+
+## 2026-11-21 · 분석 ② 3·4단계: DART 고유번호 매핑·업종 필터 (corps)
+- 목표: KOSPI 종목코드를 DART 고유번호(corp_code)로 바꾸고, 금융·보험업을 빼서 비금융 상장사 표본(dart_corp)을 만드는 corps 명령 구현
+- 내가 내린 결정과 이유:
+  - 02-8 계획 승인(선택): 선택지 1~3 모두 A — 02-9 보고서 "한 일"에 "사용자 승인(02-8, 선택지 1~3 모두 A)"으로 기록됨. 승인 원문은 채팅에만 있어 저장소에 없음 (직접 채워 넣을 것)
+    - 1(저장 범위) A: dart_corp·dart_corp.csv 에는 비금융만, 금융·보험업(64·65·66) 제외 목록은 dart_review/corps_excluded_financial.csv 로 따로, induty_code 결측 기업은 버리지 않고 dart_corp 에 남긴 채 보고
+    - 2(--limit 범위) A: corpCode.xml 매핑과 corp_map_fail.csv 는 항상 S2 고유 종목 1,074개 전체로, --limit N 은 company.json 조회 대상에만 적용
+    - 3(종목코드 중복) A: 같은 stock_code 에 corp_code 가 여럿이면 modify_date 최신 선택 + 경고 출력
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - 1-B: dart_corp 에 금융사까지 저장하고 내보내기·fs 단계마다 64·65·66 제외 — 사용자가 A 선택 (Gemini 추천도 A)
+  - 2-B: --limit N 을 corpCode.xml 매핑 전(S2 앞 N개)부터 제한 — 사용자가 A 선택 (Gemini 추천도 A)
+  - 3-B: 종목코드 중복이 하나라도 있으면 오류로 중단 — 사용자가 A 선택 (Gemini 추천도 A)
+- 검증 방법과 결과(수치):
+  - 02-8 (docs/reports/02-8_corps_plan.md, Gemini 커밋 8572194): 대상 규모 S2 고유 종목 1,074개(끝자리 0: 938, 그 밖: 136), 그중 KIND 폐지 91개. 전체 실행 예상 호출 최대 약 939건(일일 한도 20,000건의 약 4.7%). 새 패키지 없음(표준 라이브러리 zipfile·xml.etree)
+  - 02-9 (docs/reports/02-9_corps_impl.md, Gemini 커밋 66ad1da): 키·네트워크 없이 가짜 ZIP/XML·JSON 으로 검증
+    - 키 없이 실행하면 DART_API_KEY 이름만 안내하고 exit 1
+    - 가짜 법인 6건(종목코드 없는 1건 포함) → 파싱 5건, 가짜 종목 5개 → 매핑 4·실패 1, 중복 000030 은 modify_date 최신(00100003) 선택
+    - 64·65·66 판정, URL·트레이스백 키 가리기(원래 값 없음, *** 있음)
+    - cmd_corps 전체 흐름: dart_corp 3·금융 제외 1·특수 종목 후보 2(리츠 1, 외국기업/DR 1)·매핑 실패 1
+    - status 020(한도 초과): 받은 1건 저장 후 exit 1
+  - Claude 확인(2026-12-13): 02-9 보고서의 검증 명령을 그대로 다시 실행 → py_compile OK, 키 없을 때 exit_code=1, 단위 검증 6개 모두 보고서 출력과 같은 수치
+  - 실제 Actions 실행은 아직 안 함 → data/processed/dart_corp.csv 없음
+- 막힌 점 / 다음 할 일:
+  - main 병합: 커밋 29ffed7 (2026-12-08, "분석 ② 02-4~02-9 작업 브랜치 병합")
+  - 검증은 모두 가짜 응답 기준. 실제 corpCode.xml·company.json 응답 형식, 폐지 기업 매핑 실패 수, 업종 결측 수는 Actions 실행 뒤에야 알 수 있음
+  - 다음 (사용자): Actions → DART 수집 → corps, 추가 인자 --limit 5 시험 실행 → 이상 없으면 corps 전체 실행
+  - 그다음: 02-10 결과 보고(dart_corp.csv, corp_map_fail.csv, corps_excluded_financial.csv, special_stocks.csv, last_corps.txt) — 폐지 기업 매핑 실패 처리, 특수 종목(리츠·선박투자·스팩·외국기업) 제외 여부는 그때 사용자가 결정
