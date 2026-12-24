@@ -12,15 +12,15 @@
 원격 환경은 부팅 때 GitHub 인증이 아직 없어 Setup Script 의 git 명령이 실패한다 (docs/reports/01-1). 그래서 세션마다 처음에 직접 실행한다.
 ```bash
 cd /home/antigravity/Miibaru/Rate-Ripple
-git remote set-branches --add origin claude/gifted-turing-2ir62z
-git fetch origin claude/gifted-turing-2ir62z
-git checkout claude/gifted-turing-2ir62z
-git branch -u origin/claude/gifted-turing-2ir62z   # upstream 추적 설정 (01-2 보고서: 없으면 pull 실패)
+git remote set-branches --add origin claude/sleepy-faraday-o2h798
+git fetch origin claude/sleepy-faraday-o2h798
+git checkout claude/sleepy-faraday-o2h798
+git branch -u origin/claude/sleepy-faraday-o2h798   # upstream 추적 설정 (01-2 보고서: 없으면 pull 실패)
 git pull
 pip install --user --break-system-packages -r requirements.txt
 git branch --show-current && python -c "import pandas; print(pandas.__version__)"
 ```
-마지막 줄이 `claude/gifted-turing-2ir62z` 와 `2.3.3` 이 아니면 작업을 시작하지 말고 보고한다. (pandas 는 2026-11-21 pykrx 제약으로 3.1.1 → 2.3.3, docs/reports/02-2_workflow_and_members.md)
+마지막 줄이 `claude/sleepy-faraday-o2h798` 와 `2.3.3` 이 아니면 작업을 시작하지 말고 보고한다. (pandas 는 2026-11-21 pykrx 제약으로 3.1.1 → 2.3.3, docs/reports/02-2_workflow_and_members.md)
 
 ## 작업 방식
 1. 지시받은 `docs/tasks/NN_*.md` 하나만 진행한다. 지시서의 단계를 순서대로, 한 번에 한 단계씩.

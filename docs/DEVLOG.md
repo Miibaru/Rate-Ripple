@@ -351,3 +351,20 @@
   - 검증은 모두 가짜 응답 기준. 실제 corpCode.xml·company.json 응답 형식, 폐지 기업 매핑 실패 수, 업종 결측 수는 Actions 실행 뒤에야 알 수 있음
   - 다음 (사용자): Actions → DART 수집 → corps, 추가 인자 --limit 5 시험 실행 → 이상 없으면 corps 전체 실행
   - 그다음: 02-10 결과 보고(dart_corp.csv, corp_map_fail.csv, corps_excluded_financial.csv, special_stocks.csv, last_corps.txt) — 폐지 기업 매핑 실패 처리, 특수 종목(리츠·선박투자·스팩·외국기업) 제외 여부는 그때 사용자가 결정
+
+## 2026-12-24 · 공개 저장소로 작업 일원화
+- 목표: 다른 곳에서 따로 진행한 작업을 이 저장소로 모으고, 여기서 분석 ②를 이어갈 수 있는지 확인
+- 내가 내린 결정과 이유:
+  - 작업 저장소(원문): "공개 저장소에서 작업을 이어가자."
+  - 이유: (직접 채워 넣을 것)
+- AI가 제안했지만 채택하지 않은 것과 이유:
+  - 없음
+- 검증 방법과 결과(수치):
+  - 옮긴 것: 이 문서의 단계별 결정 이유, 대시보드 테마 설정(.streamlit/config.toml). 분석 코드와 data/processed 는 원래 같아서 바뀐 것 없음
+  - AGENTS.md 체크리스트와 지시서 02 의 작업 브랜치 이름을 지금 브랜치로 갱신(예전 브랜치는 이 저장소에 없음)
+  - 화면 1 AppTest: 예외·오류·경고 0, 카드 0.44%p / 0.78%p / 0.68%p / 1개월로 이전과 같음
+  - 보관된 data.db 없이 시작: 빈 DB 에서 kospi_members.csv 10,162행을 읽어 고유 종목 1,074개, KIND 폐지와 겹침 91개로 02-8 과 같음
+- 막힌 점 / 다음 할 일:
+  - 한글 글꼴이 없는 환경에서는 화면 1 이 RuntimeError 로 멈춤(analysis/plot_transmission.py 의 _configure_korean_font) → 배포할 때 글꼴 설치 설정 필요
+  - 이 저장소의 Actions artifact 는 0개(2026-12-24 확인). 공개 저장소의 artifact 는 다른 사람도 내려받을 수 있으므로, 재무제표 원자료를 담는 5단계 fs 전에 보관 방식을 다시 정할 것
+  - 다음 (사용자): Secrets 확인 → Actions → DART 수집 → corps, 추가 인자 --limit 5

@@ -14,7 +14,7 @@
 
 작업 흐름 (명령마다 반복):
 1. Gemini 가 명령을 구현하고, 키 없이 할 수 있는 확인(`--help`, 키가 없을 때 안내 메시지로 멈추는지, 문법 오류 없음)만 하고 커밋·푸시한다.
-2. 사용자가 Actions → "DART 수집" → Run workflow 에서 브랜치 `claude/gifted-turing-2ir62z`, 명령, 추가 인자를 골라 실행한다.
+2. 사용자가 Actions → "DART 수집" → Run workflow 에서 브랜치 `claude/sleepy-faraday-o2h798`, 명령, 추가 인자를 골라 실행한다.
 3. 워크플로가 결과 CSV 와 실행 출력(`data/processed/dart_review/last_<명령>.txt`)을 작업 브랜치에 커밋한다.
 4. Gemini 가 `git pull` 후 그 파일로 보고서를 쓴다. 판단할 것이 있으면 멈춘다.
 
