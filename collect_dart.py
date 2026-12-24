@@ -45,6 +45,7 @@ CORP_MAP_FAIL_CSV = REVIEW_DIR / "corp_map_fail.csv"
 CORP_EXCLUDED_FIN_CSV = REVIEW_DIR / "corps_excluded_financial.csv"
 CORP_EXCLUDED_SPECIAL_CSV = REVIEW_DIR / "corps_excluded_special.csv"
 SPECIAL_STOCKS_CSV = REVIEW_DIR / "special_stocks.csv"
+FS_PROGRESS_CSV = REVIEW_DIR / "fs_progress.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
@@ -53,6 +54,12 @@ KOSPI_INDEX_CODE = "1001"
 DART_BASE_URL = "https://opendart.fss.or.kr/api"
 DART_DAILY_LIMIT = 20000
 DART_SLEEP_SEC = 0.15
+ANNUAL_REPORT_CODE = "11011"  # 사업보고서
+FS_DIV = "CFS"  # 연결재무제표 (C1)
+SKIPPED_SJ_DIV = ("SCE",)  # 자본변동표는 쓰지 않아 저장하지 않음 (사용자 확정, 2026-12-24)
+FETCH_DONE_STATUS = ("000", "013")  # 다시 요청하지 않는 상태 (정상 / 데이터 없음)
+FETCH_ERROR_STATUS = "ERR"  # 다음 실행에서 다시 요청하는 상태
+MAX_CONSECUTIVE_ERRORS = 5
 FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
 
 # 사용자 확정(02-10, 2026-12-24): 비금융 지주회사는 표본에 두고, 리츠·선박투자회사는 뺀다
@@ -229,6 +236,8 @@ CREATE TABLE IF NOT EXISTS dart_fetch_log (
     status TEXT,
     message TEXT,
     fetched_at TEXT,
+    rcept_no TEXT,
+    currency TEXT,
     PRIMARY KEY (corp_code, bsns_year, fs_div)
 );
 
@@ -257,6 +266,11 @@ def connect_db(db_path: Path = DB_PATH) -> sqlite3.Connection:
 def init_db(con: sqlite3.Connection) -> None:
     """지시서 02 의 6개 테이블을 생성한다."""
     con.executescript(SCHEMA_SQL)
+    # 2026-12-24 이전에 만든 DB 에는 접수번호·통화 열이 없어 추가한다
+    log_cols = {r[1] for r in con.execute("PRAGMA table_info(dart_fetch_log)").fetchall()}
+    for col in ("rcept_no", "currency"):
+        if col not in log_cols:
+            con.execute(f"ALTER TABLE dart_fetch_log ADD COLUMN {col} TEXT")
     con.commit()
 
 
@@ -1315,13 +1329,259 @@ def cmd_corps(
     )
 
 
-# ── 5~6단계: 순차 구현 예정 ──────────────────────────────────────
+# ── 5단계: 재무제표 원자료 (OpenDART fnlttSinglAcntAll) ──────────
+def load_dart_corp(con: sqlite3.Connection, csv_path: Path | None = None) -> pd.DataFrame:
+    """DB 의 dart_corp 를 읽고, 비어 있으면 커밋된 dart_corp.csv 로 채운다."""
+    csv_path = csv_path or DART_CORP_CSV
+    cols = ["corp_code", "corp_name", "stock_code", "corp_cls", "induty_code", "fetched_at"]
+    sql = f"SELECT {', '.join(cols)} FROM dart_corp ORDER BY stock_code"
+    df = pd.read_sql_query(sql, con, dtype=str)
+    if not df.empty:
+        return df
+    if not csv_path.exists():
+        raise DartCollectError(f"dart_corp 가 비어 있고 {csv_path} 도 없습니다. 먼저 corps 를 실행하세요.")
+    csv_df = pd.read_csv(csv_path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    for row in csv_df[cols].to_dict("records"):
+        save_dart_corp_row(con, row)
+    print(f"참고: DB 의 dart_corp 가 비어 있어 {csv_path} ({len(csv_df)}행)을 적재했습니다.")
+    return pd.read_sql_query(sql, con, dtype=str)
+
+
+def build_fs_targets(members_df: pd.DataFrame, corp_df: pd.DataFrame) -> pd.DataFrame:
+    """t년 말에 상장돼 있던 (기업, t년) 조합만 만든다 (R1). 종목코드·연도 순으로 정렬한다."""
+    return (
+        members_df[["year", "stock_code"]]
+        .merge(corp_df[["corp_code", "stock_code", "corp_name"]], on="stock_code", how="inner")
+        .sort_values(["stock_code", "year"])
+        .reset_index(drop=True)
+    )
+
+
+def load_fetch_status(con: sqlite3.Connection) -> dict[tuple[str, int], str]:
+    """이미 요청한 (기업, 연도)의 응답 상태를 읽는다."""
+    rows = con.execute(
+        "SELECT corp_code, bsns_year, status FROM dart_fetch_log WHERE fs_div = ?", (FS_DIV,)
+    ).fetchall()
+    return {(r[0], int(r[1])): r[2] for r in rows}
+
+
+def fetch_fs(corp_code: str, year: int, api_key: str) -> dict[str, object]:
+    """사업보고서 연결재무제표 전체 계정을 조회한다."""
+    return dart_request_json(
+        "fnlttSinglAcntAll.json",
+        api_key,
+        {"corp_code": corp_code, "bsns_year": year, "reprt_code": ANNUAL_REPORT_CODE, "fs_div": FS_DIV},
+    )
+
+
+def _join_unique(items: list[dict[str, object]], key: str) -> str:
+    """항목들의 값을 중복 없이 쉼표로 잇는다 (접수번호·통화는 보고서마다 하나여야 정상)."""
+    return ",".join(sorted({str(it.get(key) or "").strip() for it in items} - {""}))
+
+
+def save_fs_result(
+    con: sqlite3.Connection,
+    corp_code: str,
+    year: int,
+    status: str,
+    message: str,
+    items: list[dict[str, object]],
+) -> tuple[int, int]:
+    """(기업, 연도) 1건의 계정과 요청 기록을 함께 저장하고 (저장 행 수, 키가 겹친 행 수)를 반환한다."""
+    rows = [
+        (
+            corp_code,
+            year,
+            FS_DIV,
+            str(it.get("sj_div") or "").strip(),
+            str(it.get("account_id") or "").strip(),
+            str(it.get("account_nm") or "").strip(),
+            str(it.get("thstrm_amount") or "").strip(),
+            int(str(it.get("ord") or "0").strip() or 0),
+        )
+        for it in items
+        if str(it.get("sj_div") or "").strip() not in SKIPPED_SJ_DIV
+    ]
+    unique_keys = {(r[3], r[4], r[5], r[7]) for r in rows}
+    with con:  # 계정과 기록이 따로 저장되지 않도록 한 번에 커밋
+        con.execute(
+            "DELETE FROM dart_fs_raw WHERE corp_code = ? AND bsns_year = ? AND fs_div = ?",
+            (corp_code, year, FS_DIV),
+        )
+        con.executemany(
+            "INSERT OR REPLACE INTO dart_fs_raw "
+            "(corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+        con.execute(
+            "INSERT OR REPLACE INTO dart_fetch_log "
+            "(corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                corp_code,
+                year,
+                FS_DIV,
+                status,
+                message,
+                _utc_now_iso(),
+                _join_unique(items, "rcept_no"),
+                _join_unique(items, "currency"),
+            ),
+        )
+    return len(unique_keys), len(rows) - len(unique_keys)
+
+
+def export_fs_progress(con: sqlite3.Connection, all_targets: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """전체 대상 기준 연도별 진행 상황(정상·연결 없음·오류·남음)을 CSV 로 내보낸다."""
+    out_path = out_path or FS_PROGRESS_CSV
+    done = load_fetch_status(con)
+    status = pd.Series([done.get((c, int(y)), "") for c, y in zip(all_targets["corp_code"], all_targets["year"])])
+    progress = (
+        pd.DataFrame({
+            "year": all_targets["year"].astype(int),
+            "targets": 1,
+            "ok_000": (status == "000").astype(int),
+            "no_cfs_013": (status == "013").astype(int),
+            "error": (status == FETCH_ERROR_STATUS).astype(int),
+            "not_requested": (status == "").astype(int),
+        })
+        .groupby("year", as_index=False)
+        .sum()
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    progress.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return progress
+
+
+def _print_fs_summary(con: sqlite3.Connection, all_targets: pd.DataFrame, db_path: Path) -> None:
+    progress = export_fs_progress(con, all_targets)
+    print("\n=== 연도별 진행 상황 (전체 대상 기준, fs_progress.csv) ===")
+    print(progress.to_string(index=False))
+
+    sj = con.execute("SELECT sj_div, COUNT(*) FROM dart_fs_raw GROUP BY sj_div ORDER BY sj_div").fetchall()
+    ok_cnt = int(progress["ok_000"].sum())
+    print(f"\n저장된 계정 행: {sum(n for _, n in sj)}행 {dict(sj)} | 정상 {ok_cnt}건 | DB {db_path.stat().st_size / 1e6:.1f}MB")
+
+    currency = con.execute(
+        "SELECT currency, COUNT(*) FROM dart_fetch_log WHERE status = '000' GROUP BY currency"
+    ).fetchall()
+    print(f"통화별 건수: {dict(currency)}")
+    not_krw = con.execute(
+        "SELECT c.corp_name, l.currency, MIN(l.bsns_year), MAX(l.bsns_year), COUNT(*) FROM dart_fetch_log l "
+        "LEFT JOIN dart_corp c ON c.corp_code = l.corp_code "
+        "WHERE l.status = '000' AND l.currency <> 'KRW' GROUP BY l.corp_code, l.currency"
+    ).fetchall()
+    for name, cur, first, last, cnt in not_krw:
+        print(f"  ! 원화(KRW)가 아닌 보고서: {name} {cur or '(통화 없음)'} {first}~{last} {cnt}건")
+
+
+def cmd_fs(
+    years: list[int],
+    limit: int | None,
+    max_minutes: int,
+    db_path: Path = DB_PATH,
+    sleep_sec: float = DART_SLEEP_SEC,
+) -> None:
+    """5단계: (기업, 연도)별 사업보고서 연결재무제표 원자료를 받아 저장한다 (재개 가능)."""
+    if limit is not None and limit <= 0:
+        raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
+    if max_minutes <= 0:
+        raise ValueError("--max-minutes 는 1 이상의 정수여야 합니다.")
+
+    api_key = load_secrets("DART_API_KEY")["DART_API_KEY"]
+    started = time.monotonic()
+
+    with connect_db(db_path) as con:
+        members_df = load_kospi_members_for_crosscheck(con)
+        corp_df = load_dart_corp(con)
+        all_targets = build_fs_targets(members_df, corp_df)
+
+        selected = all_targets[all_targets["year"].isin(years)]
+        if limit is not None:
+            selected = selected[selected["corp_code"].isin(corp_df["corp_code"].head(limit))]
+        done = load_fetch_status(con)
+        is_done = [done.get((c, int(y))) in FETCH_DONE_STATUS for c, y in zip(selected["corp_code"], selected["year"])]
+        pending = selected[[not d for d in is_done]].reset_index(drop=True)
+        print(
+            f"5단계: 재무제표 수집 시작 — 기업 {selected['corp_code'].nunique()}개, 대상 {len(selected)}건 "
+            f"(이미 받음 {sum(is_done)}건, 예상 호출 {len(pending)}건 / 일일 한도 {DART_DAILY_LIMIT}건, "
+            f"시간 상한 {max_minutes}분)"
+        )
+        if len(pending) > DART_DAILY_LIMIT:
+            print("  ! 경고: 예상 호출 수가 일일 한도를 넘습니다. --years 나 --limit 로 나눠 실행하세요.")
+
+        counts = {"000": 0, "013": 0, FETCH_ERROR_STATUS: 0}
+        consecutive_errors = 0
+        dup_rows = 0
+        fields_shown = False
+        stop_reason = ""
+        failed = False
+
+        for idx, row in pending.iterrows():
+            if time.monotonic() - started >= max_minutes * 60:
+                stop_reason = f"시간 상한 {max_minutes}분에 도달해 멈췄습니다."
+                break
+            if idx > 0 and sleep_sec > 0:
+                time.sleep(sleep_sec)
+            corp_code, year = str(row["corp_code"]), int(row["year"])
+
+            try:
+                body = fetch_fs(corp_code, year, api_key)
+            except DartQuotaError as exc:
+                stop_reason, failed = f"{exc} 내일 다시 실행하세요.", True
+                break
+            except DartCollectError as exc:
+                # 일시 오류는 기록만 하고 넘어간다 (다음 실행에서 다시 요청)
+                save_fs_result(con, corp_code, year, FETCH_ERROR_STATUS, str(exc), [])
+                counts[FETCH_ERROR_STATUS] += 1
+                consecutive_errors += 1
+                print(f"  ! {row['corp_name']} {year}: {exc}")
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                    stop_reason, failed = f"{MAX_CONSECUTIVE_ERRORS}건 연속으로 실패해 멈췄습니다.", True
+                    break
+                continue
+
+            consecutive_errors = 0
+            status = str(body.get("status", "")).strip()
+            items = list(body.get("list") or [])
+            if items and not fields_shown:
+                fields = sorted(items[0])
+                print(f"  응답 항목: {fields}")
+                missing = [k for k in ("rcept_no", "currency", "sj_div", "account_id", "account_nm", "thstrm_amount", "ord") if k not in fields]
+                if missing:
+                    print(f"  ! 경고: 예상한 항목이 응답에 없습니다: {missing}")
+                fields_shown = True
+            _, dup = save_fs_result(con, corp_code, year, status, str(body.get("message", "")).strip(), items)
+            dup_rows += dup
+            counts[status] += 1
+            requested = sum(counts.values())
+            if requested % 200 == 0:
+                print(f"  진행: {requested}/{len(pending)}건 ({(time.monotonic() - started) / 60:.1f}분)")
+
+        requested = sum(counts.values())
+        elapsed = time.monotonic() - started
+        remaining = len(pending) - counts["000"] - counts["013"]
+        print("\n=== 5단계 수집 요약 ===")
+        print(f"  요청 {requested}건: 정상 {counts['000']}건, 연결재무제표 없음(013) {counts['013']}건, 오류 {counts[FETCH_ERROR_STATUS]}건")
+        if requested:
+            print(f"  소요 {elapsed / 60:.1f}분 (1건 평균 {elapsed / requested:.2f}초)")
+        if dup_rows:
+            print(f"  ! 경고: 기본키가 겹쳐 합쳐진 계정 행 {dup_rows}개")
+        if stop_reason:
+            print(f"  ! {stop_reason}")
+        if remaining:
+            print(f"  받은 데까지 저장했습니다. 남은 {remaining}건은 같은 설정으로 다시 실행하면 이어서 받습니다.")
+        _print_fs_summary(con, all_targets, db_path)
+
+    if failed:
+        sys.exit(1)
+    print(f"\n저장 완료: {db_path}, {FS_PROGRESS_CSV}")
+
+
+# ── 6단계: 구현 예정 ─────────────────────────────────────────────
 def _not_implemented(command: str) -> None:
     sys.exit(f"'{command}' 명령은 아직 구현 전입니다 (다음 단계에서 순차 구현 예정).")
-
-
-def cmd_fs(years: list[int], limit: int | None, max_minutes: int) -> None:
-    _not_implemented("fs")
 
 
 def cmd_dump(corp_code: str, year: int) -> None:

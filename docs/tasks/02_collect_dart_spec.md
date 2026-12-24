@@ -10,6 +10,7 @@
 | 항목 | 결정 |
 |---|---|
 | 원자료 보관 | "artifact 보관 (추천)" — `data/data.db` 는 커밋하지 않고 Actions artifact `dart-db`(90일 보관)로 남긴다. 다음 실행은 가장 최근 `dart-db` 를 내려받아 이어 쓴다. 커밋은 정리된 CSV 와 확인용 출력만 |
+| 원자료 암호화 (2026-12-24) | 공개 저장소의 artifact 는 다른 사람도 내려받을 수 있어, `data.db` 를 gpg(AES-256)로 암호화한 `data.db.gpg` 만 올린다. 암호는 Secrets `DB_PASSPHRASE`(20자 이상). 암호를 잃어버리면 처음부터 다시 수집한다 |
 | KRX 로그인 | "Secrets 에 바로 등록" — `KRX_ID`, `KRX_PW` 를 저장소 Secrets 에 등록하고 처음부터 로그인해서 실행 |
 
 작업 흐름 (명령마다 반복):
@@ -24,7 +25,8 @@
 아래 내용 **그대로** 만든다. 바꾸고 싶은 점은 바꾸지 말고 보고서에 제안으로 적는다. `.github/workflows/` 푸시가 `workflow scope` 문제로 거절되면 우회하지 말고 멈춘다.
 
 ```yaml
-# DART·KRX 수집 → 정리 CSV 커밋, 원자료 DB(data/data.db)는 artifact 로 보관
+# DART·KRX 수집 → 정리 CSV 커밋, 원자료 DB(data/data.db)는 암호화해서 artifact 로 보관
+# (공개 저장소의 artifact 는 다른 사람도 내려받을 수 있어 암호화한 파일만 올린다)
 # 수동 실행 전용 (Actions 탭 → Run workflow). push 때 자동 실행하지 않는다.
 name: DART 수집
 
@@ -70,9 +72,18 @@ jobs:
           PATTERN='^[A-Za-z0-9_ -]*$'
           [[ "$ARGS" =~ $PATTERN ]] || { echo "추가 인자에는 영문·숫자·공백·-·_ 만 쓸 수 있습니다"; exit 1; }
 
+      - name: DB 암호 확인
+        env:
+          DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+        run: |
+          if [ "${#DB_PASSPHRASE}" -lt 20 ]; then
+            echo "저장소 Secrets 의 DB_PASSPHRASE 가 없거나 20자보다 짧습니다."; exit 1
+          fi
+
       - name: 이전 원자료 DB 내려받기
         env:
           GH_TOKEN: ${{ github.token }}
+          DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
         run: |
           set -o pipefail
           mkdir -p data
@@ -80,6 +91,13 @@ jobs:
             --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
           if [ -n "$RUN_ID" ]; then
             gh run download "$RUN_ID" -n dart-db -D data
+            # 암호화하기 전(2026-12-24 이전)에 올린 artifact 는 data.db 가 그대로 들어 있다
+            if [ -f data/data.db.gpg ]; then
+              printf '%s' "$DB_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+                --passphrase-fd 0 --output data/data.db.tmp --decrypt data/data.db.gpg
+              mv data/data.db.tmp data/data.db
+              rm data/data.db.gpg
+            fi
             echo "이전 실행($RUN_ID)의 data.db 를 이어서 씁니다."
           else
             echo "보관된 data.db 가 없어 새로 시작합니다."
@@ -95,14 +113,25 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p data/processed/dart_review
-          python collect_dart.py "$COMMAND" $ARGS 2>&1 | tee "data/processed/dart_review/last_${COMMAND}.txt"
+          python -u collect_dart.py "$COMMAND" $ARGS 2>&1 | tee "data/processed/dart_review/last_${COMMAND}.txt"
 
-      - name: 원자료 DB 보관 (artifact)
+      - name: 원자료 DB 암호화
+        if: always()
+        env:
+          DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          [ -f data/data.db ] || { echo "보관할 data.db 가 없습니다."; exit 0; }
+          printf '%s' "$DB_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --cipher-algo AES256 --output data/data.db.gpg.tmp --symmetric data/data.db
+          mv data/data.db.gpg.tmp data/data.db.gpg
+
+      - name: 원자료 DB 보관 (암호화한 artifact)
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: dart-db
-          path: data/data.db
+          path: data/data.db.gpg
           retention-days: 90
           if-no-files-found: ignore
 
@@ -111,8 +140,9 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
+          DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
         run: |
-          for v in "$DART_API_KEY" "$KRX_ID" "$KRX_PW"; do
+          for v in "$DART_API_KEY" "$KRX_ID" "$KRX_PW" "$DB_PASSPHRASE"; do
             [ -z "$v" ] && continue
             if grep -rqF -- "$v" data/processed; then
               echo "커밋할 파일에 비밀값이 들어 있어 중단합니다."; exit 1
@@ -208,6 +238,8 @@ jobs:
 ### 5단계 · 재무제표 원자료
 - R1 에 따라 **`krx_kospi_members` 에 t년이 있는 (기업, t)만** 요청한다.
 - `fnlttSinglAcntAll` — `corp_code`, `bsns_year=t`, `reprt_code=11011`(사업보고서), `fs_div=CFS` → `dart_fs_raw`.
+- 2026-12-24 사용자 결정 반영: 자본변동표(`SCE`)는 저장하지 않고, 통화(`currency`)와 접수번호(`rcept_no`)는 보고서마다 하나이므로 `dart_fetch_log` 에 남긴다.
+- 일시 오류는 `dart_fetch_log` 에 `ERR` 로 적고 넘어가 다음 실행에서 다시 요청한다. 5건 연속 실패하면 0이 아닌 종료 코드로 멈춘다.
 - 결산월이 12월이 아닌 기업은 개수만 보고한다 (처리는 분석 단계에서).
 
 ### 6단계 · 계정 추출
@@ -243,7 +275,7 @@ kind_delisted     (stock_code, name, delist_date, reason, reason_group, PRIMARY 
 dart_corp         (corp_code PK, corp_name, stock_code, corp_cls, induty_code, fetched_at)
 dart_fs_raw       (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord,
                    PRIMARY KEY (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, ord))
-dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at,
+dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency,
                    PRIMARY KEY (corp_code, bsns_year, fs_div))
 dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, interest_used,
                    interest_source, borrowings, PRIMARY KEY (corp_code, year))
