@@ -43,6 +43,7 @@ CROSSCHECK_MISMATCH_CSV = REVIEW_DIR / "crosscheck_mismatch.csv"
 DART_CORP_CSV = PROCESSED_DIR / "dart_corp.csv"
 CORP_MAP_FAIL_CSV = REVIEW_DIR / "corp_map_fail.csv"
 CORP_EXCLUDED_FIN_CSV = REVIEW_DIR / "corps_excluded_financial.csv"
+CORP_EXCLUDED_SPECIAL_CSV = REVIEW_DIR / "corps_excluded_special.csv"
 SPECIAL_STOCKS_CSV = REVIEW_DIR / "special_stocks.csv"
 
 DEFAULT_YEARS = "2015-2025"
@@ -53,6 +54,13 @@ DART_BASE_URL = "https://opendart.fss.or.kr/api"
 DART_DAILY_LIMIT = 20000
 DART_SLEEP_SEC = 0.15
 FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
+
+# 사용자 확정(02-10, 2026-12-24): 비금융 지주회사는 표본에 두고, 리츠·선박투자회사는 뺀다
+# 지주회사 코드는 금융·비금융 지주를 구분하지 않아 회사명의 "금융지주" 로 나눈다
+HOLDING_INDUTY_CODES = ("649", "64992", "64999")
+FINANCIAL_HOLDING_KEYWORD = "금융지주"
+# 회사명에 들어 있는 법정 명칭 → 제외 분류
+EXCLUDED_SPECIAL_KEYWORDS = {"부동산투자회사": "리츠", "선박투자회사": "선박투자회사"}
 
 # 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
 # 참고: '해산 사유 발생' 30건에는 합병 외 파산(117930 한진해운)·펀드/리츠 해산이 일부 혼재하며 보고서 한계로 명시
@@ -933,6 +941,20 @@ def is_financial_induty(induty_code: str) -> bool:
     return len(code) >= 2 and code[:2] in FINANCIAL_INDUTY_PREFIXES
 
 
+def is_nonfinancial_holding(induty_code: str, corp_name: str) -> bool:
+    """지주회사 코드(649·64992·64999)이면서 회사명에 '금융지주' 가 없는 비금융 지주회사인지 판별한다."""
+    code = str(induty_code or "").strip()
+    return code in HOLDING_INDUTY_CODES and FINANCIAL_HOLDING_KEYWORD not in str(corp_name)
+
+
+def excluded_special_category(corp_name: str) -> str:
+    """표본에서 뺄 리츠·선박투자회사면 분류 이름을, 아니면 빈 문자열을 반환한다."""
+    for keyword, category in EXCLUDED_SPECIAL_KEYWORDS.items():
+        if keyword in str(corp_name):
+            return category
+    return ""
+
+
 def fetch_company_info(corp_code: str, api_key: str) -> dict[str, str]:
     """OpenDART company.json 으로 기업 개황·업종코드를 조회한다."""
     body = dart_request_json("company.json", api_key, {"corp_code": corp_code})
@@ -1037,6 +1059,23 @@ def detect_special_stocks(
     return pd.DataFrame(rows, columns=cols).sort_values(["category", "stock_code"]).reset_index(drop=True)
 
 
+def remove_excluded_special(con: sqlite3.Connection, kind_df: pd.DataFrame) -> pd.DataFrame:
+    """dart_corp 에서 리츠·선박투자회사를 지우고, 지운 기업 목록을 반환한다."""
+    df = pd.read_sql_query(
+        "SELECT corp_code, stock_code, corp_name, corp_cls, induty_code FROM dart_corp ORDER BY stock_code",
+        con,
+        dtype=str,
+    )
+    df.insert(0, "category", df["corp_name"].map(excluded_special_category).astype(str))
+    removed = df[df["category"] != ""].reset_index(drop=True)
+    delist_dates = {} if kind_df.empty else dict(zip(kind_df["stock_code"], kind_df["delist_date"]))
+    removed["is_delisted"] = removed["stock_code"].isin(delist_dates)
+    removed["delist_date"] = removed["stock_code"].map(delist_dates).fillna("")
+    con.executemany("DELETE FROM dart_corp WHERE corp_code = ?", [(c,) for c in removed["corp_code"]])
+    con.commit()
+    return removed.sort_values(["category", "stock_code"]).reset_index(drop=True)
+
+
 def _export_corps_review_outputs(
     con: sqlite3.Connection,
     kind_df: pd.DataFrame,
@@ -1044,10 +1083,16 @@ def _export_corps_review_outputs(
     dart_corp_csv: Path | None = None,
     excluded_csv: Path | None = None,
     special_csv: Path | None = None,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    excluded_special_csv: Path | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     dart_corp_csv = dart_corp_csv or DART_CORP_CSV
     excluded_csv = excluded_csv or CORP_EXCLUDED_FIN_CSV
     special_csv = special_csv or SPECIAL_STOCKS_CSV
+    excluded_special_csv = excluded_special_csv or CORP_EXCLUDED_SPECIAL_CSV
+
+    removed_df = remove_excluded_special(con, kind_df)
+    excluded_special_csv.parent.mkdir(parents=True, exist_ok=True)
+    removed_df.to_csv(excluded_special_csv, index=False, encoding="utf-8-sig")
 
     corp_df = export_dart_corp_csv(con, dart_corp_csv)
 
@@ -1071,7 +1116,7 @@ def _export_corps_review_outputs(
     special_df = detect_special_stocks(corp_df, kind_df)
     special_csv.parent.mkdir(parents=True, exist_ok=True)
     special_df.to_csv(special_csv, index=False, encoding="utf-8-sig")
-    return corp_df, fin_df, special_df
+    return corp_df, fin_df, special_df, removed_df
 
 
 def cmd_corps(
@@ -1079,7 +1124,7 @@ def cmd_corps(
     db_path: Path = DB_PATH,
     sleep_sec: float = DART_SLEEP_SEC,
 ) -> None:
-    """3·4단계: OpenDART corpCode.xml 매핑 + company.json 금융업(64·65·66) 제외 및 특수 종목 집계."""
+    """3·4단계: corpCode.xml 매핑 + company.json 업종 필터(금융업·리츠·선박투자회사 제외, 비금융 지주 포함)."""
     if limit is not None and limit <= 0:
         raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
 
@@ -1183,7 +1228,7 @@ def cmd_corps(
                         "acc_mt": info["acc_mt"],
                     })
 
-                if is_financial_induty(induty_code):
+                if is_financial_induty(induty_code) and not is_nonfinancial_holding(induty_code, corp_name):
                     excluded_fin.append({
                         "corp_code": row["corp_code"],
                         "stock_code": stock_code,
@@ -1224,12 +1269,15 @@ def cmd_corps(
             print(f"  받은 데까지 저장했습니다 (조회 {queried}건, 남은 {remaining}건). 내일 다시 실행하면 이어서 진행합니다.")
             sys.exit(1)
 
-        corp_df, fin_df, special_df = _export_corps_review_outputs(con, kind_df, excluded_fin)
+        corp_df, fin_df, special_df, removed_df = _export_corps_review_outputs(con, kind_df, excluded_fin)
 
     print("\n=== 4단계 업종 필터 요약 ===")
     print(f"  company.json 조회: {queried}건 (013 데이터 없음: {len(status_013)}건)")
     print(f"  금융·보험업(64·65·66) 제외: {len(fin_df)}건")
-    print(f"  비금융 저장(dart_corp 누적): {len(corp_df)}건")
+    removed_counts = {cat: int(cnt) for cat, cnt in removed_df["category"].value_counts().items()}
+    print(f"  리츠·선박투자회사 제외: {len(removed_df)}건 {removed_counts}")
+    holding_cnt = sum(is_nonfinancial_holding(c, n) for c, n in zip(corp_df["induty_code"], corp_df["corp_name"]))
+    print(f"  비금융 저장(dart_corp 누적): {len(corp_df)}건 (지주회사 코드 {holding_cnt}건 포함)")
     print(f"  폐지 기업 company.json 업종 보유: {delisted_with_induty}/{delisted_checked}건")
     print(f"  induty_code 결측(비금융 유지): {len(missing_induty)}건")
     print(f"  결산월이 12월이 아닌 기업(참고): {len(non_dec_acc)}건")
@@ -1238,7 +1286,7 @@ def cmd_corps(
     if missing_induty:
         print("  ! induty_code 결측 목록:", missing_induty[:10])
 
-    print("\n=== 특수 종목 후보 집계 (special_stocks.csv, 임의 제외 없음) ===")
+    print("\n=== 표본에 남은 특수 종목 후보 (special_stocks.csv) ===")
     if special_df.empty:
         print("  (후보 없음)")
     else:
@@ -1263,7 +1311,7 @@ def cmd_corps(
 
     print(
         f"\n저장 완료: {db_path}, {DART_CORP_CSV}, "
-        f"{CORP_MAP_FAIL_CSV}, {CORP_EXCLUDED_FIN_CSV}, {SPECIAL_STOCKS_CSV}"
+        f"{CORP_MAP_FAIL_CSV}, {CORP_EXCLUDED_FIN_CSV}, {CORP_EXCLUDED_SPECIAL_CSV}, {SPECIAL_STOCKS_CSV}"
     )
 
 
