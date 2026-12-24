@@ -179,22 +179,24 @@ jobs:
 |---|---|---|
 | 대상 범위 | A2 | KOSPI 상장사, 금융업 제외 |
 | 연도 | B1 | 2015–2025 사업보고서 |
-| 재무제표 | C1 | 연결재무제표(CFS) |
+| 재무제표 | C1 | 연결재무제표(CFS). 없는 (기업, 연도)는 개별재무제표(OFS)로 보완 (2026-12-25 결정) |
 | 이자비용 | D3 | 손익계산서 '이자비용' 우선, 없으면 현금흐름표 '이자의 지급' |
 | 한계기업 정의 | E2 | 이자보상배율 < 1 이 3년 연속 (→ 분석 단계 `analysis/firm_risk.py` 에서 계산) |
 | 생존편향 | 폐지 기업 포함 | 2015–2025 사이 KOSPI 상장폐지 기업도 표본에 넣는다 |
 | 폐지 기업 출처 | S2 + S1 | pykrx 연말 KOSPI 종목 목록으로 표본을 만들고, KRX KIND 상장폐지 현황으로 대조 |
 | 연도별 포함 기준 | R1 | t년 12월 마지막 거래일에 KOSPI 상장이면 t년 표본 |
 
-표본 정의(보고서에 이 문장 그대로 사용): **"t년 말 유가증권시장에 상장된 비금융 기업의 t년 연결재무제표"** — 연도마다 구성이 다른 불균형 패널.
+표본 정의(보고서에 이 문장 그대로 사용): **"t년 말 유가증권시장에 상장된 비금융 국내 기업의 t년 연결재무제표(없으면 개별재무제표)"** — 연도마다 구성이 다른 불균형 패널.
 
 이 스크립트는 **수집과 계정 추출까지만** 한다. 이자보상배율·한계기업 판정·금리 시나리오는 분석 단계에서 한다.
 
 ## 열린 질문 (해당 단계에서 사용자 확인)
 1. **C1 의 표본 손실**: 종속회사가 없는 기업은 연결재무제표가 없어 `fs_div=CFS` 가 '데이터 없음'이 된다.
    C1 대로 수집하고 빠진 기업 수를 연도별로 보고한다. 처리 방법은 사용자가 다시 정한다.
+   → 2026-12-25 결정: 연결재무제표가 없는 1,189건은 개별재무제표로 보완한다. 어느 쪽 자료인지 표시하고, 분석 단계에서 연결재무제표만 쓴 결과와 비교한다.
 2. **특수 종목**: 리츠, 외국기업(DR), 선박투자회사·인프라펀드 등이 KOSPI 종목에 섞일 수 있다. 개수와 목록을 보고하고 제외 여부는 사용자가 정한다.
    → 2026-12-24 결정: 리츠·선박투자회사 제외. 외국기업은 우선 두고 5단계에서 재무제표 통화를 확인한 뒤 다시 정한다.
+   → 2026-12-25 결정: 외국기업 3곳(종목코드가 9로 시작)도 제외. 일부 연도를 달러로 보고한 아남전자·두산밥캣은 국내 기업이라 제외 대상이 아니다.
 
 ## 처리 흐름
 ### 1단계 · 연도별 KOSPI 구성 (S2, pykrx)
@@ -233,25 +235,27 @@ jobs:
 - 2026-12-24 사용자 결정(02-10) 반영:
   - 지주회사 코드(649·64992·64999)는 회사명에 "금융지주"가 있을 때만 제외하고, 나머지 비금융 지주회사는 표본에 둔다.
   - 회사명에 "부동산투자회사"(리츠)나 "선박투자회사"가 있으면 제외하고 `dart_review/corps_excluded_special.csv` 에 남긴다.
+  - 종목코드가 9로 시작하는 외국기업도 제외하고 같은 파일에 남긴다(2026-12-25 결정). `fs` 도 기업 목록을 읽을 때 같은 규칙으로 거른다.
 - 폐지 기업도 `company.json` 이 업종을 돌려주는지 확인하고, 안 주면 보고.
 
 ### 5단계 · 재무제표 원자료
 - R1 에 따라 **`krx_kospi_members` 에 t년이 있는 (기업, t)만** 요청한다.
 - `fnlttSinglAcntAll` — `corp_code`, `bsns_year=t`, `reprt_code=11011`(사업보고서), `fs_div=CFS` → `dart_fs_raw`.
+- `CFS` 가 `013`(데이터 없음)인 (기업, t)만 같은 실행에서 이어서 `fs_div=OFS` 로 요청한다(2026-12-25 결정). 목록과 개별재무제표 유무는 `dart_review/fs_no_cfs.csv` 에 남긴다.
 - 2026-12-24 사용자 결정 반영: 자본변동표(`SCE`)는 저장하지 않고, 통화(`currency`)와 접수번호(`rcept_no`)는 보고서마다 하나이므로 `dart_fetch_log` 에 남긴다.
 - 일시 오류는 `dart_fetch_log` 에 `ERR` 로 적고 넘어가 다음 실행에서 다시 요청한다. 5건 연속 실패하면 0이 아닌 종료 코드로 멈춘다.
 - 1건 응답이 평균 8.53초로 느려 최대 4건씩 동시에 요청한다(2026-12-24 사용자 결정). 저장은 한 곳에서 차례로 하고, 멈출 때는 새 요청만 끊고 보낸 요청의 결과는 저장한다.
 - 결산월이 12월이 아닌 기업은 개수만 보고한다 (처리는 분석 단계에서).
 
 ### 6단계 · 계정 추출
-- `dart_fs_raw` → `dart_firm_year` (아래 매핑).
+- `dart_fs_raw` → `dart_firm_year` (아래 매핑). 연결·개별 중 어느 쪽에서 뽑았는지 `fs_div` 에 남긴다.
 - P2 결정: 분석에 쓰는 결과는 `data/processed/` 에 CSV 로도 내보내 커밋한다 —
   `dart_firm_year.csv`, `kospi_members.csv`, `kind_delisted_grouped.csv`, `dart_corp.csv`. 원자료(`dart_fs_raw`)는 DB 에만 둔다 (DB 는 artifact).
 
 ### 확인용 출력 (`data/processed/dart_review/`, 커밋)
 Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록, 사람이 확인할 표는 이 폴더에 CSV 로 쓴다. 예:
 `crosscheck_mismatch.csv`(한쪽에만 있는 종목), `delist_reason_rules.csv`(사유 문자열 → 분류 초안), `special_stocks.csv`(리츠·DR 등 후보),
-`corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도·status 별 호출 수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용).
+`corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도별 연결·개별·둘 다 없음·오류·남은 건수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용).
 각 명령의 화면 출력은 워크플로가 `last_<명령>.txt` 로 남긴다.
 
 ## 계정 매핑 (먼저 확인하고 확정)
@@ -279,7 +283,7 @@ dart_fs_raw       (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm,
 dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency,
                    elapsed_sec, retries,
                    PRIMARY KEY (corp_code, bsns_year, fs_div))
-dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, interest_used,
+dart_firm_year    (corp_code, year, fs_div, op_income, interest_expense, interest_paid, interest_used,
                    interest_source, borrowings, PRIMARY KEY (corp_code, year))
 ```
 
@@ -307,7 +311,7 @@ python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_f
 - `--max-minutes M` — `fs` 시간 상한 (기본 120)
 
 ## 검증 (결과는 숫자로 보고, DEVLOG 에 기록)
-- 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → CFS 있음 → 영업이익·이자 둘 다 있음
+- 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → 연결 또는 개별재무제표 있음 → 영업이익·이자 둘 다 있음
 - 폐지 기업: 연도별 이탈 수, KIND 와 일치/불일치 수, 사유 분류별 개수
 - 연도별 `interest_source` 비율 (IS / CF / NA)
 - 대조: 기업 3곳(폐지 기업 1곳 포함)의 영업이익·이자비용을 DART 웹사이트 사업보고서와 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
