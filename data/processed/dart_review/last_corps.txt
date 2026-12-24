@@ -1,32 +1,41 @@
-참고: DB 의 krx_kospi_members 가 비어 있어 /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/kospi_members.csv (10162행)을 적재했습니다.
 3단계: OpenDART corpCode.xml 다운로드 및 종목코드 매핑 시작...
   corpCode.xml 종목코드 보유 법인: 4032건 | S2 고유 종목 1074개 → 매핑 성공 938개 (폐지 91개), 매핑 실패 136개 (끝자리 0: 0개, 비보통주 등: 136개, 폐지: 0개)
 
-4단계: company.json 업종 조회 시작 — 대상 5개 (기존 dart_corp 건너뜀 0개, 예상 총 호출 6건 / 일일 한도 20000건)
+4단계: company.json 업종 조회 시작 — 대상 935개 (기존 dart_corp 건너뜀 3개, 예상 총 호출 936건 / 일일 한도 20000건)
+  진행: 100/935건 조회 완료...
+  진행: 200/935건 조회 완료...
+  진행: 400/935건 조회 완료...
+  진행: 500/935건 조회 완료...
+  진행: 600/935건 조회 완료...
+  진행: 700/935건 조회 완료...
+  진행: 900/935건 조회 완료...
 
 === 4단계 업종 필터 요약 ===
-  company.json 조회: 5건 (013 데이터 없음: 0건)
-  금융·보험업(64·65·66) 제외: 2건
-  비금융 저장(dart_corp 누적): 3건
-  폐지 기업 company.json 업종 보유: 2/2건
+  company.json 조회: 935건 (013 데이터 없음: 0건)
+  금융·보험업(64·65·66) 제외: 130건
+  비금융 저장(dart_corp 누적): 808건
+  폐지 기업 company.json 업종 보유: 91/91건
   induty_code 결측(비금융 유지): 0건
-  결산월이 12월이 아닌 기업(참고): 0건
+  결산월이 12월이 아닌 기업(참고): 45건
 
 === 특수 종목 후보 집계 (special_stocks.csv, 임의 제외 없음) ===
-  (후보 없음)
+  리츠(REIT)|선박·인프라·펀드: 24건
+  선박·인프라·펀드: 21건
+  외국기업/DR: 2건
+  합계: 47건
 
 === 연도별 기업 수 흐름 (현재 dart_corp 기준) ===
  year  kospi_total  mapped_dart  non_financial_dart_corp
- 2015          887          770                        3
- 2016          896          779                        3
- 2017          887          774                        3
- 2018          901          788                        3
- 2019          916          799                        3
- 2020          917          800                        3
- 2021          943          824                        3
- 2022          943          826                        3
- 2023          953          839                        3
- 2024          961          848                        3
- 2025          958          847                        3
+ 2015          887          770                      660
+ 2016          896          779                      667
+ 2017          887          774                      664
+ 2018          901          788                      680
+ 2019          916          799                      691
+ 2020          917          800                      693
+ 2021          943          824                      713
+ 2022          943          826                      715
+ 2023          953          839                      732
+ 2024          961          848                      738
+ 2025          958          847                      735
 
 저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_corp.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/corp_map_fail.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/corps_excluded_financial.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/special_stocks.csv
