@@ -1,0 +1,25 @@
+5단계: 재무제표 수집 시작 — 기업 5개, 대상 55건 (이미 받음 0건, 예상 호출 55건 / 일일 한도 20000건, 시간 상한 120분)
+  응답 항목: ['account_detail', 'account_id', 'account_nm', 'bfefrmtrm_amount', 'bfefrmtrm_nm', 'bsns_year', 'corp_code', 'currency', 'frmtrm_amount', 'frmtrm_nm', 'ord', 'rcept_no', 'reprt_code', 'sj_div', 'sj_nm', 'thstrm_amount', 'thstrm_nm']
+
+=== 5단계 수집 요약 ===
+  요청 55건: 정상 52건, 연결재무제표 없음(013) 3건, 오류 0건
+  소요 7.8분 (1건 평균 8.53초)
+
+=== 연도별 진행 상황 (전체 대상 기준, fs_progress.csv) ===
+ year  targets  ok_000  no_cfs_013  error  not_requested
+ 2015      688       4           1      0            683
+ 2016      696       4           1      0            691
+ 2017      707       4           1      0            702
+ 2018      720       5           0      0            715
+ 2019      730       5           0      0            725
+ 2020      730       5           0      0            725
+ 2021      747       5           0      0            742
+ 2022      748       5           0      0            743
+ 2023      764       5           0      0            759
+ 2024      772       5           0      0            767
+ 2025      770       5           0      0            765
+
+저장된 계정 행: 8552행 {'BS': 2558, 'CF': 3837, 'CIS': 1435, 'IS': 722} | 정상 52건 | DB 2.6MB
+통화별 건수: {'KRW': 52}
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/fs_progress.csv
