@@ -240,6 +240,7 @@ jobs:
 - `fnlttSinglAcntAll` — `corp_code`, `bsns_year=t`, `reprt_code=11011`(사업보고서), `fs_div=CFS` → `dart_fs_raw`.
 - 2026-12-24 사용자 결정 반영: 자본변동표(`SCE`)는 저장하지 않고, 통화(`currency`)와 접수번호(`rcept_no`)는 보고서마다 하나이므로 `dart_fetch_log` 에 남긴다.
 - 일시 오류는 `dart_fetch_log` 에 `ERR` 로 적고 넘어가 다음 실행에서 다시 요청한다. 5건 연속 실패하면 0이 아닌 종료 코드로 멈춘다.
+- 1건 응답이 평균 8.53초로 느려 최대 4건씩 동시에 요청한다(2026-12-24 사용자 결정). 저장은 한 곳에서 차례로 하고, 멈출 때는 새 요청만 끊고 보낸 요청의 결과는 저장한다.
 - 결산월이 12월이 아닌 기업은 개수만 보고한다 (처리는 분석 단계에서).
 
 ### 6단계 · 계정 추출
@@ -276,6 +277,7 @@ dart_corp         (corp_code PK, corp_name, stock_code, corp_cls, induty_code, f
 dart_fs_raw       (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord,
                    PRIMARY KEY (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, ord))
 dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency,
+                   elapsed_sec, retries,
                    PRIMARY KEY (corp_code, bsns_year, fs_div))
 dart_firm_year    (corp_code, year, op_income, interest_expense, interest_paid, interest_used,
                    interest_source, borrowings, PRIMARY KEY (corp_code, year))

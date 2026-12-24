@@ -23,6 +23,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, TypeVar
@@ -60,6 +61,7 @@ SKIPPED_SJ_DIV = ("SCE",)  # 자본변동표는 쓰지 않아 저장하지 않�
 FETCH_DONE_STATUS = ("000", "013")  # 다시 요청하지 않는 상태 (정상 / 데이터 없음)
 FETCH_ERROR_STATUS = "ERR"  # 다음 실행에서 다시 요청하는 상태
 MAX_CONSECUTIVE_ERRORS = 5
+FS_WORKERS = 4  # 재무제표 동시 요청 수 (사용자 확정, 2026-12-24)
 FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
 
 # 사용자 확정(02-10, 2026-12-24): 비금융 지주회사는 표본에 두고, 리츠·선박투자회사는 뺀다
@@ -238,6 +240,8 @@ CREATE TABLE IF NOT EXISTS dart_fetch_log (
     fetched_at TEXT,
     rcept_no TEXT,
     currency TEXT,
+    elapsed_sec REAL,
+    retries INTEGER,
     PRIMARY KEY (corp_code, bsns_year, fs_div)
 );
 
@@ -266,11 +270,11 @@ def connect_db(db_path: Path = DB_PATH) -> sqlite3.Connection:
 def init_db(con: sqlite3.Connection) -> None:
     """지시서 02 의 6개 테이블을 생성한다."""
     con.executescript(SCHEMA_SQL)
-    # 2026-12-24 이전에 만든 DB 에는 접수번호·통화 열이 없어 추가한다
+    # 예전에 만든 DB 에는 없는 열(접수번호·통화·소요 시간·재요청 횟수)을 추가한다
     log_cols = {r[1] for r in con.execute("PRAGMA table_info(dart_fetch_log)").fetchall()}
-    for col in ("rcept_no", "currency"):
+    for col, col_type in (("rcept_no", "TEXT"), ("currency", "TEXT"), ("elapsed_sec", "REAL"), ("retries", "INTEGER")):
         if col not in log_cols:
-            con.execute(f"ALTER TABLE dart_fetch_log ADD COLUMN {col} TEXT")
+            con.execute(f"ALTER TABLE dart_fetch_log ADD COLUMN {col} {col_type}")
     con.commit()
 
 
@@ -795,8 +799,12 @@ def dart_request_json(
     endpoint: str,
     api_key: str,
     params: dict[str, object] | None = None,
+    retry_log: list[int] | None = None,
 ) -> dict[str, object]:
-    """OpenDART JSON 응답을 받아온다. status 000·013 반환, 020 은 DartQuotaError."""
+    """OpenDART JSON 응답을 받아온다. status 000·013 반환, 020 은 DartQuotaError.
+
+    retry_log 를 넘기면 재요청할 때마다 시도 번호를 덧붙인다 (속도 진단용).
+    """
     url = f"{DART_BASE_URL}/{endpoint}"
     full_params = {"crtfc_key": api_key, **(params or {})}
     for attempt in range(3):
@@ -808,6 +816,8 @@ def dart_request_json(
         except (requests.RequestException, ValueError) as exc:
             if attempt == 2:
                 raise DartCollectError(f"OpenDART 요청 실패: {mask_secrets(exc, (api_key,))}") from None
+            if retry_log is not None:
+                retry_log.append(attempt + 1)
             time.sleep(2 ** attempt)
 
     status = str(body.get("status", "")).strip()
@@ -1365,13 +1375,29 @@ def load_fetch_status(con: sqlite3.Connection) -> dict[tuple[str, int], str]:
     return {(r[0], int(r[1])): r[2] for r in rows}
 
 
-def fetch_fs(corp_code: str, year: int, api_key: str) -> dict[str, object]:
+def fetch_fs(corp_code: str, year: int, api_key: str, retry_log: list[int] | None = None) -> dict[str, object]:
     """사업보고서 연결재무제표 전체 계정을 조회한다."""
     return dart_request_json(
         "fnlttSinglAcntAll.json",
         api_key,
         {"corp_code": corp_code, "bsns_year": year, "reprt_code": ANNUAL_REPORT_CODE, "fs_div": FS_DIV},
+        retry_log,
     )
+
+
+def timed_fetch_fs(
+    corp_code: str, year: int, api_key: str
+) -> tuple[dict[str, object], DartCollectError | None, float, int]:
+    """fetch_fs 를 실행하고 (응답, 오류, 걸린 초, 재요청 횟수)를 반환한다 (작업 스레드에서 실행)."""
+    retry_log: list[int] = []
+    started = time.monotonic()
+    body: dict[str, object] = {}
+    error = None
+    try:
+        body = fetch_fs(corp_code, year, api_key, retry_log)
+    except DartCollectError as exc:
+        error = exc
+    return body, error, time.monotonic() - started, len(retry_log)
 
 
 def _join_unique(items: list[dict[str, object]], key: str) -> str:
@@ -1386,6 +1412,8 @@ def save_fs_result(
     status: str,
     message: str,
     items: list[dict[str, object]],
+    elapsed_sec: float = 0.0,
+    retries: int = 0,
 ) -> tuple[int, int]:
     """(기업, 연도) 1건의 계정과 요청 기록을 함께 저장하고 (저장 행 수, 키가 겹친 행 수)를 반환한다."""
     rows = [
@@ -1416,8 +1444,8 @@ def save_fs_result(
         )
         con.execute(
             "INSERT OR REPLACE INTO dart_fetch_log "
-            "(corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "(corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency, elapsed_sec, retries) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 corp_code,
                 year,
@@ -1427,6 +1455,8 @@ def save_fs_result(
                 _utc_now_iso(),
                 _join_unique(items, "rcept_no"),
                 _join_unique(items, "currency"),
+                round(elapsed_sec, 2),
+                retries,
             ),
         )
     return len(unique_keys), len(rows) - len(unique_keys)
@@ -1476,6 +1506,118 @@ def _print_fs_summary(con: sqlite3.Connection, all_targets: pd.DataFrame, db_pat
         print(f"  ! 원화(KRW)가 아닌 보고서: {name} {cur or '(통화 없음)'} {first}~{last} {cnt}건")
 
 
+def _print_response_fields(items: list[dict[str, object]]) -> None:
+    fields = sorted(items[0])
+    print(f"  응답 항목: {fields}")
+    expected = ("rcept_no", "currency", "sj_div", "account_id", "account_nm", "thstrm_amount", "ord")
+    missing = [k for k in expected if k not in fields]
+    if missing:
+        print(f"  ! 경고: 예상한 항목이 응답에 없습니다: {missing}")
+
+
+def collect_fs(
+    con: sqlite3.Connection,
+    pending: pd.DataFrame,
+    api_key: str,
+    deadline: float,
+    sleep_sec: float,
+) -> dict[str, object]:
+    """대기 중인 (기업, 연도)를 최대 FS_WORKERS 건씩 동시에 요청하고, 저장은 이 함수에서 차례로 한다.
+
+    멈출 때는 새 요청만 끊고 이미 보낸 요청의 결과는 받아서 저장한다.
+    """
+    run: dict[str, object] = {
+        "counts": {"000": 0, "013": 0, FETCH_ERROR_STATUS: 0},
+        "seconds": [], "retries": [], "dup_rows": 0,
+        "stop_reason": "", "timed_out": False, "failed": False,
+    }
+    counts = run["counts"]
+    consecutive_errors = 0
+    fields_shown = False
+    began = time.monotonic()
+    queue = pending.itertuples(index=False)
+    in_flight: dict[Future, object] = {}
+    accepting = True
+
+    with ThreadPoolExecutor(max_workers=FS_WORKERS) as pool:
+        while True:
+            while accepting and len(in_flight) < FS_WORKERS:
+                row = next(queue, None)
+                if row is None:
+                    accepting = False
+                elif time.monotonic() >= deadline:
+                    accepting, run["timed_out"] = False, True
+                else:
+                    in_flight[pool.submit(timed_fetch_fs, str(row.corp_code), int(row.year), api_key)] = row
+                    if sleep_sec > 0:
+                        time.sleep(sleep_sec)
+            if not in_flight:
+                return run
+
+            finished, _ = wait(in_flight, return_when=FIRST_COMPLETED)
+            for future in finished:
+                row = in_flight.pop(future)
+                body, error, seconds, retries = future.result()
+                if isinstance(error, DartQuotaError):
+                    accepting, run["failed"] = False, True
+                    run["stop_reason"] = f"{error} 내일 다시 실행하세요."
+                    continue
+
+                run["seconds"].append(seconds)
+                run["retries"].append(retries)
+                corp_code, year = str(row.corp_code), int(row.year)
+                if error is not None:
+                    # 일시 오류는 기록만 하고 넘어간다 (다음 실행에서 다시 요청)
+                    save_fs_result(con, corp_code, year, FETCH_ERROR_STATUS, str(error), [], seconds, retries)
+                    counts[FETCH_ERROR_STATUS] += 1
+                    consecutive_errors += 1
+                    print(f"  ! {row.corp_name} {year}: {error}")
+                    if consecutive_errors >= MAX_CONSECUTIVE_ERRORS and not run["failed"]:
+                        accepting, run["failed"] = False, True
+                        run["stop_reason"] = f"{MAX_CONSECUTIVE_ERRORS}건 연속으로 실패해 멈췄습니다."
+                    continue
+
+                consecutive_errors = 0
+                items = list(body.get("list") or [])
+                if items and not fields_shown:
+                    _print_response_fields(items)
+                    fields_shown = True
+                status = str(body.get("status", "")).strip()
+                message = str(body.get("message", "")).strip()
+                _, dup = save_fs_result(con, corp_code, year, status, message, items, seconds, retries)
+                run["dup_rows"] += dup
+                counts[status] += 1
+                requested = sum(counts.values())
+                if requested % 200 == 0:
+                    print(f"  진행: {requested}/{len(pending)}건 ({(time.monotonic() - began) / 60:.1f}분)")
+
+
+def _print_fs_run(run: dict[str, object], pending_cnt: int, elapsed: float) -> None:
+    """이번 실행의 건수·속도·멈춘 이유를 출력한다."""
+    counts = run["counts"]
+    requested = sum(counts.values())
+    remaining = pending_cnt - counts["000"] - counts["013"]
+    print("\n=== 5단계 수집 요약 ===")
+    print(
+        f"  요청 {requested}건: 정상 {counts['000']}건, 연결재무제표 없음(013) {counts['013']}건, "
+        f"오류 {counts[FETCH_ERROR_STATUS]}건"
+    )
+    if requested:
+        sec, retries = pd.Series(run["seconds"]), pd.Series(run["retries"])
+        print(f"  소요 {elapsed / 60:.1f}분 (전체 시간을 건수로 나누면 1건당 {elapsed / requested:.2f}초)")
+        print(
+            f"  요청 1건의 응답 시간: 중앙값 {sec.median():.1f}초, 평균 {sec.mean():.1f}초, "
+            f"상위 10% {sec.quantile(0.9):.1f}초, 최대 {sec.max():.1f}초"
+        )
+        print(f"  재요청: {int((retries > 0).sum())}건에서 모두 {int(retries.sum())}회")
+    if run["dup_rows"]:
+        print(f"  ! 경고: 기본키가 겹쳐 합쳐진 계정 행 {run['dup_rows']}개")
+    if run["stop_reason"]:
+        print(f"  ! {run['stop_reason']}")
+    if remaining:
+        print(f"  받은 데까지 저장했습니다. 남은 {remaining}건은 같은 설정으로 다시 실행하면 이어서 받습니다.")
+
+
 def cmd_fs(
     years: list[int],
     limit: int | None,
@@ -1506,75 +1648,18 @@ def cmd_fs(
         print(
             f"5단계: 재무제표 수집 시작 — 기업 {selected['corp_code'].nunique()}개, 대상 {len(selected)}건 "
             f"(이미 받음 {sum(is_done)}건, 예상 호출 {len(pending)}건 / 일일 한도 {DART_DAILY_LIMIT}건, "
-            f"시간 상한 {max_minutes}분)"
+            f"동시 요청 {FS_WORKERS}건, 시간 상한 {max_minutes}분)"
         )
         if len(pending) > DART_DAILY_LIMIT:
             print("  ! 경고: 예상 호출 수가 일일 한도를 넘습니다. --years 나 --limit 로 나눠 실행하세요.")
 
-        counts = {"000": 0, "013": 0, FETCH_ERROR_STATUS: 0}
-        consecutive_errors = 0
-        dup_rows = 0
-        fields_shown = False
-        stop_reason = ""
-        failed = False
-
-        for idx, row in pending.iterrows():
-            if time.monotonic() - started >= max_minutes * 60:
-                stop_reason = f"시간 상한 {max_minutes}분에 도달해 멈췄습니다."
-                break
-            if idx > 0 and sleep_sec > 0:
-                time.sleep(sleep_sec)
-            corp_code, year = str(row["corp_code"]), int(row["year"])
-
-            try:
-                body = fetch_fs(corp_code, year, api_key)
-            except DartQuotaError as exc:
-                stop_reason, failed = f"{exc} 내일 다시 실행하세요.", True
-                break
-            except DartCollectError as exc:
-                # 일시 오류는 기록만 하고 넘어간다 (다음 실행에서 다시 요청)
-                save_fs_result(con, corp_code, year, FETCH_ERROR_STATUS, str(exc), [])
-                counts[FETCH_ERROR_STATUS] += 1
-                consecutive_errors += 1
-                print(f"  ! {row['corp_name']} {year}: {exc}")
-                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
-                    stop_reason, failed = f"{MAX_CONSECUTIVE_ERRORS}건 연속으로 실패해 멈췄습니다.", True
-                    break
-                continue
-
-            consecutive_errors = 0
-            status = str(body.get("status", "")).strip()
-            items = list(body.get("list") or [])
-            if items and not fields_shown:
-                fields = sorted(items[0])
-                print(f"  응답 항목: {fields}")
-                missing = [k for k in ("rcept_no", "currency", "sj_div", "account_id", "account_nm", "thstrm_amount", "ord") if k not in fields]
-                if missing:
-                    print(f"  ! 경고: 예상한 항목이 응답에 없습니다: {missing}")
-                fields_shown = True
-            _, dup = save_fs_result(con, corp_code, year, status, str(body.get("message", "")).strip(), items)
-            dup_rows += dup
-            counts[status] += 1
-            requested = sum(counts.values())
-            if requested % 200 == 0:
-                print(f"  진행: {requested}/{len(pending)}건 ({(time.monotonic() - started) / 60:.1f}분)")
-
-        requested = sum(counts.values())
-        elapsed = time.monotonic() - started
-        remaining = len(pending) - counts["000"] - counts["013"]
-        print("\n=== 5단계 수집 요약 ===")
-        print(f"  요청 {requested}건: 정상 {counts['000']}건, 연결재무제표 없음(013) {counts['013']}건, 오류 {counts[FETCH_ERROR_STATUS]}건")
-        if requested:
-            print(f"  소요 {elapsed / 60:.1f}분 (1건 평균 {elapsed / requested:.2f}초)")
-        if dup_rows:
-            print(f"  ! 경고: 기본키가 겹쳐 합쳐진 계정 행 {dup_rows}개")
-        if stop_reason:
-            print(f"  ! {stop_reason}")
-        if remaining:
-            print(f"  받은 데까지 저장했습니다. 남은 {remaining}건은 같은 설정으로 다시 실행하면 이어서 받습니다.")
+        run = collect_fs(con, pending, api_key, started + max_minutes * 60, sleep_sec)
+        if run["timed_out"]:
+            run["stop_reason"] = f"시간 상한 {max_minutes}분에 도달해 멈췄습니다."
+        _print_fs_run(run, len(pending), time.monotonic() - started)
         _print_fs_summary(con, all_targets, db_path)
 
-    if failed:
+    if run["failed"]:
         sys.exit(1)
     print(f"\n저장 완료: {db_path}, {FS_PROGRESS_CSV}")
 
