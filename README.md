@@ -63,7 +63,9 @@ ECOS 자료는 GitHub Actions 워크플로 `ECOS 수집`(수동 실행)이 저�
 ## 구조
 ```
 .github/workflows/collect_ecos.yml  ECOS 수동 수집 워크플로 (GitHub Actions)
+.streamlit/config.toml              대시보드 테마 설정
 collect_ecos.py                     ECOS 수집
+collect_dart.py                     DART·KRX 수집 (분석 ②)
 analysis/transmission.py            분석 ① 분포시차 회귀 → data/processed/transmission_*.csv
 analysis/plot_transmission.py       분석 ① 그림 (보고서·대시보드 공용)
 app/app.py                          대시보드 진입점
