@@ -83,7 +83,7 @@ def plot_by_year(shares: pd.DataFrame, out_path: Path | None = None, narrow: boo
     if narrow:
         fig.subplots_adjust(left=0.09, right=0.66, top=0.97, bottom=0.09)
     else:
-        fig.subplots_adjust(left=0.045, right=0.81, top=0.97, bottom=0.09)
+        fig.subplots_adjust(left=0.05, right=0.81, top=0.97, bottom=0.09)
 
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
