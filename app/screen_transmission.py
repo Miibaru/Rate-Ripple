@@ -85,7 +85,7 @@ def extract_rate_periods(rates_df: pd.DataFrame) -> dict:
 def render_transmission_screen() -> None:
     """화면 1 전체를 위에서 아래 순서로 렌더링한다."""
     st.header("기준금리 → 신규 대출금리 전달")
-    st.markdown("기준금리 변화는 몇 개월 뒤, 어느 크기로 예금은행 신규 대출금리에 반영되는가?")
+    st.markdown("기준금리 변화가 몇 개월 뒤, 어느 크기로 예금은행 신규 대출금리에 반영되는지 분석했습니다.")
 
     main_df, crisis_df, timing_df, rates_df = load_screen1_data()
     m = extract_metrics(main_df, timing_df)
@@ -127,7 +127,7 @@ def render_transmission_screen() -> None:
         f"실선은 주 결과({m['sample_start']} ~ {m['sample_end']}, K={m['K']}), "
         f"음영은 그 95% 신뢰구간(HAC 시차 {m['hac_lags']}, B_k ± 1.96·누적 표준오차), "
         f"회색 점선은 금융위기 포함 점검({crisis_start} ~ {crisis_end}, K={crisis_k}), "
-        f"가는 점선은 완전 전달(B_k = 1)이다. "
+        f"가는 점선은 완전 전달(B_k = 1)입니다. "
         f"출처: data/processed/transmission_coefs.csv (analysis/transmission.py) → "
         f"analysis/plot_transmission.py 의 plot_cumulative()"
     )
@@ -145,4 +145,4 @@ def render_transmission_screen() -> None:
     )
 
     # 4. 맺음 한 줄
-    st.caption("해석과 한계(내생성, 표본 기간, 구조변화)는 보고서 docs/report.md 2.4~2.5 절 참고")
+    st.caption("해석과 한계(내생성, 표본 기간, 구조변화)는 보고서 docs/report.md 2.4~2.5절에 있습니다.")
