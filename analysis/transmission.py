@@ -116,6 +116,17 @@ def timing(result, K: int) -> dict:
     return {"B_K": B_K, "k_50": k_50, "k_90": k_90, "last_sig_k": last_sig_k}
 
 
+def change_after_first_month(result, K: int) -> dict:
+    """1개월 누적(B_1) 뒤로 최종 누적(B_K)이 달라졌는지 검정한다.
+
+    두 값의 차이는 2~K개월 계수의 합이다. 이 합이 0이라는 가설을 HAC 표준오차로 검정한다.
+    """
+    weights = pd.Series(0.0, index=result.params.index)
+    weights[[f"d_base_lag{k}" for k in range(2, K + 1)]] = 1.0
+    test = result.t_test(weights.to_numpy())
+    return {"change_after_1m": float(np.squeeze(test.effect)), "change_after_1m_p": float(np.squeeze(test.pvalue))}
+
+
 def newey_west_rule_of_thumb(n_obs: int) -> int:
     """유효 관측치 수 T에 대한 Newey-West 관행 시차 수 floor(4*(T/100)^(2/9))를 계산한다."""
     return math.floor(4 * (n_obs / 100) ** (2 / 9))
@@ -169,6 +180,7 @@ def main() -> None:
                     "last_sig_k": t_info["last_sig_k"],
                     "r2": r2,
                     "dw": dw,
+                    **change_after_first_month(result, K),
                 })
 
                 print(
@@ -186,6 +198,7 @@ def main() -> None:
     timing_out = pd.DataFrame(timing_rows)
     timing_out = timing_out[[
         "spec", "K", "hac_lags", "n_obs", "B_K", "k_50", "k_90", "last_sig_k", "r2", "dw",
+        "change_after_1m", "change_after_1m_p",
     ]]
     for col in ("k_50", "k_90", "last_sig_k"):
         timing_out[col] = timing_out[col].astype("Int64")
