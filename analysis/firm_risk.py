@@ -259,6 +259,17 @@ def check_unclear_financial(df: pd.DataFrame) -> dict:
     return out
 
 
+def check_estimated_borrowings(df: pd.DataFrame) -> dict:
+    """어림한 차입금에는 금리 상승을 적용하지 않고 다시 판정해, 한계기업 판정이 달라지는 보고서를 센다."""
+    estimated = df["borrowings_source"] == "EST"
+    fixed = df.assign(exposed=df["exposed"].where(~estimated, 0.0))
+    out = {"estimated_borrowings_reports": int(estimated.sum())}
+    for shock in SHOCKS_PP[1:]:
+        before, after = (judge_reports(d, shock / 100)["marginal"] for d in (df, fixed))
+        out[f"changed_without_estimated_{shock}pp"] = int((before != after).sum())
+    return out
+
+
 def check_never_judged(judged: pd.DataFrame, path: Path = FIRM_YEAR_PATH) -> dict:
     """표본에 있지만 3년 자료를 채우지 못하고 상장폐지돼 한 번도 판정되지 않은 기업을 센다."""
     sample = pd.read_csv(path, encoding="utf-8-sig", dtype=str, usecols=["corp_code", "stock_code"]).drop_duplicates()
@@ -323,7 +334,8 @@ def main() -> None:
     drop = (without["marginal_share"] - without["share_without_delisted"]).mean()
     print(f"평균 차이 {drop:.2f}%p")
 
-    checks = check_debt_free_loss(base) | check_interest_basis(base) | check_unclear_financial(base) | check_never_judged(judged)
+    checks = (check_debt_free_loss(base) | check_interest_basis(base) | check_unclear_financial(base)
+              | check_estimated_borrowings(base) | check_never_judged(judged))
     pd.Series(checks, name="value").rename_axis("check").to_csv(CHECKS_PATH, encoding="utf-8-sig")
     print("\n=== 기준: 방법을 확인한 값 ===")
     for name, value in checks.items():
