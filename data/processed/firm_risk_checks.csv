@@ -7,4 +7,7 @@ unclear_financial_reports,5.0
 max_change_without_unclear_0pp,0.03380212657628867
 max_change_without_unclear_1pp,0.0380273923983232
 max_change_without_unclear_2pp,0.12226404238486666
+estimated_borrowings_reports,302.0
+changed_without_estimated_1pp,0.0
+changed_without_estimated_2pp,0.0
 delisted_before_3y_firms,16.0
