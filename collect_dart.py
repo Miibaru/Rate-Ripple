@@ -52,6 +52,8 @@ ACCOUNT_CANDIDATES_CSV = REVIEW_DIR / "account_candidates.csv"
 ACCOUNT_MISSING_CSV = REVIEW_DIR / "account_missing.csv"
 FIRM_YEAR_CSV = PROCESSED_DIR / "dart_firm_year.csv"
 EXTRACT_REVIEW_CSV = REVIEW_DIR / "extract_review.csv"
+CORRECTIONS_CSV = PROCESSED_DIR / "dart_corrections.csv"  # 원문의 잘못을 사람이 확인해 고친 값 (손으로 관리)
+EXTRACT_CHECKS_CSV = REVIEW_DIR / "extract_checks.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
@@ -126,6 +128,18 @@ OP_INCOME_TAG = "dart_OperatingIncomeLoss"
 INTEREST_SOURCES = (("IS", "interest_expense"), ("CF_ADJ", "interest_expense_cf"), ("CF_PAID", "interest_paid"))
 NO_INTEREST = "NONE"  # 이자를 찾지 못함 ("NA" 는 CSV 를 읽을 때 빈칸으로 바뀌어 쓰지 않는다)
 BLANK_AMOUNTS = ("", "-")
+# 원문의 줄 이름·부호가 잘못됐는지 점검할 때 함께 보는 계정: 변수 → (재무제표, 이름 규칙, 제외 규칙)
+CHECK_ACCOUNTS = {
+    "dividends_received": (("CF",), r"배당금?의?(?:수취|수입|수령)", r"지급|이자|법인세"),
+    "interest_received": (("CF",), r"이자의?(?:수취|수입|수령)", r"지급|납부|배당|법인세"),
+    "tax_paid": (("CF",), r"법인세.*(?:납부|지급|환급)", r"이자|배당"),
+    "gross_profit": (("IS", "CIS"), r"매출총(?:이익|손실|손익)", r"금융업|률"),
+    "sga": (("IS", "CIS"), r"판매비[와및]?일?반?관리비", r"기타"),
+    "revenue": (("IS", "CIS"), r"^[^가-힣]*(?:영업수익|매출액|매출|수익\(매출액\))(?:\(.*\))?$", r"원가|총"),
+    "operating_cost": (("IS", "CIS"), r"^[^가-힣]*영업비용(?:\(.*\))?$", r"기타"),
+}
+# 이자가 금융비용의 이 배수보다 크거나 작으면 확인한다 (점검용 기준이며 값을 바꾸지는 않는다)
+INTEREST_TO_COST_RANGE = (0.01, 3)
 
 # 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
 # 참고: '해산 사유 발생' 30건에는 합병 외 파산(117930 한진해운)·펀드/리츠 해산이 일부 혼재하며 보고서 한계로 명시
@@ -2029,6 +2043,110 @@ def build_firm_year(reports: pd.DataFrame, matched: pd.DataFrame) -> tuple[pd.Da
     return select_interest_used(out), pd.concat(review, ignore_index=True)
 
 
+def load_corrections(path: Path | None = None) -> pd.DataFrame:
+    """원문의 잘못을 확인해 고친 값(정정표)을 읽는다."""
+    return pd.read_csv(path or CORRECTIONS_CSV, encoding="utf-8-sig", dtype={"corp_code": str, "rcept_no": str})
+
+
+def apply_corrections(firm_year: pd.DataFrame, corrections: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """정정표의 값으로 바꾸고 이자를 다시 고른다. 원래 값이 추출값과 다르면 바꾸지 않는다.
+
+    (고친 표, applied 열을 붙인 정정표)를 반환한다.
+    """
+    out = firm_year.copy()
+    applied = []
+    for c in corrections.itertuples():
+        same = (out["corp_code"] == c.corp_code) & (out["year"] == c.year) & (out[c.variable] == c.original).fillna(False)
+        out.loc[same, c.variable] = c.corrected
+        applied.append(bool(same.any()))
+    return select_interest_used(out), corrections.assign(applied=applied)
+
+
+def collect_check_amounts(accounts: pd.DataFrame, matched: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
+    """보고서마다 점검에 쓸 금액을 부호까지 그대로 모은다. 같은 계정이 여러 줄이면 앞에 나온 줄을 쓴다."""
+    names = accounts["account_nm"].str.replace(r"\s+", "", regex=True)
+    found = {
+        variable: accounts[accounts["sj_div"].isin(sj_divs) & names.str.contains(name) & ~names.str.contains(exclude)]
+        for variable, (sj_divs, name, exclude) in CHECK_ACCOUNTS.items()
+    }
+    usable = matched[matched["is_candidate"]]
+    for variable in ("interest_paid", "finance_cost"):
+        found[f"{variable}_raw"] = usable[usable["variable"] == variable]
+
+    out = pd.DataFrame(index=index)
+    for variable, rows in found.items():
+        rows = rows.assign(amount=pd.array([parse_amount(v) for v in rows["thstrm_amount"]], dtype="Int64"))
+        rows = rows[rows["amount"].notna()].sort_values(["report", "ord"])
+        out[variable] = rows.drop_duplicates("report").set_index("report")["amount"].reindex(index)
+
+    # 차입·발행처럼 돈이 들어오는 줄인데 금액이 음수인 것 (이자가 다른 이름으로 적혔을 수 있다)
+    inflow = accounts[
+        (accounts["sj_div"] == "CF")
+        & names.str.contains(r"(?:차입|사채).*(?:증가|차입|발행)$")
+        & ~names.str.contains(r"감소|상환|순|비용")
+    ]
+    amount = pd.array([parse_amount(v) for v in inflow["thstrm_amount"]], dtype="Int64")
+    negative = inflow.assign(amount=amount)[lambda d: (d["amount"] < 0).fillna(False)]
+    text = negative["account_nm"].str.strip() + " " + negative["amount"].astype(str)
+    out["negative_inflow"] = text.groupby(negative["report"]).agg("; ".join).reindex(index)
+    return out
+
+
+def find_suspects(firm_year: pd.DataFrame, amounts: pd.DataFrame) -> pd.DataFrame:
+    """원문의 줄 이름이나 부호가 잘못된 것으로 의심되는 보고서를 찾는다. 값을 바꾸지는 않는다."""
+    d = firm_year.join(amounts)
+
+    def yes(condition: pd.Series) -> pd.Series:
+        return condition.fillna(False).astype(bool)
+
+    received_negative = yes(d["dividends_received"] < 0) | yes(d["interest_received"] < 0)
+    no_interest = d["interest_used"].isna() | yes(d["interest_used"] == 0)
+    ratio = d["interest_used"].astype(float) / d["finance_cost_raw"].abs().astype(float).replace(0, float("nan"))
+    low, high = INTEREST_TO_COST_RANGE
+
+    by_gross = d["gross_profit"] - d["sga"].abs()
+    by_revenue = d["revenue"] - d["operating_cost"].abs()
+    computed = by_gross.fillna(by_revenue)
+    opposite = yes((d["op_income"] > 0) & (computed < 0)) | yes((d["op_income"] < 0) & (computed > 0))
+    mirrored = opposite & yes((d["op_income"] + computed).abs() <= computed.abs() * 0.01)
+
+    checks = {
+        "이자 지급은 음수가 아닌데 이자·배당 수취가 음수": received_negative & ~yes(d["interest_paid_raw"] < 0),
+        "이자가 없거나 0인데 차입·발행이 음수": no_interest & d["negative_inflow"].notna(),
+        "이자가 금융비용보다 훨씬 큼": yes(ratio > high),
+        "이자가 금융비용보다 훨씬 작음": yes(ratio < low) & ~no_interest,
+        "영업이익 부호가 계산한 값과 반대": mirrored,
+        "영업이익과 계산한 값의 부호가 다름 (금액도 다름)": opposite & ~mirrored,
+    }
+    d = d.assign(interest_to_cost=ratio.round(4), op_computed=computed)
+    return pd.concat([d[flag].assign(check=name) for name, flag in checks.items()], ignore_index=True)
+
+
+def export_extract_checks(suspects: pd.DataFrame, corrections: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """의심 보고서를 CSV 로 내보내고, 이미 정정표에 있는 보고서인지 표시한다."""
+    out_path = out_path or EXTRACT_CHECKS_CSV
+    known = set(zip(corrections["corp_code"], corrections["year"]))
+    cols = ["check", "in_corrections", "year", "stock_code", "corp_code", "corp_name", "fs_div",
+            "op_income", "op_computed", "interest_used", "interest_source", "finance_cost_raw", "interest_to_cost",
+            "interest_paid_raw", "dividends_received", "interest_received", "tax_paid", "negative_inflow"]
+    table = suspects.assign(in_corrections=[key in known for key in zip(suspects["corp_code"], suspects["year"])])[cols]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def _print_suspects(table: pd.DataFrame, corrections: pd.DataFrame, reports: int) -> None:
+    """정정 결과와 의심 보고서 수를 출력한다."""
+    print(f"\n=== 원문 오류 정정 (dart_corrections.csv) ===\n  {len(corrections)}건 중 {int(corrections['applied'].sum())}건 적용")
+    for c in corrections[~corrections["applied"]].itertuples():
+        print(f"  ! 경고: {c.corp_name} {c.year} {c.variable} — 정정표의 원래 값과 추출값이 달라 고치지 않았습니다.")
+    print(f"\n=== 원문 오류 점검: 보고서 {reports}건 (extract_checks.csv) ===")
+    for check, grp in table.groupby("check", sort=False):
+        print(f"  {check}: {len(grp)}건 (정정표에 있는 것 {int(grp['in_corrections'].sum())}건)")
+    unique = table.drop_duplicates(["corp_code", "year"])
+    print(f"  겹치는 것을 빼면 {len(unique)}건, 이 중 정정표에 없는 것 {int((~unique['in_corrections']).sum())}건")
+
+
 def export_extract_review(reports: pd.DataFrame, review: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
     """추출한 뒤 사람이 확인할 계정 줄을 CSV 로 내보낸다. used 는 실제로 쓴 줄인지다."""
     out_path = out_path or EXTRACT_REVIEW_CSV
@@ -2096,8 +2214,12 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
     """6단계: dart_fs_raw 에서 영업이익과 이자를 뽑아 dart_firm_year 와 CSV 로 저장한다."""
     with connect_db(db_path) as con:
         reports = load_fs_reports(con)
-        matched = match_accounts(load_fs_accounts(con, reports))
-        firm_year, review = build_firm_year(reports, matched)
+        accounts = load_fs_accounts(con, reports)
+        matched = match_accounts(accounts)
+        extracted, review = build_firm_year(reports, matched)
+        # 점검은 정정하기 전 값으로 해서, 정정한 보고서가 점검에 걸리는지도 함께 확인한다
+        suspects = find_suspects(extracted, collect_check_amounts(accounts, matched, reports.index))
+        firm_year, corrections = apply_corrections(extracted, load_corrections())
 
         currency = pd.read_sql_query(
             "SELECT corp_code, bsns_year AS year, fs_div, currency FROM dart_fetch_log WHERE status = '000'", con
@@ -2117,6 +2239,7 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
     FIRM_YEAR_CSV.parent.mkdir(parents=True, exist_ok=True)
     table[cols].to_csv(FIRM_YEAR_CSV, index=False, encoding="utf-8-sig")
     export_extract_review(reports, review)
+    checks = export_extract_checks(suspects, corrections)
 
     print(f"6단계: 계정 추출 — 대상 {len(table)}건, 재무제표 있음 {len(reports)}건, 없음 {len(table) - len(reports)}건(빈칸)")
     unreadable = matched[matched["is_candidate"] & matched["has_amount"]]["thstrm_amount"].map(parse_amount).isna()
@@ -2124,7 +2247,8 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
         print(f"  ! 경고: 숫자로 읽지 못한 금액 {int(unreadable.sum())}개")
     _print_firm_year_by_year(firm_year)
     _print_extract_checks(firm_year, review)
-    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}")
+    _print_suspects(checks, corrections, len(reports))
+    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}, {EXTRACT_CHECKS_CSV}")
 
 
 # ── CLI 진입점 ───────────────────────────────────────────────────
