@@ -2,6 +2,18 @@
 
 > Source available for review only; all rights reserved.
 
+기준금리 변화가 가계와 기업에 어떻게 번지는지 한국은행·금융감독원 공공 데이터로 분석하는 프로젝트입니다.
+결과는 [웹 페이지](https://miibaru.github.io/Rate-Ripple/), [2쪽 요약](docs/summary.md), [상세 보고서](docs/report.md), Streamlit 대시보드에 정리했습니다.
+
+## 핵심 발견
+- **대출금리는 다음 달까지 대부분 따라 움직였습니다.** 기준금리가 1%p 움직일 때 은행의 신규 대출금리는 다음 달까지 0.78%p 움직였습니다.
+- **금리가 1%p 높았다면 한계기업은 122개에서 133개로 늘었을 것입니다.** 2025년 유가증권시장 비금융 기업 735개 중 비중으로는 16.6%에서 18.1%입니다. 영업이익은 그대로라고 가정했습니다.
+- **한계기업 122개 중 78개는 금리가 내려도 벗어나지 못합니다.** 3년 모두 영업손실이라 이자가 줄어도 이자를 낼 이익이 없습니다.
+
+한계기업은 영업이익으로 이자를 다 내지 못한 해가 3년 이어진 기업입니다. 첫 번째 결과는 함께 움직인 크기이며 인과효과로 단정하지 않습니다.
+
+<img src="docs/figures/app_screen1.gif" width="780" alt="대시보드 화면 1을 위에서 아래로 훑는 GIF: 핵심 수치 카드, 시차별 누적 전달률, 기준금리와 신규 대출금리 추이">
+
 **English summary.** rate-ripple measures how Bank of Korea policy-rate changes pass through to households and firms, using only public data.
 
 - **Method:** a monthly distributed-lag regression (12 lags, Newey-West HAC standard errors) of new bank lending rates on the base rate, 2009-04 – 2026-09; finding: about 0.78 %p of a 1 %p change reaches new lending rates within one month (`analysis/transmission.py`).
@@ -11,9 +23,6 @@
 - **Live page:** https://miibaru.github.io/Rate-Ripple/ (Korean, static GitHub Pages).
 - **Run the dashboard locally (no API key needed):** `pip install -r requirements.txt` then `streamlit run app/app.py`.
 - **See:** the charts and dashboard screenshots below (`docs/figures/`), the two-page summary in `docs/summary.md` and the full report in `docs/report.md` (both in Korean).
-
-기준금리 변화가 가계와 기업에 어떻게 번지는지 한국은행·금융감독원 공공 데이터로 분석하는 프로젝트입니다.
-결과는 [웹 페이지](https://miibaru.github.io/Rate-Ripple/), [2쪽 요약](docs/summary.md), [상세 보고서](docs/report.md), Streamlit 대시보드에 정리했습니다.
 
 ## 질문
 1. 기준금리 변화는 몇 개월 뒤, 어느 크기로 예금은행 신규 대출금리에 반영되는가? — **분석 ① 완료**
