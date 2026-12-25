@@ -21,6 +21,8 @@ COEFS_PATH = ROOT / "data" / "processed" / "transmission_coefs.csv"
 FIG_PATH = ROOT / "docs" / "figures" / "transmission_cumulative.png"
 
 Z_95 = 1.96
+# 휴대폰용 좁은 그림의 크기(인치). 글자 크기는 그대로 두어 작은 화면에서 상대적으로 크게 보이게 한다
+NARROW_SIZE = (4.3, 4.3)
 PREFERRED_FONTS = (
     "Noto Sans CJK KR",
     "NanumGothic",
@@ -63,11 +65,12 @@ def plot_cumulative(
     main_df: pd.DataFrame,
     crisis_df: pd.DataFrame,
     out_path: Path | None = FIG_PATH,
+    narrow: bool = False,
 ) -> plt.Figure:
-    """시차별 누적 전달률(주 결과 + 95% 신뢰구간, 금융위기 포함 점검) 그림을 생성하고 저장한다."""
+    """시차별 누적 전달률(주 결과 + 95% 신뢰구간, 금융위기 포함 점검) 그림을 생성하고 저장한다. narrow 는 휴대폰용이다."""
     _configure_korean_font()
 
-    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=200)
+    fig, ax = plt.subplots(figsize=NARROW_SIZE if narrow else (8, 4.5), dpi=200)
 
     # 기준선 y = 1 (완전 전달)
     ax.axhline(1.0, color="#6B7280", linestyle=":", linewidth=1.1, zorder=1)
@@ -155,11 +158,12 @@ def load_rate_series(csv_path: Path = ECOS_PATH) -> pd.DataFrame:
 def plot_rate_series(
     df: pd.DataFrame,
     out_path: Path | None = None,
+    narrow: bool = False,
 ) -> plt.Figure:
-    """기준금리와 예금은행 신규 대출금리(대출평균) 월별 원자료 시계열을 한 그림에 그린다."""
+    """기준금리와 예금은행 신규 대출금리(대출평균) 월별 원자료 시계열을 한 그림에 그린다. narrow 는 휴대폰용이다."""
     _configure_korean_font()
 
-    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=200)
+    fig, ax = plt.subplots(figsize=NARROW_SIZE if narrow else (8, 4.5), dpi=200)
 
     base_df = df.dropna(subset=["base_rate"])
     loan_df = df.dropna(subset=["loan_rate_avg"])
@@ -182,7 +186,7 @@ def plot_rate_series(
         zorder=2,
     )
 
-    ax.xaxis.set_major_locator(mdates.YearLocator(2))
+    ax.xaxis.set_major_locator(mdates.YearLocator(4 if narrow else 2))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
     ax.set_xlabel("월", fontsize=10.5, labelpad=6)
     ax.set_ylabel("금리 (%)", fontsize=10.5, labelpad=6)
