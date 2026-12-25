@@ -43,7 +43,7 @@
 collect_ecos.py        ECOS 수집 (완성, 기존 코드 스타일 유지)
 collect_dart.py        DART 수집
 analysis/              분석 노트북·스크립트 (transmission.py, firm_risk.py)
-app/                   Streamlit 대시보드 (화면 3개)
+app/                   Streamlit 대시보드 (화면 2개)
 docs/DEVLOG.md         개발 기록
 docs/report.md         분석 보고서
 ```
@@ -52,7 +52,6 @@ docs/report.md         분석 보고서
 - Python 3.11+, pandas, statsmodels, SQLite, Streamlit. 새 패키지는 이유를 말하고 requirements.txt 에 추가.
 - 함수는 작게, 주석과 메시지는 한국어로.
 - 숫자를 만들어 내지 마라. 결과 수치는 반드시 코드를 실행해서 얻고, 보고서·대시보드에는 그 출처(파일·함수)를 남겨라.
-- AI 브리핑 화면에서 LLM에는 계산이 끝난 수치만 넘기고, 출력 수치를 원자료와 대조하는 검증 함수를 둔다.
 - 커밋은 단계마다 작게, 메시지는 한국어 한 줄.
 
 ## 범위
