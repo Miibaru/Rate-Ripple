@@ -55,6 +55,7 @@ EXTRACT_REVIEW_CSV = REVIEW_DIR / "extract_review.csv"
 CORRECTIONS_CSV = PROCESSED_DIR / "dart_corrections.csv"  # 원문의 잘못을 사람이 확인해 고친 값 (손으로 관리)
 EXTRACT_CHECKS_CSV = REVIEW_DIR / "extract_checks.csv"
 BORROWINGS_REVIEW_CSV = REVIEW_DIR / "borrowings_review.csv"
+FINANCIAL_ITEMS_CSV = REVIEW_DIR / "financial_items.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
@@ -139,6 +140,14 @@ NO_DEBT = "NO_DEBT"  # 차입금도 이자도 없어 이자를 0으로 둠
 DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE = "DEBT", "FIN_LIAB", "ZERO", "NONE"
 DEBT_ESTIMATED = "EST"  # 줄은 없는데 이자가 있어, 이자 ÷ 그해 중앙값 이자율로 어림함
 DEBT_NOTE = "NOTE"  # 재무상태표에 줄이 없어 주석에서 확인한 금액을 정정표로 넣음
+# 금융 자회사가 있는 보고서를 찾는 줄 이름 (공백 제거 후 비교). 확인 목록을 넓게 뽑는 용도다
+FINANCIAL_ITEM_PATTERNS = {
+    "예금": "예수부채|고객예수|고객예탁|투자자예수|투자자예탁|발행어음|종금계정",
+    "금융업": "(?<!비)금융업|금융사업|금융부문|금융서비스",
+    "보험": "보험계약부채|보험계약자산|책임준비금|투자계약부채|보험료수익",
+    "대출·카드": "대출채권|대출금|신용공여|카드자산|카드채권|할부금융",
+    "증권": "콜머니|환매조건부채권매도|환매조건부매도|매도유가증권|증권업",
+}
 # 차입금이 섞여 있을 수 있는 줄 (기타금융부채, 매입채무및기타채무 등). 추정 차입금의 상한을 구할 때 쓴다
 MIXED_DEBT_PATTERN = "금융부채|금융상품부채|채무"
 NOT_MIXED_DEBT_PATTERN = (
@@ -2335,6 +2344,49 @@ def describe_debt_lines(rows: pd.DataFrame, with_others: pd.Index) -> pd.DataFra
     return pd.DataFrame({"lines": join(debt), "other_lines": join(others)})
 
 
+def find_financial_items(accounts: pd.DataFrame) -> pd.DataFrame:
+    """재무제표 전체에서 금융업 항목으로 보이는 줄을 찾아 종류(kind)와 금액을 붙인다."""
+    raw = accounts["account_nm"]
+    unique = pd.Series(raw.unique())
+    names = unique.str.replace(r"\s+", "", regex=True)
+    kind = pd.Series(None, index=unique.index, dtype=object)
+    for label, pattern in FINANCIAL_ITEM_PATTERNS.items():
+        kind = kind.where(kind.notna() | ~names.str.contains(pattern), label)
+    kinds = raw.map(dict(zip(unique, kind)))
+    rows = accounts.loc[kinds.notna(), ["report", "sj_div", "ord", "account_nm", "thstrm_amount"]]
+    rows = rows.assign(kind=kinds[kinds.notna()], amount=[parse_amount(v) or 0 for v in rows["thstrm_amount"]])
+    return rows[rows["amount"] != 0].sort_values(["report", "sj_div", "ord"])
+
+
+def export_financial_items(
+    firm_year: pd.DataFrame, accounts: pd.DataFrame, out_path: Path | None = None,
+) -> pd.DataFrame:
+    """금융업 항목이 있는 보고서를 CSV 로 내보낸다. bs_largest 는 재무상태표의 금융업 줄 중 가장 큰 금액이다."""
+    out_path = out_path or FINANCIAL_ITEMS_CSV
+    items = find_financial_items(accounts)
+    by_report = items.groupby("report")
+    text = items["sj_div"] + " " + items["account_nm"].str.strip() + " " + (items["amount"] / 1e8).map("{:,.1f}".format)
+    balance = accounts[accounts["sj_div"] == "BS"]
+    names = balance["account_nm"].str.replace(r"\s+", "", regex=True)
+    totals = balance[names.str.contains(r"^[^가-힣]*(?:자산총계|총자산|자산합계)")]
+    totals = pd.Series([parse_amount(v) or 0 for v in totals["thstrm_amount"]], index=totals["report"], dtype="float64")
+    found = pd.DataFrame({
+        "kinds": by_report["kind"].agg(lambda k: ", ".join(dict.fromkeys(k))),
+        "bs_largest": items[items["sj_div"] == "BS"].groupby("report")["amount"].max(),
+        "lines": text.groupby(items["report"]).agg("; ".join),
+    })
+    found["assets"] = totals.groupby(level=0).max()
+    found["share"] = (found["bs_largest"] / found["assets"].where(found["assets"] > 0)).round(4)
+    cols = ["year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used", "interest_source",
+            "borrowings", "kinds", "bs_largest", "assets", "share", "lines"]
+    table = found.join(firm_year)[cols].sort_values(["stock_code", "year"])
+    for name in ("bs_largest", "assets"):
+        table[name] = table[name].astype("Int64")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
 def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
     """빚이 없는 보고서를 0으로 채운다 (사용자 확정, 2026-12-25).
 
@@ -2539,6 +2591,7 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
     export_extract_review(reports, review)
     checks = export_extract_checks(suspects, corrections)
     debt_review = export_borrowings_review(firm_year, reasons, debt_rows)
+    financial = export_financial_items(firm_year, accounts)
 
     print(f"6단계: 계정 추출 — 대상 {len(table)}건, 재무제표 있음 {len(reports)}건, 없음 {len(table) - len(reports)}건(빈칸)")
     unreadable = matched[matched["is_candidate"] & matched["has_amount"]]["thstrm_amount"].map(parse_amount).isna()
@@ -2548,7 +2601,8 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
     _print_extract_checks(firm_year, review)
     _print_suspects(checks, corrections, len(reports))
     _print_borrowings(firm_year, debt_review)
-    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}, {EXTRACT_CHECKS_CSV}, {BORROWINGS_REVIEW_CSV}")
+    print(f"\n금융업 항목이 있는 보고서 (financial_items.csv): {len(financial)}건, {financial['corp_code'].nunique()}개 기업")
+    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}, {EXTRACT_CHECKS_CSV}, {BORROWINGS_REVIEW_CSV}, {FINANCIAL_ITEMS_CSV}")
 
 
 # ── CLI 진입점 ───────────────────────────────────────────────────
