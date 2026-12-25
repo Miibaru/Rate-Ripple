@@ -8,11 +8,12 @@
 - **Firms:** share of KOSPI non-financial firms whose operating income failed to cover interest for three straight years: 16.6 % in 2025, rising to 18.1 % / 19.9 % had borrowing rates been 1 %p / 2 %p higher throughout, holding operating income fixed (`analysis/firm_risk.py`).
 - **Data pipeline:** `collect_ecos.py` (Bank of Korea ECOS API) and `collect_dart.py` (OpenDART financial statements, 2015–2025) run in GitHub Actions with repository secrets, store raw data in SQLite, and commit only tidy CSVs to `data/processed/`.
 - **Stack:** Python 3.11+, pandas, statsmodels, SQLite, matplotlib, Streamlit, GitHub Actions.
-- **Run (no API key needed):** `pip install -r requirements.txt` then `streamlit run app/app.py`.
+- **Live page:** https://miibaru.github.io/Rate-Ripple/ (Korean, static GitHub Pages).
+- **Run the dashboard locally (no API key needed):** `pip install -r requirements.txt` then `streamlit run app/app.py`.
 - **See:** the charts and dashboard screenshots below (`docs/figures/`), the two-page summary in `docs/summary.md` and the full report in `docs/report.md` (both in Korean).
 
 기준금리 변화가 가계와 기업에 어떻게 번지는지 한국은행·금융감독원 공공 데이터로 분석하는 프로젝트입니다.
-결과는 [2쪽 요약](docs/summary.md), [상세 보고서](docs/report.md), Streamlit 대시보드에 정리했습니다.
+결과는 [웹 페이지](https://miibaru.github.io/Rate-Ripple/), [2쪽 요약](docs/summary.md), [상세 보고서](docs/report.md), Streamlit 대시보드에 정리했습니다.
 
 ## 질문
 1. 기준금리 변화는 몇 개월 뒤, 어느 크기로 예금은행 신규 대출금리에 반영되는가? — **분석 ① 완료**
@@ -55,14 +56,15 @@
 |---|---|
 | ![대시보드 화면 1](docs/figures/app_screen1.png) | ![대시보드 화면 2](docs/figures/app_screen2.png) |
 
-저장소 루트에서 실행합니다 (Python 3.11 이상).
+두 화면의 내용은 [웹 페이지](https://miibaru.github.io/Rate-Ripple/)에서 설치 없이 볼 수 있습니다. 이 페이지는 `main` 이 바뀌면 GitHub Actions 가 같은 결과 파일로 다시 만들어 GitHub Pages 에 올립니다.
+대시보드를 직접 띄우려면 저장소 루트에서 실행합니다 (Python 3.11 이상).
 
 ```bash
 pip install -r requirements.txt
 streamlit run app/app.py
 ```
 
-분석, 그림, 대시보드는 모두 커밋된 `data/processed/` 의 CSV 만 읽으므로 API 키 없이 실행됩니다.
+분석, 그림, 대시보드, 웹 페이지는 모두 커밋된 `data/processed/` 의 CSV 만 읽으므로 API 키 없이 실행됩니다.
 
 ## 데이터
 | 자료 | 출처 | 통계표·항목 |
@@ -83,8 +85,8 @@ DART·KRX 자료는 워크플로 `DART 수집`(수동 실행)이 단계별로 �
 ```
 .github/workflows/collect_ecos.yml  ECOS 수동 수집 워크플로 (GitHub Actions)
 .github/workflows/collect_dart.yml  DART·KRX 수동 수집 워크플로 (GitHub Actions)
+.github/workflows/pages.yml         웹 페이지 배포 워크플로 (GitHub Pages)
 .streamlit/config.toml              대시보드 테마 설정
-packages.txt                        배포 서버에 설치할 한글 글꼴 (Streamlit Community Cloud)
 collect_ecos.py                     ECOS 수집
 collect_dart.py                     DART·KRX 수집과 영업이익·이자·차입금 추출 (분석 ②)
 analysis/transmission.py            분석 ① 분포시차 회귀 → data/processed/transmission_*.csv
@@ -94,6 +96,7 @@ analysis/plot_firm_risk.py          분석 ② 그림 (보고서·대시보드 �
 app/app.py                          대시보드 진입점
 app/screen_transmission.py          대시보드 화면 1
 app/screen_firm_risk.py             대시보드 화면 2
+web/build_page.py                   웹 페이지 만들기 (글은 web/template.html, 모양은 web/style.css)
 data/processed/                     분석·대시보드용 정리 표 (커밋)
 inputs/                             손으로 내려받는 원본 파일 안내 (원본은 커밋하지 않음)
 docs/figures/                       보고서·README용 그림과 화면 캡처

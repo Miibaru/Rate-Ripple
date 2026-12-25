@@ -9,3 +9,5 @@ inputs/*.xlsx
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# GitHub Pages 용으로 만든 페이지 (web/build_page.py 가 매번 새로 만듦)
+_site/

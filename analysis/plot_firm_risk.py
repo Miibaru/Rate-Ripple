@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from analysis.plot_transmission import _configure_korean_font
+from analysis.plot_transmission import NARROW_SIZE, _configure_korean_font
 
 SHARE_PATH = ROOT / "data" / "processed" / "firm_risk_share.csv"
 BY_YEAR_FIG_PATH = ROOT / "docs" / "figures" / "firm_risk_by_year.png"
@@ -55,11 +55,11 @@ def _clean_axes(ax: plt.Axes) -> None:
     ax.set_axisbelow(True)
 
 
-def plot_by_year(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Figure:
-    """기준 결과의 연도별 한계기업 비중을 실제, +1%p, +2%p 세 줄로 그린다."""
+def plot_by_year(shares: pd.DataFrame, out_path: Path | None = None, narrow: bool = False) -> plt.Figure:
+    """기준 결과의 연도별 한계기업 비중을 실제, +1%p, +2%p 세 줄로 그린다. narrow 는 휴대폰용이다."""
     _configure_korean_font()
     main_rows = shares[shares["variant"] == "main"]
-    fig, ax = plt.subplots(figsize=(8, 4.2), dpi=200)
+    fig, ax = plt.subplots(figsize=NARROW_SIZE if narrow else (8, 4.2), dpi=200)
 
     for shock, color in SHOCK_COLORS.items():
         line = main_rows[main_rows["shock_pp"] == shock].sort_values("year")
@@ -75,12 +75,15 @@ def plot_by_year(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Figu
 
     years = sorted(main_rows["year"].unique())
     ax.set_xlim(years[0] - 0.15, years[-1] + 0.1)
-    ax.set_xticks(years)
+    ax.set_xticks(years[::2] if narrow else years)
     ax.set_ylim(0, 21.5)
     ax.set_yticks(range(0, 21, 5), [f"{v}%" for v in range(0, 21, 5)])
     ax.grid(axis="y", color=HAIRLINE, linewidth=0.8)
     _clean_axes(ax)
-    fig.subplots_adjust(left=0.045, right=0.81, top=0.97, bottom=0.09)
+    if narrow:
+        fig.subplots_adjust(left=0.09, right=0.66, top=0.97, bottom=0.09)
+    else:
+        fig.subplots_adjust(left=0.045, right=0.81, top=0.97, bottom=0.09)
 
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,13 +91,13 @@ def plot_by_year(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Figu
     return fig
 
 
-def plot_variants(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Figure:
-    """기준과 비교 6가지의 평균 증가폭을 점으로 찍고, 오른쪽에 값을 적는다."""
+def plot_variants(shares: pd.DataFrame, out_path: Path | None = None, narrow: bool = False) -> plt.Figure:
+    """기준과 비교 6가지의 평균 증가폭을 점으로 찍고, 오른쪽에 값을 적는다. narrow 는 휴대폰용이다."""
     _configure_korean_font()
     table = average_increase(shares)
     shocks = [s for s in SHOCK_COLORS if s]
     rows = range(len(table))
-    fig, ax = plt.subplots(figsize=(8, 3.9), dpi=200)
+    fig, ax = plt.subplots(figsize=NARROW_SIZE if narrow else (8, 3.9), dpi=200)
 
     ax.hlines(rows, 0, 3.2, color=HAIRLINE, linewidth=0.8, zorder=1)
     for i, shock in enumerate(shocks):
@@ -103,6 +106,13 @@ def plot_variants(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Fig
         ax.vlines(table.loc[0, shock], 0, len(table) - 0.6, color=MUTED, linewidth=1, linestyle=(0, (4, 3)), zorder=2)
         ax.plot(table[shock], rows, "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=1.5, zorder=3)
         ax.text(table.loc[0, shock], -0.42, shock_name(shock), ha="center", va="bottom", fontsize=10, color=MUTED)
+        if narrow:  # 오른쪽 숫자 칸을 둘 자리가 없어 값을 점 옆에 적는다
+            for row in rows:
+                ax.annotate(f"{table.loc[row, shock]:.1f}", (table.loc[row, shock], row), xytext=(8, 0),
+                            textcoords="offset points", va="center", fontsize=10.5, color=INK,
+                            fontweight="bold" if table.loc[row, "is_main"] else "normal",
+                            bbox={"facecolor": "white", "edgecolor": "none", "pad": 1})
+            continue
         x, to_axes = 1.145 + i * 0.125, ax.get_yaxis_transform()
         ax.text(x, -0.42, f"+{shock}%p", transform=to_axes, ha="right", va="bottom", fontsize=10, color=MUTED)
         for row in rows:
@@ -118,7 +128,10 @@ def plot_variants(shares: pd.DataFrame, out_path: Path | None = None) -> plt.Fig
     for row in rows:
         ax.annotate(table.loc[row, "label"], (0.0, row), xycoords=("figure fraction", "data"), va="center",
                     fontsize=10.5, color=INK, fontweight="bold" if table.loc[row, "is_main"] else "normal")
-    fig.subplots_adjust(left=0.275, right=0.84, top=0.93, bottom=0.14)
+    if narrow:
+        fig.subplots_adjust(left=0.41, right=0.93, top=0.93, bottom=0.14)
+    else:
+        fig.subplots_adjust(left=0.275, right=0.84, top=0.93, bottom=0.14)
 
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
