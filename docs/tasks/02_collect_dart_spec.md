@@ -289,7 +289,15 @@ Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록,
   - 이자가 없거나 0인데 차입·발행이 음수
   - 이자가 금융비용의 3배보다 크거나 1%보다 작음
   - 영업이익과 '매출총이익 - 판관비'(없으면 '영업수익 - 영업비용')의 부호가 다름
-- 차입금(`borrowings`)은 규칙을 정하기 전이라 비워 둔다.
+- 차입금(`borrowings`) 규칙 (2026-12-25 사용자 결정): 재무상태표에서 차입금·사채 줄을 더한다. 리스부채와 신종자본증권은 넣지 않는다. 유동화채무처럼 이름만 다른 빚은 넣는다.
+  - `DEBT` 차입금·사채 줄. 줄은 있는데 금액이 빈칸이면 0
+  - `FIN_LIAB` 차입금·사채 줄이 하나도 없을 때만 '금융부채' 줄을 쓴다(기타·파생금융부채는 쓰지 않음)
+  - `ZERO` 줄이 없고 이자도 없거나 0이면 차입금을 0으로 둔다
+  - `NONE` 줄이 없는데 이자가 있으면 비워 두고 확인한다
+  - 차입금이 0이고 이자를 찾지 못한 보고서는 이자를 0으로 두고 `interest_source` 를 `NO_DEBT` 로 적는다
+  - 합계와 세부 항목이 함께 적혀 있으면 합계만 쓴다
+  - `bonds` 는 사채만 적힌 줄의 합, `debt_mixed` 는 차입금과 사채가 한 줄에 섞인 보고서인지다(사채를 뺀 비교용)
+  - 확인할 보고서는 `dart_review/borrowings_review.csv` 에 남긴다
 - 금액 문자열은 쉼표 제거 후 정수 변환, 괄호·'-' 음수 처리. 단위는 원.
 
 ## SQLite 스키마 (`data/data.db`, Actions artifact `dart-db` 로 보관)
@@ -303,7 +311,8 @@ dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at, rc
                    elapsed_sec, retries,
                    PRIMARY KEY (corp_code, bsns_year, fs_div))
 dart_firm_year    (corp_code, year, fs_div, currency, op_income, interest_expense, interest_expense_cf,
-                   interest_paid, interest_used, interest_source, borrowings, PRIMARY KEY (corp_code, year))
+                   interest_paid, interest_used, interest_source, borrowings, bonds, debt_mixed,
+                   borrowings_source, PRIMARY KEY (corp_code, year))
 ```
 
 ## API 운영 규칙
@@ -333,7 +342,7 @@ python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_f
 ## 검증 (결과는 숫자로 보고, DEVLOG 에 기록)
 - 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → 연결 또는 개별재무제표 있음 → 영업이익·이자 둘 다 있음
 - 폐지 기업: 연도별 이탈 수, KIND 와 일치/불일치 수, 사유 분류별 개수
-- 연도별 `interest_source` 비율 (IS / CF_ADJ / CF_PAID / NONE)
+- 연도별 `interest_source` 비율 (IS / CF_ADJ / CF_PAID / NO_DEBT / NONE)
 - 대조: 기업 3곳(폐지 기업 1곳 포함)의 영업이익·이자비용을 DART 웹사이트 사업보고서와 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
 
 ## 진행 순서 (보고서 02-N)
