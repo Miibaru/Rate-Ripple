@@ -116,7 +116,7 @@ ACCOUNT_RULES = (
                 r"_AdjustmentsFor\w*InterestExpense", r"이자비용",
                 rf"{SEPARATE_LEASE}|지급|납부|지출|지금액|수익|순이자|취득|신종자본증권|할인발행차금"),
     AccountRule("interest_paid", "현금흐름표 이자의 지급", ("CF",),
-                r"_InterestPaid", r"이자.*(?:지급|납부|지출|지금액)|지급이자",
+                r"_InterestPaid", r"이자.*(?:지급|납부|지출|지금액)|지급이자|이지의지급",  # '이지의 지급'은 두산건설 원문의 오타
                 rf"{SEPARATE_LEASE}|미지급|배당|수취|수익|수입|취득|신종자본증권|금융업"),
     AccountRule("finance_cost", "참고: 금융비용(이자 외 항목 포함)", ("IS", "CIS"),
                 r"_FinanceCosts$", r"금융(?:비용|원가)", r"이자비용|순금융|수익"),
