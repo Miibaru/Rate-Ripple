@@ -19,7 +19,7 @@ import streamlit as st
 from screen_firm_risk import render_firm_risk_screen
 from screen_transmission import render_transmission_screen
 
-# 추후 화면 3을 여기에 추가한다. (화면 함수, 메뉴 이름, 주소). 첫 화면의 주소는 항상 / 다
+# (화면 함수, 메뉴 이름, 주소). 첫 화면의 주소는 항상 / 다
 SCREENS = [
     (render_transmission_screen, "대출금리 전달", None),
     (render_firm_risk_screen, "한계기업 비중", "firm-risk"),
