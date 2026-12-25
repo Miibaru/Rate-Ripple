@@ -48,7 +48,7 @@ FINANCIAL_EXTRA = [
 VARIANTS = {
     "main": "기준",
     "no_bonds": "사채 제외",
-    "pass_through": "대출금리 전달률 적용",
+    "pass_through": "기업대출 전달률 적용",
     "paid_only": "현금으로 낸 이자만 사용",
     "cfs_only": "연결재무제표만 사용",
     "no_holding": "지주회사 제외",
@@ -81,9 +81,9 @@ def find_financial_reports(firm_year: pd.DataFrame, path: Path = FINANCIAL_ITEMS
 
 
 def load_pass_through(path: Path = TIMING_PATH) -> float:
-    """분석 ① 주 결과(K=12)의 12개월 누적 전달률을 읽는다."""
+    """분석 ①에서 기업대출 금리로 추정한(corporate, K=12) 12개월 누적 전달률을 읽는다."""
     timing = pd.read_csv(path)
-    return float(timing.loc[(timing["spec"] == "main") & (timing["K"] == 12), "B_K"].iloc[0])
+    return float(timing.loc[(timing["spec"] == "corporate") & (timing["K"] == 12), "B_K"].iloc[0])
 
 
 def is_below_one(df: pd.DataFrame, rate_up: float) -> pd.Series:
@@ -163,7 +163,8 @@ def run_variants(firm_year: pd.DataFrame, financial: pd.DataFrame, holding_codes
 def profile_marginal(df: pd.DataFrame) -> pd.DataFrame:
     """기준 결과의 한계기업이 해마다 어떤 기업인지 센다 (해석용).
 
-    n_stayed·n_entered·n_left 는 전년과 비교해 남은·들어온·빠진 기업(첫해는 빈칸), n_loss_3y 는 3년 모두 영업손실인 기업이다.
+    n_stayed·n_entered·n_left 는 전년과 비교해 남은·들어온·빠진 기업이다(첫해는 빈칸). n_left_no_data 는
+    빠진 기업 중 그해 자료가 없는 기업이고, 나머지는 배율이 1 이상으로 올라왔다. n_loss_3y 는 3년 모두 영업손실인 기업이다.
     n_added_1pp 는 금리 +1%p 에서 새로 한계기업이 되는 기업, n_added_near 는 그중 3년 가운데 한 해만 1 이상이던 기업이다.
     """
     keys = pd.MultiIndex.from_frame(df[["corp_code", "year"]])
@@ -184,12 +185,13 @@ def profile_marginal(df: pd.DataFrame) -> pd.DataFrame:
         rows.append({
             "year": year, "n_marginal": len(codes), "n_stayed": len(codes & before),
             "n_entered": len(codes - before), "n_left": len(before - codes),
+            "n_left_no_data": sum((code, year) not in now.index for code in before - codes),
             "n_loss_3y": int((count_3y(loss, codes, year) == YEARS_IN_ROW).sum()),
             "n_added_1pp": len(added),
             "n_added_near": int((count_3y(now["below"], added, year) == YEARS_IN_ROW - 1).sum()),
         })
     out = pd.DataFrame(rows)
-    moves = ["n_stayed", "n_entered", "n_left"]
+    moves = ["n_stayed", "n_entered", "n_left", "n_left_no_data"]
     out[moves] = out[moves].astype("Int64").where(out["year"] > out["year"].min())
     return out
 
@@ -250,7 +252,7 @@ def main() -> None:
     pass_through = load_pass_through()
 
     print(f"보고서 {len(firm_year)}건, 금융 자회사가 있어 빼는 보고서 {len(financial)}건({financial['corp_code'].nunique()}개 기업)")
-    print(f"지주회사 {len(holding_codes)}개, 분석 ① 전달률 {pass_through:.3f}")
+    print(f"지주회사 {len(holding_codes)}개, 기업대출 전달률 {pass_through:.3f}")
 
     shares = run_variants(firm_year, financial, holding_codes, pass_through)
     financial.to_csv(EXCLUDED_PATH, index=False, encoding="utf-8-sig")
