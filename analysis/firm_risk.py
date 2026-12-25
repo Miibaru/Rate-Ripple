@@ -28,6 +28,7 @@ PROFILE_PATH = PROCESSED / "firm_risk_profile.csv"
 NEW_BELOW_PATH = PROCESSED / "firm_risk_new_below.csv"
 DELISTED_LIST_PATH = PROCESSED / "kind_delisted_grouped.csv"
 DELISTED_PATH = PROCESSED / "firm_risk_delisted.csv"
+CHECKS_PATH = PROCESSED / "firm_risk_checks.csv"
 
 SHOCKS_PP = (0, 1, 2)  # 금리 상승 폭 (%p)
 YEARS_IN_ROW = 3
@@ -44,6 +45,8 @@ FINANCIAL_EXTRA = [
     ("00120526", "롯데쇼핑(주)", 2016, "현금흐름표에 금융업수익·금융업비용이 있음"),
     ("00108977", "(주)대구백화점", 2019, "현금흐름표에 예수부채의 증가·감소가 있음"),
 ]
+# 금융 자회사 이자가 섞였을 수 있지만 항목 이름으로 확인하지 못해 그대로 둔 보고서 (고유번호, 연도)
+UNCLEAR_FINANCIAL = [("00164830", 2015), ("00164830", 2016), ("00164830", 2017), ("00120526", 2017), ("00120562", 2019)]
 
 VARIANTS = {
     "main": "기준",
@@ -99,8 +102,13 @@ def is_below_one(df: pd.DataFrame, rate_up: float) -> pd.Series:
 
 def judge_reports(df: pd.DataFrame, rate_up: float) -> pd.DataFrame:
     """보고서마다 그해 1 미만인지(below), 3년 자료가 모두 있는지(has_3y), 한계기업인지(marginal) 붙인다."""
+    return mark_marginal(df, is_below_one(df, rate_up))
+
+
+def mark_marginal(df: pd.DataFrame, below_one: pd.Series) -> pd.DataFrame:
+    """그해 1 미만 여부(below_one)를 받아 3년 연속인지 판정한다."""
     out = df[["corp_code", "corp_name", "year"]].copy()
-    out["below"] = is_below_one(df, rate_up)
+    out["below"] = below_one
     below = out.set_index(["corp_code", "year"])["below"]
     past = [
         below.reindex(pd.MultiIndex.from_arrays([out["corp_code"], out["year"] - k])).to_numpy(dtype=object)
@@ -224,6 +232,41 @@ def compare_without_delisted(judged: pd.DataFrame, delisted_codes: set[str]) -> 
     return out.reset_index()
 
 
+def check_debt_free_loss(df: pd.DataFrame) -> dict:
+    """이자도 차입금도 없는 적자 보고서를 세고, 이들도 1 미만으로 보면 마지막 해 비중이 얼마가 되는지 계산한다."""
+    debt_free_loss = (df["op_income"] < 0) & ~(df["interest"] > 0) & ~(df["borrowings"] > 0)
+    last = summarize(mark_marginal(df, is_below_one(df, 0) | debt_free_loss)).iloc[-1]
+    return {"debt_free_loss_reports": int(debt_free_loss.sum()), "share_if_debt_free_loss_counted": last["marginal_share"]}
+
+
+def check_interest_basis(df: pd.DataFrame) -> dict:
+    """이자비용과 이자의 지급이 모두 있는 보고서에서, 어느 쪽을 써도 1 미만 판정이 같은 비율(%)을 계산한다."""
+    expense = df["interest_expense"].where(df["interest_expense"] > 0, df["interest_expense_cf"])
+    both = (expense > 0) & (df["interest_paid"] > 0)
+    same = (df["op_income"] < expense) == (df["op_income"] < df["interest_paid"])
+    return {"both_interest_reports": int(both.sum()), "same_judgement_share": same[both].mean() * 100}
+
+
+def check_unclear_financial(df: pd.DataFrame) -> dict:
+    """UNCLEAR_FINANCIAL 을 뺐을 때 한계기업 비중이 가장 크게 바뀌는 폭(%p)을 금리 상승 폭마다 계산한다."""
+    unclear = pd.MultiIndex.from_frame(df[["corp_code", "year"]]).isin(UNCLEAR_FINANCIAL)
+    if unclear.sum() != len(UNCLEAR_FINANCIAL):
+        raise ValueError("UNCLEAR_FINANCIAL 의 보고서를 모두 찾지 못했습니다")
+    out = {"unclear_financial_reports": int(unclear.sum())}
+    for shock in SHOCKS_PP:
+        with_, without = (summarize(judge_reports(d, shock / 100)).set_index("year")["marginal_share"] for d in (df, df[~unclear]))
+        out[f"max_change_without_unclear_{shock}pp"] = (with_ - without).abs().max()
+    return out
+
+
+def check_never_judged(judged: pd.DataFrame, path: Path = FIRM_YEAR_PATH) -> dict:
+    """표본에 있지만 3년 자료를 채우지 못하고 상장폐지돼 한 번도 판정되지 않은 기업을 센다."""
+    sample = pd.read_csv(path, encoding="utf-8-sig", dtype=str, usecols=["corp_code", "stock_code"]).drop_duplicates()
+    delisted = pd.read_csv(DELISTED_LIST_PATH, encoding="utf-8-sig", dtype=str)["stock_code"]
+    never = sample[~sample["corp_code"].isin(judged.loc[judged["has_3y"], "corp_code"])]
+    return {"delisted_before_3y_firms": never.loc[never["stock_code"].isin(delisted), "corp_code"].nunique()}
+
+
 def print_results(shares: pd.DataFrame) -> None:
     """기준 결과의 연도별 비중과, 비교 6가지의 마지막 해·기간 평균 비중을 출력한다."""
     main_rows = shares[shares["variant"] == "main"]
@@ -279,7 +322,13 @@ def main() -> None:
     print(without.round(1).to_string(index=False))
     drop = (without["marginal_share"] - without["share_without_delisted"]).mean()
     print(f"평균 차이 {drop:.2f}%p")
-    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}, {PROFILE_PATH}, {NEW_BELOW_PATH}, {DELISTED_PATH}")
+
+    checks = check_debt_free_loss(base) | check_interest_basis(base) | check_unclear_financial(base) | check_never_judged(judged)
+    pd.Series(checks, name="value").rename_axis("check").to_csv(CHECKS_PATH, encoding="utf-8-sig")
+    print("\n=== 기준: 방법을 확인한 값 ===")
+    for name, value in checks.items():
+        print(f"{name}: {value:.3f}" if isinstance(value, float) else f"{name}: {value}")
+    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}, {PROFILE_PATH}, {NEW_BELOW_PATH}, {DELISTED_PATH}, {CHECKS_PATH}")
 
 
 if __name__ == "__main__":
