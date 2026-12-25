@@ -183,6 +183,9 @@ def main() -> None:
                     "r2": r2,
                     "dw": dw,
                     **change_after_first_month(result, K),
+                    # 표본에서 기준금리가 오른 달·내린 달 수. 추정에 쓰이는 정보는 이 달들에서 나온다
+                    "n_base_up": int((lagged["d_base_lag0"] > 0).sum()),
+                    "n_base_down": int((lagged["d_base_lag0"] < 0).sum()),
                 })
 
                 print(
@@ -200,7 +203,7 @@ def main() -> None:
     timing_out = pd.DataFrame(timing_rows)
     timing_out = timing_out[[
         "spec", "K", "hac_lags", "n_obs", "B_K", "k_50", "k_90", "last_sig_k", "r2", "dw",
-        "change_after_1m", "change_after_1m_p",
+        "change_after_1m", "change_after_1m_p", "n_base_up", "n_base_down",
     ]]
     for col in ("k_50", "k_90", "last_sig_k"):
         timing_out[col] = timing_out[col].astype("Int64")
