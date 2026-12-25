@@ -32,10 +32,10 @@ def render_firm_risk_screen() -> None:
     year, first_year = int(latest["year"].iloc[0]), int(shares["year"].min())
 
     st.header("금리 상승과 한계기업 비중")
-    st.markdown("금리가 오르면 상장사 중 한계기업 비중은 얼마나 늘어나는가?")
     st.markdown(
-        "한계기업은 영업이익으로 이자를 다 내지 못한 해(이자보상배율 1 미만)가 3년 연속인 기업이다. "
-        f"아래는 유가증권시장 비금융 기업의 {year}년 비중이다."
+        "금리가 오르면 유가증권시장 비금융 기업 중 한계기업 비중이 얼마나 늘어나는지 계산했습니다. "
+        "한계기업은 영업이익으로 이자를 다 내지 못한 해(이자보상배율 1 미만)가 3년 연속인 기업입니다. "
+        f"아래는 {year}년 비중입니다."
     )
 
     # 1. 핵심 수치 3개
@@ -51,15 +51,15 @@ def render_firm_risk_screen() -> None:
     st.pyplot(fig_year)
     plt.close(fig_year)
     st.caption(
-        "금리가 3년 내내 그만큼 높았다고 가정했다. 고정금리 차입금에도 적용해 증가폭이 크게 나올 수 있고, "
-        "금리가 올라 영업이익이 줄어드는 영향은 빠져 있다."
+        "금리가 3년 내내 그만큼 높았다고 가정했습니다. 고정금리 차입금에도 적용해 증가폭이 크게 나올 수 있고, "
+        "금리가 올라 영업이익이 줄어드는 영향은 빠져 있습니다."
     )
 
     # 3. 조건을 하나씩 바꾼 비교
-    st.subheader("조건을 바꿔도 결과가 비슷한가")
+    st.subheader("조건을 바꿨을 때 늘어나는 폭")
     st.markdown(
-        "조건을 하나씩만 바꿔 다시 계산했다. 점은 금리가 올랐을 때 비중이 늘어나는 폭, 점선은 기준값이다. "
-        f"{first_year}~{year}년 평균이다."
+        "조건을 하나씩만 바꿔 다시 계산했습니다. 점은 금리가 올랐을 때 비중이 늘어나는 폭, 점선은 기준값입니다. "
+        f"{first_year}~{year}년 평균입니다."
     )
     fig_variants = plot_variants(shares)
     st.pyplot(fig_variants)
@@ -67,5 +67,5 @@ def render_firm_risk_screen() -> None:
 
     st.caption(
         "자료: 금융감독원 OpenDART. 계산: analysis/firm_risk.py, data/processed/firm_risk_share.csv. "
-        "해석과 한계는 보고서 docs/report.md 3.4~3.5 절 참고"
+        "해석과 한계는 보고서 docs/report.md 3.4~3.5절에 있습니다."
     )
