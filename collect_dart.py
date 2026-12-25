@@ -2361,7 +2361,10 @@ def find_financial_items(accounts: pd.DataFrame) -> pd.DataFrame:
 def export_financial_items(
     firm_year: pd.DataFrame, accounts: pd.DataFrame, out_path: Path | None = None,
 ) -> pd.DataFrame:
-    """금융업 항목이 있는 보고서를 CSV 로 내보낸다. bs_largest 는 재무상태표의 금융업 줄 중 가장 큰 금액이다."""
+    """금융업 항목이 있는 보고서를 CSV 로 내보낸다.
+
+    bs_largest 는 재무상태표의 금융업 줄 중 가장 큰 금액이다. 대출채권은 외상값과 합쳐 적은 줄이 많아 뺀다.
+    """
     out_path = out_path or FINANCIAL_ITEMS_CSV
     items = find_financial_items(accounts)
     by_report = items.groupby("report")
@@ -2372,7 +2375,7 @@ def export_financial_items(
     totals = pd.Series([parse_amount(v) or 0 for v in totals["thstrm_amount"]], index=totals["report"], dtype="float64")
     found = pd.DataFrame({
         "kinds": by_report["kind"].agg(lambda k: ", ".join(dict.fromkeys(k))),
-        "bs_largest": items[items["sj_div"] == "BS"].groupby("report")["amount"].max(),
+        "bs_largest": items[(items["sj_div"] == "BS") & (items["kind"] != "대출·카드")].groupby("report")["amount"].max(),
         "lines": text.groupby(items["report"]).agg("; ".join),
     })
     found["assets"] = totals.groupby(level=0).max()
