@@ -16,20 +16,24 @@ for path in (ROOT, APP_DIR):
 
 import streamlit as st
 
+from screen_firm_risk import render_firm_risk_screen
 from screen_transmission import render_transmission_screen
 
-# 추후 화면 2·3을 여기에 추가한다.
-SCREENS = {
-    "기준금리 → 신규 대출금리 전달": render_transmission_screen,
-}
+# 추후 화면 3을 여기에 추가한다. (화면 함수, 메뉴 이름, 주소). 첫 화면의 주소는 항상 / 다
+SCREENS = [
+    (render_transmission_screen, "대출금리 전달", None),
+    (render_firm_risk_screen, "한계기업 비중", "firm-risk"),
+]
 
 
 def main() -> None:
     st.set_page_config(page_title="rate-ripple", layout="centered")
-    st.title("rate-ripple")
-
-    # 화면이 1개뿐일 때는 불필요한 선택 위젯을 두지 않고 바로 렌더링한다.
-    next(iter(SCREENS.values()))()
+    pages = [st.Page(render, title=title, url_path=path) for render, title, path in SCREENS]
+    screen = st.navigation(pages, position="top")
+    # 한글 단어가 줄 끝에서 끊기지 않게 한다
+    st.html("<style>p, h1, h2, h3 { word-break: keep-all !important; }</style>")
+    st.markdown("**rate-ripple** 금리 파급효과 분석")
+    screen.run()
 
 
 if __name__ == "__main__":

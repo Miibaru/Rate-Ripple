@@ -1,0 +1,203 @@
+﻿sj_div,ord,account_id,account_nm,thstrm_amount
+BS,7,ifrs-full_Assets,자산총계,31639273000000
+BS,8,ifrs-full_CurrentAssets,유동자산,5064132000000
+BS,9,dart_CurrentDerivativeAsset,유동성파생상품자산,2344000000
+BS,10,dart_ShortTermTradeReceivable,매출채권,1679350000000
+BS,11,ifrs-full_CashAndCashEquivalents,현금및현금성자산,1379821000000
+BS,12,ifrs-full_CurrentTaxAssets,당기법인세자산,6167000000
+BS,13,ifrs-full_Inventories,재고자산,50765000000
+BS,14,ifrs-full_OtherCurrentAssets,기타유동자산,526314000000
+BS,15,ifrs-full_OtherReceivables,기타채권,97792000000
+BS,16,ifrs-full_ShorttermDepositsNotClassifiedAsCashEquivalents,금융기관예치금,1321579000000
+BS,17,ifrs-full_NoncurrentAssets,비유동자산,26575141000000
+BS,18,-표준계정코드 미사용-,장기기타채권,15883000000
+BS,19,-표준계정코드 미사용-,장기금융기관예치금,12050000000
+BS,20,ifrs-full_DeferredTaxAssets,이연법인세자산,216940000000
+BS,21,ifrs-full_DerivativeFinancialAssets,파생상품자산,
+BS,22,ifrs-full_IntangibleAssetsAndGoodwill,무형자산,117269000000
+BS,23,ifrs-full_InvestmentAccountedForUsingEquityMethod,관계기업및공동기업투자,22370360000000
+BS,24,ifrs-full_InvestmentProperty,투자부동산,1317777000000
+BS,25,ifrs-full_NoncurrentTradeReceivables,장기매출채권,6582000000
+BS,26,ifrs-full_OtherFinancialAssets,기타금융자산,858980000000
+BS,27,ifrs-full_OtherNoncurrentAssets,기타비유동자산,7428000000
+BS,28,ifrs-full_PropertyPlantAndEquipment,유형자산,1545878000000
+BS,29,ifrs-full_RightofuseAssets,사용권자산,105994000000
+BS,31,ifrs-full_Equity,자본총계,28132633000000
+BS,32,ifrs-full_EquityAttributableToOwnersOfParent,지배기업의 소유주에게 귀속되는 자본,27083363000000
+BS,33,dart_CapitalSurplus,자본잉여금,2967691000000
+BS,34,dart_ElementsOfOtherStockholdersEquity,기타자본항목,-2065341000000
+BS,35,dart_OtherComprehensiveIncomeLossAccumulatedAmount,기타포괄손익누계액,4053947000000
+BS,36,ifrs-full_IssuedCapital,자본금,801613000000
+BS,37,ifrs-full_RetainedEarnings,이익잉여금,21325453000000
+BS,38,ifrs-full_NoncontrollingInterests,비지배지분,1049270000000
+BS,39,ifrs-full_EquityAndLiabilities,부채와 자본 총계,31639273000000
+BS,41,ifrs-full_CurrentLiabilities,유동부채,2244807000000
+BS,42,dart_CurrentDerivativeLiabilities,유동성파생상품부채,24410000000
+BS,43,ifrs-full_CurrentLeaseLiabilities,유동성 리스부채,40038000000
+BS,44,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입금,160315000000
+BS,45,ifrs-full_CurrentProvisions,유동성충당부채,70948000000
+BS,46,ifrs-full_CurrentTaxLiabilities,당기법인세부채,128890000000
+BS,47,ifrs-full_OtherCurrentLiabilities,기타 유동부채,502659000000
+BS,48,ifrs-full_ShorttermBorrowings,단기차입금,5515000000
+BS,49,ifrs-full_TradeAndOtherCurrentPayables,기타채무,511096000000
+BS,50,ifrs-full_TradeAndOtherCurrentPayablesToTradeSuppliers,매입채무,800936000000
+BS,51,ifrs-full_Liabilities,부채총계,3506640000000
+BS,52,ifrs-full_NoncurrentLiabilities,비유동부채,1261833000000
+BS,53,dart_LongTermTradeAndOtherNonCurrentPayables,장기기타채무,28121000000
+BS,54,dart_PostemploymentBenefitObligations,순확정급여부채,2512000000
+BS,55,ifrs-full_DeferredTaxLiabilities,이연법인세부채,705263000000
+BS,56,ifrs-full_LongtermBorrowings,장기차입금,389693000000
+BS,57,ifrs-full_NoncurrentLeaseLiabilities,리스부채,98043000000
+BS,58,ifrs-full_NoncurrentProvisions,충당부채,6908000000
+BS,59,ifrs-full_OtherNoncurrentLiabilities,기타비유동부채,31293000000
+CF,2,dart_CashAndCashEquivalentsAtBeginningOfPeriodCf,기초의 현금및현금성자산,778904000000
+CF,3,dart_CashAndCashEquivalentsAtEndOfPeriodCf,기말의 현금및현금성자산,1379821000000
+CF,8,ifrs-full_CashFlowsFromUsedInFinancingActivities,재무활동으로 인한 현금흐름,-706231000000
+CF,9,-표준계정코드 미사용-,재무활동으로 인한 현금유입액:,46469000000
+CF,10,dart_ProceedsFromBonds,사채의 증가,
+CF,11,dart_ProceedsFromShortTermBorrowings,단기차입금의 차입,27437000000
+CF,12,-표준계정코드 미사용-,리스인센티브의 수령,19032000000
+CF,13,-표준계정코드 미사용-,재무활동으로 인한 현금유출액:,-752700000000
+CF,14,dart_RepaymentsOfBonds,사채의 상환,
+CF,15,dart_RepaymentsOfShortTermBorrowings,단기차입금의 상환,24912000000
+CF,16,-표준계정코드 미사용-,자기주식의 취득,151682000000
+CF,17,-표준계정코드 미사용-,보통주의 감소,
+CF,18,-표준계정코드 미사용-,기타 재무활동으로 인한 유출,
+CF,19,-표준계정코드 미사용-,배당금의 지급,550067000000
+CF,20,-표준계정코드 미사용-,유동성장기차입금의 상환,752000000
+CF,21,ifrs-full_PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities,리스부채의 상환,25287000000
+CF,22,ifrs-full_CashFlowsFromUsedInInvestingActivities,투자활동으로 인한 현금흐름,-66214000000
+CF,23,-표준계정코드 미사용-,투자활동으로 인한 현금유입액:,2563849000000
+CF,24,dart_AdjustmentsForDecreaseIncreaseInDerivativeAssets,파생상품 정산으로 인한 현금유입,11607000000
+CF,25,dart_AdjustmentsForDecreaseIncreaseInDuefromBanks,금융기관예치금의 감소,2516268000000
+CF,26,dart_AdjustmentsForDecreaseincreaseInLongTermOtherReceivables,장기기타채권의 감소,112000000
+CF,27,dart_ProceedsFromSalesOfInvestmentsInSubsidiaries,종속기업투자의 처분,
+CF,28,dart_ProceedsFromSalesOfNonCurrentAssetsOrDisposalGroupsClassifiedAsHeldForSale,매각예정자산부채의 처분,8232000000
+CF,29,dart_ProceedsFromSalesOfOtherFinancialAssets,기타금융자산의 처분,15454000000
+CF,30,-표준계정코드 미사용-,기타의 투자활동 유입,224000000
+CF,31,ifrs-full_AdjustmentsForDecreaseIncreaseInTradeAndOtherReceivables,기타채권의 감소,5432000000
+CF,32,ifrs-full_ProceedsFromGovernmentGrantsClassifiedAsInvestingActivities,정부보조금의 수령,468000000
+CF,33,ifrs-full_ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities,무형자산의 처분,1395000000
+CF,34,ifrs-full_ProceedsFromSalesOfInterestsInAssociates,관계기업투자의 처분,4252000000
+CF,35,ifrs-full_ProceedsFromSalesOfInvestmentProperty,투자부동산의 처분,60000000
+CF,36,ifrs-full_ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities,유형자산의 처분,345000000
+CF,37,-표준계정코드 미사용-,투자활동으로 인한 현금유출액:,-2630063000000
+CF,38,dart_PurchaseOfInvestmentsInSubsidiaries,종속기업투자의 취득,3614000000
+CF,39,-표준계정코드 미사용-,기타금융자산의 취득,375987000000
+CF,40,-표준계정코드 미사용-,무형자산의 취득,24504000000
+CF,41,-표준계정코드 미사용-,투자부동산의 취득,56916000000
+CF,42,-표준계정코드 미사용-,기타의 투자활동 유출,2601000000
+CF,43,-표준계정코드 미사용-,종속기업투자의 처분,
+CF,44,-표준계정코드 미사용-,금융기관예치금의 증가,1742687000000
+CF,45,-표준계정코드 미사용-,장기기타채권의 증가,4027000000
+CF,46,-표준계정코드 미사용-,기타채권의 증가,6234000000
+CF,47,ifrs-full_AdjustmentsForDecreaseIncreaseInDerivativeFinancialAssets,파생상품 정산으로 인한 현금유출,40940000000
+CF,48,ifrs-full_AdjustmentsForDecreaseIncreaseInOtherCurrentAssets,기타유동자산의 증가,73000000
+CF,49,ifrs-full_PurchaseOfInterestsInAssociates,관계기업및공동기업투자의 취득,270774000000
+CF,50,ifrs-full_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities,유형자산의 취득,101706000000
+CF,51,ifrs-full_CashFlowsFromUsedInOperatingActivities,영업활동으로 인한 현금흐름,1361451000000
+CF,52,-표준계정코드 미사용-,비용가산:,671100000000
+CF,53,dart_AdjustmentsForBadDebtExpenses,대손상각비,13671000000
+CF,54,dart_AdjustmentsForExpenseOfProvisions,충당부채전입,85304000000
+CF,55,dart_AdjustmentsForImpairmentLossInInvestmentsInAssociates,관계기업투자손상차손,19696000000
+CF,56,dart_AdjustmentsForImpairmentLossesOfIntangibleAssets,무형자산손상차손,17080000000
+CF,57,dart_AdjustmentsForImpairmentLossesOfPropertyPlantAndEquipment,유형자산손상차손,769000000
+CF,58,dart_AdjustmentsForInterestExpenses,이자비용,26996000000
+CF,59,dart_AdjustmentsForLossOnDisposalOfInvestmentsInAssociates,관계기업투자처분손실,
+CF,60,dart_AdjustmentsForLossOnDisposalOfInvestmentsInSubsidiaries,종속기업투자처분손실,
+CF,61,dart_AdjustmentsForLossesOnChangeInFairValueOfDerivatives,파생상품평가손실,24410000000
+CF,62,dart_AdjustmentsForLossesOnDisposalsOfIntangibleAssets,무형자산처분손실,438000000
+CF,63,dart_AdjustmentsForLossesOnDisposalsOfInvestmentProperty,투자부동산처분손실,476000000
+CF,64,dart_AdjustmentsForLossesOnDispositionOfPropertyPlantAndEquipment,유형자산처분손실,2893000000
+CF,65,dart_AdjustmentsForLossesOnForeignExchangeTranslations,외화환산손실,4053000000
+CF,66,dart_AdjustmentsForLossesOnTransactionOfDerivativeFinancialInstrumentsFinancialExpense,파생상품거래손실,42545000000
+CF,67,dart_AdjustmentsForOtherLossesWithoutCashFlowOut,기타,-4642000000
+CF,68,dart_AdjustmentsForProvisionForSeveranceIndemnities,퇴직급여,18921000000
+CF,69,dart_LossesOnDisposalsOfFinancialInstrumentsAtFairValueThroughProfitOrLoss,기타금융자산처분손실,1000000
+CF,70,dart_LossesOnValuationOfFairValueFinancialAsset,기타금융자산평가손실,2880000000
+CF,71,dart_SalariesWages,급여및상여,5056000000
+CF,72,-표준계정코드 미사용-,재해손실,
+CF,73,-표준계정코드 미사용-,사용권자산손상차손,14000000
+CF,74,-표준계정코드 미사용-,사용권자산처분손실,17000000
+CF,75,ifrs-full_AdjustmentsForAmortisationExpense,무형자산상각비,29734000000
+CF,76,ifrs-full_AdjustmentsForDepreciationExpense,감가상각비,164168000000
+CF,77,ifrs-full_AdjustmentsForIncomeTaxExpense,법인세비용,216620000000
+CF,78,-표준계정코드 미사용-,영업활동으로 인한 현금수취액:,415940000000
+CF,79,ifrs-full_DividendsReceivedClassifiedAsOperatingActivities,배당수익 수취,313325000000
+CF,80,ifrs-full_IncomeTaxesRefundClassifiedAsOperatingActivities,법인세환급,834000000
+CF,81,ifrs-full_InterestReceivedClassifiedAsOperatingActivities,이자수익 수취,101781000000
+CF,82,-표준계정코드 미사용-,영업활동으로 인한 현금지급액:,-250381000000
+CF,83,ifrs-full_IncomeTaxesPaidClassifiedAsOperatingActivities,법인세 납부,223803000000
+CF,84,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용 지급,26578000000
+CF,85,-표준계정코드 미사용-,수익차감:,-399553000000
+CF,86,dart_AdjustmentsForGainOnDisposalOfInvestmentsInAssociates,관계기업투자처분이익,198000000
+CF,87,dart_AdjustmentsForGainOnDisposalOfInvestmentsInSubsidiaries,종속기업투자처분이익,
+CF,88,dart_AdjustmentsForGainOnDispositionOfTangibleAssets,유형자산처분이익,291000000
+CF,89,dart_AdjustmentsForGainOnForeignExchangeTranslations,외화환산이익,28176000000
+CF,90,dart_AdjustmentsForGainsOnChangeInFairValueOfDerivatives,파생상품평가이익,2344000000
+CF,91,dart_AdjustmentsForGainsOnDisposalsOfIntangibleAssets,무형자산처분이익,
+CF,92,dart_AdjustmentsForGainsOnTransactionOfDerivativeFinancialInstrumentsFinancialIncome,파생상품거래이익,11607000000
+CF,93,dart_AdjustmentsForOtherGainsWithoutCashFlowIn,기타,6140000000
+CF,94,dart_AdjustmentsForProfitsOfAssociatesAndJointVenturesAccountedForUsingEquityMethod,지분법이익,217001000000
+CF,95,dart_AdjustmentsForReversalAllowanceDoubtfulAccounts,대손충당금환입,201000000
+CF,96,dart_AdjustmentsForReversalOfImpairmentLossInInvestmentsInAssociates,관계기업투자손상차손환입,1491000000
+CF,97,dart_AdjustmentsForReversalsOfImpairmentLossesOnIntangibleAssets,무형자산손상차손환입,
+CF,98,dart_AdjustmentsForReversalsOfProvisions,충당부채 환입,10259000000
+CF,99,dart_GainsOnDisposalsOfFairValueFinancialAsset,기타금융자산처분이익,4853000000
+CF,100,dart_GainsOnValuationOfFairValueFinancialAsset,기타금융자산평가이익,11580000000
+CF,101,dart_ReversalsOfInventories,재고자산평가손실환입,
+CF,102,-표준계정코드 미사용-,사용권자산처분이익,338000000
+CF,103,ifrs-full_AdjustmentsForDividendIncome,배당금수익,2118000000
+CF,104,ifrs-full_AdjustmentsForInterestIncome,이자수익,102956000000
+CF,105,ifrs-full_IncreaseDecreaseInWorkingCapital,운전자본의 변동:,133867000000
+CF,106,dart_AdjustmentsForDecreaseIncreaseInMiscellaneousReceivables,기타채권,11491000000
+CF,107,dart_AdjustmentsForDecreaseincreaseInLongTermTradeReceivable,장기매출채권,-454000000
+CF,108,dart_AdjustmentsForIncreasedecreaseInProvisions,충당부채,-63844000000
+CF,109,-표준계정코드 미사용-,장기기타채권,
+CF,110,-표준계정코드 미사용-,순확정급여부채,-21006000000
+CF,111,-표준계정코드 미사용-,기타채무,-8327000000
+CF,112,-표준계정코드 미사용-,퇴직연금운용자산,
+CF,113,-표준계정코드 미사용-,기타,276009000000
+CF,114,ifrs-full_AdjustmentsForDecreaseIncreaseInInventories,재고자산,19389000000
+CF,115,ifrs-full_AdjustmentsForDecreaseIncreaseInTradeAccountReceivable,매출채권,-66983000000
+CF,116,ifrs-full_AdjustmentsForIncreaseDecreaseInTradeAccountPayable,매입채무,-12408000000
+CF,117,ifrs-full_ProfitLoss,당기순이익,790478000000
+CF,118,ifrs-full_EffectOfExchangeRateChangesOnCashAndCashEquivalents,현금및현금성자산에 대한 환율변동효과,11911000000
+CF,119,ifrs-full_IncreaseDecreaseInCashAndCashEquivalents,현금및현금성자산의 증가(감소),589006000000
+CIS,6,ifrs-full_ComprehensiveIncome,총포괄이익,1815487000000
+CIS,8,ifrs-full_ComprehensiveIncomeAttributableToNoncontrollingInterests,비지배지분,225622000000
+CIS,9,ifrs-full_ComprehensiveIncomeAttributableToOwnersOfParent,지배기업의 소유주,1589865000000
+CIS,10,ifrs-full_OtherComprehensiveIncome,법인세비용차감후기타포괄손익,1025009000000
+CIS,11,ifrs-full_OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossNetOfTax,후속적으로 당기손익으로 재분류될 수 있는 항목,1001260000000
+CIS,12,-표준계정코드 미사용-,지분법자본변동,973394000000
+CIS,13,ifrs-full_GainsLossesOnExchangeDifferencesOnTranslationNetOfTax,해외사업장환산외환차이,27866000000
+CIS,14,ifrs-full_OtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLossNetOfTax,후속적으로 당기손익으로 재분류되지 않는 항목,23749000000
+CIS,15,dart_OtherComprehensiveIncomeNetOfTaxChangeInFairValueOfFinancialAssetsMeasuredAtFairValueThroughOtherComprehensiveIncome,기타금융자산 평가 및 처분손익,44940000000
+CIS,16,dart_ShareOfRetainedEarningsOfAssociatesAndJointVenturesAccountedForUsingEquityMethod,지분법자본변동,-14029000000
+CIS,17,ifrs-full_OtherComprehensiveIncomeNetOfTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans,확정급여제도의재측정요소,-7162000000
+CIS,18,ifrs-full_ProfitLoss,당기순이익,790478000000
+IS,6,dart_OperatingIncomeLoss,영업이익,966842000000
+IS,7,dart_NonOperatingExpense,기타영업외비용,131348000000
+IS,8,dart_NonOperatingIncome,기타영업외수익,74797000000
+IS,9,ifrs-full_FinanceCosts,금융비용,33791000000
+IS,10,ifrs-full_FinanceIncome,금융수익,130598000000
+IS,11,dart_TotalSellingGeneralAdministrativeExpenses,판매비와일반관리비,461860000000
+IS,12,ifrs-full_CostOfSales,매출원가,5746803000000
+IS,15,-표준계정코드 미사용-,보통주 기본/희석주당순이익,3712
+IS,16,-표준계정코드 미사용-,구형우선주 기본/희석주당순이익,3762
+IS,18,-표준계정코드 미사용-,보통주 기본/희석주당순이익,3712
+IS,19,-표준계정코드 미사용-,구형우선주 기본/희석주당순이익,3762
+IS,20,ifrs-full_GrossProfit,매출총이익,1428702000000
+IS,21,ifrs-full_IncomeTaxExpenseContinuingOperations,법인세비용,216620000000
+IS,22,ifrs-full_ProfitLoss,당기순이익,790478000000
+IS,24,ifrs-full_ProfitLossAttributableToNoncontrollingInterests,비지배지분,215751000000
+IS,25,ifrs-full_ProfitLossAttributableToOwnersOfParent,지배기업의 소유주,574727000000
+IS,26,ifrs-full_ProfitLossBeforeTax,법인세비용차감전계속영업이익,1007098000000
+IS,27,ifrs-full_ProfitLossFromContinuingOperations,계속영업이익,790478000000
+IS,28,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업손익,
+IS,29,ifrs-full_Revenue,매출및지분법손익,7175505000000
+IS,30,dart_ProfitsOfAssociatesAndJointVenturesAccountedForUsingEquityMethod,지분법손익,217001000000
+IS,31,ifrs-full_OtherRevenue,기타매출,599208000000
+IS,32,ifrs-full_RevenueFromConstructionContracts,건설형계약매출,2557448000000
+IS,33,ifrs-full_RevenueFromRenderingOfServices,용역매출,2880021000000
+IS,34,ifrs-full_RevenueFromSaleOfGoods,제품및상품매출,921827000000
