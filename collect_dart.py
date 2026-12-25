@@ -126,12 +126,14 @@ ACCOUNT_RULES = (
                 r"차입금|차입부채|차입채무|사채|유동성?장기(?:부채|채무|금융부채)|유동화(?:채무|부채)",
                 r"할인발행|할인차금|할증금|발행차|사채권|공사채|대여|신종자본|^[^가-힣]*(?:유동성?|비유동성?|단기|장기|금융)*리스"),
     AccountRule("fin_liabilities", "금융부채 (차입금·사채 줄이 없을 때만 차입금으로 봄)", ("BS",),
-                r"^$", r"^[^가-힣]*(?:단기|장기|유동성?|비유동성?)?금융부채(?:\((?:비?유동|주[^가-힣]*)\))?$", r"^$"),
+                r"^$", r"^[^가-힣]*(?:단기|장기|유동성?|비유동성?)?금융(?:상품)?부채(?:\((?:비?유동|주[^가-힣]*)\))?$", r"^$"),
 )
 OP_INCOME_TAG = "dart_OperatingIncomeLoss"
 # 이자 출처를 찾는 순서: (출처 이름, 변수)
 INTEREST_SOURCES = (("IS", "interest_expense"), ("CF_ADJ", "interest_expense_cf"), ("CF_PAID", "interest_paid"))
 NO_INTEREST = "NONE"  # 이자를 찾지 못함 ("NA" 는 CSV 를 읽을 때 빈칸으로 바뀌어 쓰지 않는다)
+MAX_DEBT_DETAILS = 12  # 합계 한 줄에 딸린 세부 줄은 많아도 이만큼만 더해 본다
+DEBT_ADJUSTMENT_PATTERN = "할인|할증|조정|차금"  # 차입금·사채 금액을 조정하는 줄 (사채할인발행차금, 전환권조정 등)
 NO_DEBT = "NO_DEBT"  # 차입금도 이자도 없어 이자를 0으로 둠
 # 차입금 출처: 차입금·사채 줄 / '금융부채'로 적은 줄 / 줄도 이자도 없어 0으로 둠. 찾지 못하면 NONE 이다.
 DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE = "DEBT", "FIN_LIAB", "ZERO", "NONE"
@@ -2176,66 +2178,138 @@ def _print_suspects(table: pd.DataFrame, corrections: pd.DataFrame, reports: int
     print(f"  겹치는 것을 빼면 {len(unique)}건, 이 중 정정표에 없는 것 {int((~unique['in_corrections']).sum())}건")
 
 
-def details_of_subtotal(amounts: list[int]) -> set[int]:
-    """합계 줄 바로 앞이나 뒤에 세부 줄이 2개 이상 있고 그 합이 같으면, 세부 줄의 위치를 반환한다."""
+def _debt_kinds(name: str) -> set[str]:
+    """차입금 줄의 종류. '차입부채'처럼 둘 다 담을 수 있는 이름은 둘 다 반환한다."""
+    body = re.sub(r"\(?사채제외\)?", "", name)
+    kinds = {kind for kind, pattern in (("차입금", "차입|유동화"), ("사채", "사채")) if re.search(pattern, body)}
+    return {"차입금", "사채"} if not kinds or re.search("부채|채무", body) else kinds
+
+
+def _debt_term(name: str) -> str:
+    """차입금 줄의 만기 구분. 유동 항목 전체를 뜻하는 이름과 구분이 없는 이름은 빈 문자열이다."""
+    if "대체부분" in name:
+        return "" if "및" in name else "유동성장기"
+    for term, pattern in (("유동성장기", r"유동성\)?장기"), ("단기", "단기"), ("장기", "장기|비유동")):
+        if re.search(pattern, name):
+            return term
+    return ""
+
+
+def is_same_debt(total: str, detail: str) -> bool:
+    """금액이 같은 두 줄이 합계와 세부 관계인지 이름으로 판단한다 (예: 유동성장기차입금 아래 유동성장기부채)."""
+    total, detail = (re.sub(r"[()\[\]]", "", n) for n in (total, detail))
+    if total == detail:
+        return True
+    if not _debt_kinds(total) & _debt_kinds(detail) or _debt_term(total) not in ("", _debt_term(detail)):
+        return False
+    special = [set(re.findall("전환|교환|신주인수권|유동화", n)) for n in (total, detail)]
+    return special[0] == special[1] or ("대체부분" in total and not special[0])
+
+
+def find_debt_details(names: list[str], amounts: list[int], is_debt: list[bool]) -> tuple[set[int], bool]:
+    """합계 줄에 이미 들어 있는 세부 차입금 줄의 위치를 찾는다. (세부 줄 위치, 애매한 줄이 있는지)를 반환한다.
+
+    재무상태표의 모든 줄을 차례로 더해 보므로 할인발행차금·전환권조정이 사이에 있어도 합이 맞는다.
+    우연히 합이 맞는 일을 막으려고 차입금도 그 조정 줄도 아닌 줄이 나오면 멈춘다.
+    안쪽 합계부터 처리하려고 아래에서 위로 본다. 세부가 한 줄뿐이면 이름까지 맞을 때만 세부로 본다.
+    """
     details: set[int] = set()
-    for i, total in enumerate(amounts):
-        for step in (1, -1):
-            added, j = 0, i + step
-            while 0 <= j < len(amounts) and added < total:
-                added += amounts[j]
-                if abs(added - total) <= total * 1e-6 and abs(j - i) >= 2:
-                    details.update(range(min(i + step, j), max(i + step, j) + 1))
-                    break
+    unclear = False
+    for i in reversed(range(len(amounts))):
+        if not is_debt[i] or amounts[i] <= 0:
+            continue
+        for step in (1, -1):  # 세부 줄은 보통 합계 아래에 있지만 위에 있는 보고서도 있다
+            added, picked, j = 0, [], i + step
+            while 0 <= j < len(amounts) and len(picked) < MAX_DEBT_DETAILS and i not in details:
+                if amounts[j] and j not in details:
+                    if not is_debt[j] and not re.search(DEBT_ADJUSTMENT_PATTERN, names[j]):
+                        break
+                    added += amounts[j]
+                    picked.append(j)
+                    if added == amounts[i]:
+                        found = [k for k in picked if is_debt[k]]
+                        same = [k for k in found if is_same_debt(names[i], names[k])]
+                        if len(picked) == 1:
+                            details.update(same if step == 1 else [])
+                            unclear |= step == 1 and bool(found) and not same
+                        elif same or (found and all(_debt_kinds(names[i]) & _debt_kinds(names[k]) for k in found)):
+                            details.update(picked)  # 조정 줄도 바깥 합계에서 다시 더하지 않게 함께 뺀다
+                        break
                 j += step
-    return details
+    return {k for k in details if is_debt[k]}, unclear
 
 
-def build_borrowings(matched: pd.DataFrame, index: pd.Index) -> tuple[pd.DataFrame, dict[str, pd.Index]]:
+def load_debt_rows(accounts: pd.DataFrame) -> pd.DataFrame:
+    """재무상태표의 모든 줄에 금액과 차입금 여부를 붙인다.
+
+    is_debt 는 차입금·사채 줄이다. 그런 줄이 하나도 없는 보고서에서는 '금융부채' 줄이고 is_fin 도 True 다.
+    """
+    rules = {rule.variable: rule for rule in ACCOUNT_RULES}
+    rows = accounts.loc[accounts["sj_div"] == "BS", ["report", "ord", "account_nm", "thstrm_amount"]]
+    rows = rows.sort_values(["report", "ord"]).reset_index(drop=True)
+    names = rows["account_nm"].str.replace(r"\s+", "", regex=True)
+    borrowings, fin = (
+        names.str.contains(rules[v].name_pattern) & ~names.str.contains(rules[v].exclude_pattern)
+        for v in ("borrowings", "fin_liabilities")
+    )
+    fin &= ~rows["report"].isin(rows.loc[borrowings, "report"])
+    # 줄은 있는데 금액이 빈칸이면 올해 남은 차입금이 없다는 뜻이라 0으로 본다
+    amount = [parse_amount(v) or 0 for v in rows["thstrm_amount"]]
+    return rows.assign(name=names, amount=amount, is_debt=borrowings | fin, is_fin=fin)
+
+
+def build_borrowings(rows: pd.DataFrame, index: pd.Index) -> tuple[pd.DataFrame, dict[str, pd.Index]]:
     """보고서마다 차입금을 더한다. (차입금 표, 확인할 이유 → 보고서 번호)를 반환한다.
 
     bonds 는 사채만 적힌 줄의 합, debt_mixed 는 차입금과 사채가 한 줄에 섞인 보고서인지다.
     """
-    rows = matched[matched["is_candidate"] & matched["variable"].isin(["borrowings", "fin_liabilities"])].copy()
-    has_debt_line = rows["report"].isin(rows.loc[rows["variable"] == "borrowings", "report"])
-    rows = rows[(rows["variable"] == "borrowings") | ~has_debt_line].sort_values(["report", "ord"])
-    # 줄은 있는데 금액이 빈칸이면 올해 남은 차입금이 없다는 뜻이라 0으로 본다
-    rows["amount"] = [parse_amount(v) or 0 for v in rows["thstrm_amount"]]
-    negative = rows.loc[rows["amount"] < 0, "report"]
-    name = rows["account_nm"].str.replace(r"\s+", "", regex=True)
-    rows = rows.assign(name=name).drop_duplicates(["report", "name", "amount", "account_id"])
-
-    keep, overlapped, same = [], [], []
-    for report, grp in rows.groupby("report", sort=False):
-        positive = grp[grp["amount"] > 0]
-        details = details_of_subtotal(positive["amount"].tolist())
-        keep.extend(k for i, k in enumerate(positive.index) if i not in details)
-        if details:
+    debt = rows[rows["is_debt"]]
+    details, overlapped, unclear = [], [], []
+    for report, grp in rows[rows["report"].isin(debt["report"])].groupby("report", sort=False):
+        found, is_unclear = find_debt_details(grp["name"].tolist(), grp["amount"].tolist(), grp["is_debt"].tolist())
+        details.extend(grp.index[sorted(found)])
+        if found:
             overlapped.append(report)
-        if positive["amount"].duplicated().any():
-            same.append(report)
-    used = rows.loc[keep]
+        if is_unclear:
+            unclear.append(report)
+    used = debt[(debt["amount"] > 0) & ~debt.index.isin(details)]
+    kinds = [_debt_kinds(name) for name in used["name"]]
+    is_bond = pd.Series([k == {"사채"} for k in kinds], index=used.index, dtype=bool)
+    is_mixed = pd.Series([len(k) == 2 for k in kinds], index=used.index, dtype=bool)
 
-    is_bond = used["name"].str.contains("사채") & ~used["name"].str.contains("차입|장기부채|채무")
-    is_mixed = (used["name"].str.contains("차입") & used["name"].str.contains("사채") & ~used["name"].str.contains("제외")) | (
-        used["name"].str.contains(r"차입부채|차입채무|장기부채|장기채무|장기금융부채|유동화") | (used["variable"] == "fin_liabilities")
-    )
-    out = pd.DataFrame(index=index)
-    with_line = pd.Index(rows["report"].unique())
-    out["borrowings"] = used.groupby("report")["amount"].sum().reindex(with_line, fill_value=0).reindex(index).astype("Int64")
-    out["bonds"] = used[is_bond].groupby("report")["amount"].sum().reindex(with_line, fill_value=0).reindex(index).astype("Int64")
+    with_line = pd.Index(debt["report"].unique())
+    fin = pd.Index(debt.loc[debt["is_fin"], "report"].unique())
+
+    def total(lines: pd.DataFrame) -> pd.Series:
+        added = lines.groupby("report")["amount"].sum()
+        return added.reindex(with_line, fill_value=0).reindex(index).astype("Int64")
+
+    out = pd.DataFrame({"borrowings": total(used), "bonds": total(used[is_bond])}, index=index)
     out["debt_mixed"] = index.isin(used.loc[is_mixed, "report"])
-    fin = pd.Index(rows.loc[rows["variable"] == "fin_liabilities", "report"].unique())
     out["borrowings_source"] = DEBT_NONE
     out.loc[with_line, "borrowings_source"] = DEBT_LINES
     out.loc[fin, "borrowings_source"] = DEBT_FIN_LIABILITIES
     reasons = {
         "금융부채를 차입금으로 씀": fin,
         "합계와 세부가 겹쳐 합계만 씀": pd.Index(overlapped),
-        "이름이 다른 두 줄의 금액이 같음": pd.Index(same),
-        "차입금이 음수": pd.Index(negative.unique()),
+        "붙어 있는 두 줄의 금액이 같음": pd.Index(unclear),
+        "차입금이 음수": pd.Index(debt.loc[debt["amount"] < 0, "report"].unique()),
     }
     return out, reasons
+
+
+def describe_debt_lines(rows: pd.DataFrame) -> pd.Series:
+    """확인 목록에 적을 줄 이름과 금액(억 원). 차입금 줄이 없는 보고서는 금액이 큰 부채 줄 6개를 적는다."""
+    debt = rows[rows["is_debt"] & (rows["thstrm_amount"].map(lambda v: v not in BLANK_AMOUNTS))]
+    is_liability = rows["name"].str.contains("부채|채무|미지급|차입") & ~rows["name"].str.contains(
+        r"총계|합계|총부채|자본|이연법인세|충당|^[^가-힣]*비?유동성?부채$"
+    )
+    others = rows[is_liability & (rows["amount"] > 0) & ~rows["report"].isin(rows.loc[rows["is_debt"], "report"])]
+    others = others.sort_values(["report", "amount"], ascending=[True, False])
+    others = others[others.groupby("report").cumcount() < 6]
+    lines = pd.concat([debt, others])
+    text = lines["account_nm"].str.strip() + " " + (lines["amount"] / 1e8).map("{:,.1f}".format)
+    return text.groupby(lines["report"]).agg("; ".join)
 
 
 def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
@@ -2255,16 +2329,14 @@ def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
 
 
 def export_borrowings_review(
-    firm_year: pd.DataFrame, reasons: dict[str, pd.Index], matched: pd.DataFrame,
-    accounts: pd.DataFrame, out_path: Path | None = None,
+    firm_year: pd.DataFrame, reasons: dict[str, pd.Index], rows: pd.DataFrame, out_path: Path | None = None,
 ) -> pd.DataFrame:
-    """차입금에서 사람이 확인할 보고서를 CSV 로 내보낸다. lines 는 후보 줄의 이름과 금액(억 원)이다."""
+    """차입금에서 사람이 확인할 보고서를 CSV 로 내보낸다. lines 는 재무상태표 줄의 이름과 금액(억 원)이다."""
     out_path = out_path or BORROWINGS_REVIEW_CSV
     d = firm_year.copy()
-    names = accounts["account_nm"].str.replace(r"\s+", "", regex=True)
-    total = accounts[(accounts["sj_div"] == "BS") & names.str.contains(r"^[^가-힣]*(?:부채총계|총부채|부채합계)")]
-    total = total.assign(amount=pd.array([parse_amount(v) for v in total["thstrm_amount"]], dtype="Int64"))
-    d["liabilities"] = total.groupby("report")["amount"].max().reindex(d.index)
+    total = rows[rows["name"].str.contains(r"^[^가-힣]*(?:부채총계|총부채|부채합계)")]
+    d["liabilities"] = total.groupby("report")["amount"].max().reindex(d.index).astype("Int64")
+    d["lines"] = describe_debt_lines(rows).reindex(d.index)
 
     interest = d["interest_used"].fillna(0).astype(float)
     debt = d["borrowings"].astype("Float64")
@@ -2277,16 +2349,13 @@ def export_borrowings_review(
     reasons = {
         "차입금은 있는데 이자가 없거나 0": where((debt > 0) & (interest == 0)),
         "이자는 있는데 차입금 줄이 없음": where(debt.isna() & (interest > 0)),
+        "차입금은 0인데 이자가 있음": where((debt == 0) & (interest > 0)),
+        "줄도 이자도 없어 0으로 둠": where(d["borrowings_source"] == DEBT_ZERO),
         "차입금이 부채총계보다 큼": where(debt > d["liabilities"].astype("Float64")),
         "이자가 차입금에 비해 큼": where(d["interest_rate"] > high),
         "이자가 차입금에 비해 작음": where((d["interest_rate"] < low) & (interest > 0)),
         **reasons,
     }
-    lines = matched[matched["is_candidate"] & matched["has_amount"] & matched["variable"].isin(["borrowings", "fin_liabilities"])]
-    amount = pd.Series([(parse_amount(v) or 0) / 1e8 for v in lines["thstrm_amount"]], index=lines.index)
-    text = lines["account_nm"].str.strip() + " " + amount.map("{:,.1f}".format)
-    d["lines"] = text.groupby(lines["report"]).agg("; ".join).reindex(d.index)
-
     cols = ["reason", "year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used",
             "interest_source", "borrowings", "borrowings_source", "interest_rate", "liabilities", "lines"]
     table = pd.concat([d.loc[idx].assign(reason=reason) for reason, idx in reasons.items()], ignore_index=True)[cols]
@@ -2393,7 +2462,8 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
         # 점검은 정정하기 전 값으로 해서, 정정한 보고서가 점검에 걸리는지도 함께 확인한다
         suspects = find_suspects(extracted, collect_check_amounts(accounts, matched, reports.index))
         firm_year, corrections = apply_corrections(extracted, load_corrections())
-        borrowings, reasons = build_borrowings(matched, reports.index)
+        debt_rows = load_debt_rows(accounts)
+        borrowings, reasons = build_borrowings(debt_rows, reports.index)
         firm_year = fill_no_debt(firm_year.join(borrowings))
 
         currency = pd.read_sql_query(
@@ -2415,7 +2485,7 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
     table[cols].to_csv(FIRM_YEAR_CSV, index=False, encoding="utf-8-sig")
     export_extract_review(reports, review)
     checks = export_extract_checks(suspects, corrections)
-    debt_review = export_borrowings_review(firm_year, reasons, matched, accounts)
+    debt_review = export_borrowings_review(firm_year, reasons, debt_rows)
 
     print(f"6단계: 계정 추출 — 대상 {len(table)}건, 재무제표 있음 {len(reports)}건, 없음 {len(table) - len(reports)}건(빈칸)")
     unreadable = matched[matched["is_candidate"] & matched["has_amount"]]["thstrm_amount"].map(parse_amount).isna()
