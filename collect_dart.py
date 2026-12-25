@@ -2089,44 +2089,59 @@ def collect_check_amounts(accounts: pd.DataFrame, matched: pd.DataFrame, index: 
     negative = inflow.assign(amount=amount)[lambda d: (d["amount"] < 0).fillna(False)]
     text = negative["account_nm"].str.strip() + " " + negative["amount"].astype(str)
     out["negative_inflow"] = text.groupby(negative["report"]).agg("; ".join).reindex(index)
+    out["negative_inflow_amount"] = negative.groupby("report")["amount"].min().reindex(index)
     return out
 
 
 def find_suspects(firm_year: pd.DataFrame, amounts: pd.DataFrame) -> pd.DataFrame:
-    """원문의 줄 이름이나 부호가 잘못된 것으로 의심되는 보고서를 찾는다. 값을 바꾸지는 않는다."""
+    """원문의 줄 이름이나 부호가 잘못된 것으로 의심되는 보고서를 찾는다. 값을 바꾸지는 않는다.
+
+    OpenDART 는 '이자의 지급'도 보통 양수로 주고, 줄 이름과 돈의 방향이 반대일 때 음수로 준다.
+    그래서 '수취'가 음수면 이자의 지급과 이름이 바뀌었을 수 있다.
+    changes_result 는 의심되는 금액으로 바꿨을 때 이자보상배율 1 미만 판정이 달라지는지다.
+    """
     d = firm_year.join(amounts)
 
     def yes(condition: pd.Series) -> pd.Series:
         return condition.fillna(False).astype(bool)
 
-    received_negative = yes(d["dividends_received"] < 0) | yes(d["interest_received"] < 0)
-    no_interest = d["interest_used"].isna() | yes(d["interest_used"] == 0)
-    ratio = d["interest_used"].astype(float) / d["finance_cost_raw"].abs().astype(float).replace(0, float("nan"))
+    interest = d["interest_used"].fillna(0)
+    finance_cost = d["finance_cost_raw"].abs()
+    ratio = interest.astype(float) / finance_cost.astype(float).replace(0, float("nan"))
     low, high = INTEREST_TO_COST_RANGE
+    received = d[["dividends_received", "interest_received"]].min(axis=1)
+    # 비용 기준 이자를 쓴 보고서는 '이자의 지급' 이름이 바뀌어도 영향이 없다
+    from_cash = (d["interest_source"] == "CF_PAID") | (interest == 0)
+    swapped = from_cash & yes(received < 0) & (yes(d["interest_paid_raw"] < 0) | yes(received.abs() > interest))
 
     by_gross = d["gross_profit"] - d["sga"].abs()
-    by_revenue = d["revenue"] - d["operating_cost"].abs()
-    computed = by_gross.fillna(by_revenue)
+    computed = by_gross.fillna(d["revenue"] - d["operating_cost"].abs())
     opposite = yes((d["op_income"] > 0) & (computed < 0)) | yes((d["op_income"] < 0) & (computed > 0))
     mirrored = opposite & yes((d["op_income"] + computed).abs() <= computed.abs() * 0.01)
 
+    # 점검 이름 → (해당 보고서, 바꿔 볼 이자, 바꿔 볼 영업이익)
     checks = {
-        "이자 지급은 음수가 아닌데 이자·배당 수취가 음수": received_negative & ~yes(d["interest_paid_raw"] < 0),
-        "이자가 없거나 0인데 차입·발행이 음수": no_interest & d["negative_inflow"].notna(),
-        "이자가 금융비용보다 훨씬 큼": yes(ratio > high),
-        "이자가 금융비용보다 훨씬 작음": yes(ratio < low) & ~no_interest,
-        "영업이익 부호가 계산한 값과 반대": mirrored,
-        "영업이익과 계산한 값의 부호가 다름 (금액도 다름)": opposite & ~mirrored,
+        "이자·배당 수취가 음수 (이자 지급과 이름이 바뀜?)": (swapped, received.abs(), d["op_income"]),
+        "이자가 없거나 0인데 차입·발행이 음수": (
+            (interest == 0) & d["negative_inflow"].notna(), d["negative_inflow_amount"].abs(), d["op_income"]),
+        "이자가 금융비용보다 훨씬 큼": (yes(ratio > high), finance_cost, d["op_income"]),
+        "이자가 금융비용보다 훨씬 작음": (yes(ratio < low) & (interest > 0), finance_cost, d["op_income"]),
+        "영업이익 부호가 계산한 값과 반대": (mirrored, interest, computed),
+        "영업이익과 계산한 값의 부호가 다름 (금액도 다름)": (opposite & ~mirrored, interest, computed),
     }
+    below_one = yes(d["op_income"] < interest)
     d = d.assign(interest_to_cost=ratio.round(4), op_computed=computed)
-    return pd.concat([d[flag].assign(check=name) for name, flag in checks.items()], ignore_index=True)
+    return pd.concat([
+        d[flag].assign(check=name, changes_result=(yes(other_op < other_interest) != below_one)[flag])
+        for name, (flag, other_interest, other_op) in checks.items()
+    ], ignore_index=True)
 
 
 def export_extract_checks(suspects: pd.DataFrame, corrections: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
     """의심 보고서를 CSV 로 내보내고, 이미 정정표에 있는 보고서인지 표시한다."""
     out_path = out_path or EXTRACT_CHECKS_CSV
     known = set(zip(corrections["corp_code"], corrections["year"]))
-    cols = ["check", "in_corrections", "year", "stock_code", "corp_code", "corp_name", "fs_div",
+    cols = ["check", "changes_result", "in_corrections", "year", "stock_code", "corp_code", "corp_name", "fs_div",
             "op_income", "op_computed", "interest_used", "interest_source", "finance_cost_raw", "interest_to_cost",
             "interest_paid_raw", "dividends_received", "interest_received", "tax_paid", "negative_inflow"]
     table = suspects.assign(in_corrections=[key in known for key in zip(suspects["corp_code"], suspects["year"])])[cols]
@@ -2142,7 +2157,8 @@ def _print_suspects(table: pd.DataFrame, corrections: pd.DataFrame, reports: int
         print(f"  ! 경고: {c.corp_name} {c.year} {c.variable} — 정정표의 원래 값과 추출값이 달라 고치지 않았습니다.")
     print(f"\n=== 원문 오류 점검: 보고서 {reports}건 (extract_checks.csv) ===")
     for check, grp in table.groupby("check", sort=False):
-        print(f"  {check}: {len(grp)}건 (정정표에 있는 것 {int(grp['in_corrections'].sum())}건)")
+        print(f"  {check}: {len(grp)}건 (정정표에 있는 것 {int(grp['in_corrections'].sum())}건, "
+              f"1 미만 판정이 바뀔 수 있는 것 {int(grp['changes_result'].sum())}건)")
     unique = table.drop_duplicates(["corp_code", "year"])
     print(f"  겹치는 것을 빼면 {len(unique)}건, 이 중 정정표에 없는 것 {int((~unique['in_corrections']).sum())}건")
 
