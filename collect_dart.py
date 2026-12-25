@@ -138,6 +138,12 @@ NO_DEBT = "NO_DEBT"  # 차입금도 이자도 없어 이자를 0으로 둠
 # 차입금 출처: 차입금·사채 줄 / '금융부채'로 적은 줄 / 줄도 이자도 없어 0으로 둠. 찾지 못하면 NONE 이다.
 DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE = "DEBT", "FIN_LIAB", "ZERO", "NONE"
 DEBT_ESTIMATED = "EST"  # 줄은 없는데 이자가 있어, 이자 ÷ 그해 중앙값 이자율로 어림함
+DEBT_NOTE = "NOTE"  # 재무상태표에 줄이 없어 주석에서 확인한 금액을 정정표로 넣음
+# 차입금이 섞여 있을 수 있는 줄 (기타금융부채, 매입채무및기타채무 등). 추정 차입금의 상한을 구할 때 쓴다
+MIXED_DEBT_PATTERN = "금융부채|금융상품부채|채무"
+NOT_MIXED_DEBT_PATTERN = (
+    r"리스|파생|보증|비금융|급여|계약|공사|충당|^[^가-힣]*(?:단기|장기성?|비?유동)*매입채무[^가-힣]*$"
+)
 # 이자 ÷ 차입금이 이 범위를 벗어나면 확인한다 (점검용 기준이며 값을 바꾸지는 않는다)
 INTEREST_RATE_RANGE = (0.005, 0.2)
 BLANK_AMOUNTS = ("", "-")
@@ -2061,19 +2067,26 @@ def build_firm_year(reports: pd.DataFrame, matched: pd.DataFrame) -> tuple[pd.Da
 
 def load_corrections(path: Path | None = None) -> pd.DataFrame:
     """원문의 잘못을 확인해 고친 값(정정표)을 읽는다."""
-    return pd.read_csv(path or CORRECTIONS_CSV, encoding="utf-8-sig", dtype={"corp_code": str, "rcept_no": str})
+    dtype = {"corp_code": str, "rcept_no": str, "original": "Int64", "corrected": "Int64"}
+    return pd.read_csv(path or CORRECTIONS_CSV, encoding="utf-8-sig", dtype=dtype)
 
 
 def apply_corrections(firm_year: pd.DataFrame, corrections: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """정정표의 값으로 바꾸고 이자를 다시 고른다. 원래 값이 추출값과 다르면 바꾸지 않는다.
 
+    정정표의 원래 값이 빈칸이면 추출값도 빈칸일 때만 채운다. 이렇게 채운 차입금은 출처를 NOTE 로 적는다.
     (고친 표, applied 열을 붙인 정정표)를 반환한다.
     """
     out = firm_year.copy()
     applied = []
     for c in corrections.itertuples():
-        same = (out["corp_code"] == c.corp_code) & (out["year"] == c.year) & (out[c.variable] == c.original).fillna(False)
+        value = out[c.variable]
+        blank = pd.isna(c.original)
+        same = (out["corp_code"] == c.corp_code) & (out["year"] == c.year)
+        same &= value.isna() if blank else (value == c.original).fillna(False)
         out.loc[same, c.variable] = c.corrected
+        if blank and c.variable == "borrowings":
+            out.loc[same, "borrowings_source"] = DEBT_NOTE
         applied.append(bool(same.any()))
     return select_interest_used(out), corrections.assign(applied=applied)
 
@@ -2338,11 +2351,18 @@ def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def estimate_borrowings(firm_year: pd.DataFrame) -> pd.DataFrame:
+def find_debt_ceiling(rows: pd.DataFrame, index: pd.Index) -> pd.Series:
+    """보고서마다 차입금이 섞여 있을 수 있는 줄의 합을 구한다. 그런 줄이 없으면 0이다."""
+    mixed = rows["name"].str.contains(MIXED_DEBT_PATTERN) & ~rows["name"].str.contains(NOT_MIXED_DEBT_PATTERN)
+    return rows[mixed & (rows["amount"] > 0)].groupby("report")["amount"].sum().reindex(index, fill_value=0)
+
+
+def estimate_borrowings(firm_year: pd.DataFrame, ceiling: pd.Series) -> tuple[pd.DataFrame, pd.Index]:
     """이자는 있는데 차입금 줄이 없는 보고서의 차입금을 어림한다 (사용자 확정, 2026-12-25).
 
     추정 차입금 = 이자 ÷ 그해 중앙값 이자율. 중앙값은 차입금과 이자가 모두 있는 보고서로 구한다.
-    사채는 어림할 수 없어 bonds 는 비워 둔다.
+    이자에 리스 이자가 섞이면 너무 커지므로, 차입금이 섞여 있을 수 있는 줄의 합(ceiling)을 넘지 않게 한다.
+    사채는 어림할 수 없어 bonds 는 비워 둔다. (채운 표, 상한을 적용한 보고서 번호)를 반환한다.
     """
     out = firm_year.copy()
     interest, debt = out["interest_used"].astype("Float64"), out["borrowings"].astype("Float64")
@@ -2350,9 +2370,10 @@ def estimate_borrowings(firm_year: pd.DataFrame) -> pd.DataFrame:
     median_rate = (interest / debt)[known].groupby(out.loc[known, "year"]).median()
     estimated = interest / out["year"].map(median_rate).astype("Float64")
     missing = (out["borrowings_source"] == DEBT_NONE) & estimated.notna() & (interest > 0).fillna(False)
-    out.loc[missing, "borrowings"] = estimated[missing].round().astype("Int64")
+    limit = ceiling.reindex(out.index).astype("Float64")
+    out.loc[missing, "borrowings"] = estimated.where(estimated <= limit, limit)[missing].round().astype("Int64")
     out.loc[missing, "borrowings_source"] = DEBT_ESTIMATED
-    return out
+    return out, out.index[missing & (estimated > limit).fillna(False)]
 
 
 def export_borrowings_review(
@@ -2398,10 +2419,10 @@ def _print_borrowings(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
     source = firm_year["borrowings_source"]
     print("\n=== 연도별 차입금 출처 ===")
     print("DEBT 차입금·사채 줄 / FIN_LIAB '금융부채' 줄 / ZERO 줄도 이자도 없어 0 / "
-          "EST 줄은 없고 이자만 있어 추정 / NONE 없음")
+          "NOTE 주석에서 확인 / EST 줄은 없고 이자만 있어 추정 / NONE 없음")
     by_year = pd.DataFrame({
         "year": firm_year["year"], "reports": 1,
-        **{name: source == name for name in (DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_ESTIMATED, DEBT_NONE)},
+        **{name: source == name for name in (DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NOTE, DEBT_ESTIMATED, DEBT_NONE)},
         "no_debt": (firm_year["borrowings"] == 0).fillna(False),
         "mixed": firm_year["debt_mixed"],
     }).groupby("year").sum()
@@ -2495,7 +2516,8 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
         debt_rows = load_debt_rows(accounts)
         borrowings, reasons = build_borrowings(debt_rows, reports.index)
         firm_year, corrections = apply_corrections(extracted.join(borrowings), load_corrections())
-        firm_year = estimate_borrowings(fill_no_debt(firm_year))
+        firm_year, capped = estimate_borrowings(fill_no_debt(firm_year), find_debt_ceiling(debt_rows, reports.index))
+        reasons["추정 차입금에 상한을 적용함"] = capped
 
         currency = pd.read_sql_query(
             "SELECT corp_code, bsns_year AS year, fs_div, currency FROM dart_fetch_log WHERE status = '000'", con
