@@ -255,13 +255,17 @@ jobs:
 ### 확인용 출력 (`data/processed/dart_review/`, 커밋)
 Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록, 사람이 확인할 표는 이 폴더에 CSV 로 쓴다. 예:
 `crosscheck_mismatch.csv`(한쪽에만 있는 종목), `delist_reason_rules.csv`(사유 문자열 → 분류 초안), `special_stocks.csv`(리츠·DR 등 후보),
-`corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도별 연결·개별·둘 다 없음·오류·남은 건수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용).
+`corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도별 연결·개별·둘 다 없음·오류·남은 건수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용),
+`account_candidates.csv`(후보 계정 이름·태그별 보고서 수), `account_missing.csv`(영업이익이나 이자를 찾지 못한 보고서).
 각 명령의 화면 출력은 워크플로가 `last_<명령>.txt` 로 남긴다.
 
 ## 계정 매핑 (먼저 확인하고 확정)
 `account_id`(XBRL 태그)로 찾고, 없으면 `account_nm` 으로 찾는다. **아래 태그·이름은 후보이므로 확정 전에 검증한다.**
 - 대표 기업 5곳(제조·지주·서비스, **폐지 기업 1곳 포함**) × 2개 연도의 `dart_fs_raw` 를 덤프해
   실제 `sj_div`, `account_id`, `account_nm` 을 사용자에게 보여주고 매핑 표를 확정한다.
+- 2026-12-25 결정: 대표 기업은 삼성전자·LG·대한항공·쌍방울(폐지)·영진약품(개별재무제표만), 연도는 2016·2024.
+  5곳만으로는 다른 기업의 계정 이름을 놓칠 수 있어, `dump` 가 재무제표를 받은 보고서 전체에서 후보 계정이 몇 건에 있는지도 센다.
+- 연결·개별재무제표가 둘 다 없는 19건은 채우지 않고 비워 둔다(2026-12-25 결정).
 
 | 변수 | 재무제표 | 후보 |
 |---|---|---|
@@ -302,7 +306,8 @@ python collect_dart.py members                 # 1단계: 연도별 KOSPI 구성
 python collect_dart.py crosscheck              # 2단계: KIND 폐지 목록 대조 (inputs/kind_delisted.xls 사용)
 python collect_dart.py corps                   # 3·4단계: 매핑 + 업종 필터 → dart_corp
 python collect_dart.py fs                      # 5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)
-python collect_dart.py dump <corp_code> <year> # 계정 매핑 확인용 원자료 출력
+python collect_dart.py dump                    # 계정 매핑 확인용: 대표 기업 5곳×2개 연도 + 전체 집계
+python collect_dart.py dump <corp_code> <year> # 보고서 1건만 출력
 python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_firm_year
 ```
 공통 옵션 (Actions 의 "추가 인자" 칸에 넣는다)
