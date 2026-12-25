@@ -84,6 +84,7 @@ DART·KRX 자료는 워크플로 `DART 수집`(수동 실행)이 단계별로 �
 .github/workflows/collect_ecos.yml  ECOS 수동 수집 워크플로 (GitHub Actions)
 .github/workflows/collect_dart.yml  DART·KRX 수동 수집 워크플로 (GitHub Actions)
 .streamlit/config.toml              대시보드 테마 설정
+packages.txt                        배포 서버에 설치할 한글 글꼴 (Streamlit Community Cloud)
 collect_ecos.py                     ECOS 수집
 collect_dart.py                     DART·KRX 수집과 영업이익·이자·차입금 추출 (분석 ②)
 analysis/transmission.py            분석 ① 분포시차 회귀 → data/processed/transmission_*.csv
