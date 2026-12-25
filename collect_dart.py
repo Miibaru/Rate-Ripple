@@ -50,6 +50,8 @@ FS_PROGRESS_CSV = REVIEW_DIR / "fs_progress.csv"
 FS_NO_CFS_CSV = REVIEW_DIR / "fs_no_cfs.csv"
 ACCOUNT_CANDIDATES_CSV = REVIEW_DIR / "account_candidates.csv"
 ACCOUNT_MISSING_CSV = REVIEW_DIR / "account_missing.csv"
+FIRM_YEAR_CSV = PROCESSED_DIR / "dart_firm_year.csv"
+EXTRACT_REVIEW_CSV = REVIEW_DIR / "extract_review.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
@@ -85,7 +87,11 @@ DUMP_YEARS = (2016, 2024)
 
 
 class AccountRule(NamedTuple):
-    """계정 후보를 찾는 규칙. 태그나 이름이 맞으면 관련 계정이고, 제외 낱말이 이름에 있으면 후보에서 뺀다."""
+    """계정을 찾는 규칙.
+
+    태그나 이름이 맞으면 관련 계정이고, 그중 이름이 맞고 제외 낱말이 없는 것만 후보(추출 대상)다.
+    태그는 '이자의 지급' 태그가 붙은 '수입보증금의 증가'처럼 잘못 붙은 경우가 있어 이름을 기준으로 삼는다.
+    """
 
     variable: str
     label: str
@@ -95,21 +101,30 @@ class AccountRule(NamedTuple):
     exclude_pattern: str
 
 
-# 계정 확인(dump)용 후보 규칙 — 추출 규칙은 결과를 보고 사용자가 확정한다
+# 사용자 확정(2026-12-25): 이자비용은 손익계산서 → 현금흐름표 조정 항목 → 이자의 지급 순서로 찾는다.
+# 신종자본증권·금융업 이자, 자산 취득 관련 이자, 이름과 태그가 맞지 않는 계정은 뺀다.
+# 리스 이자가 따로 적힌 줄은 빼고, "이자비용(리스부채 포함)" 처럼 합쳐 적은 줄은 쓴다.
+SEPARATE_LEASE = r"리스(?!부채포함)"
 ACCOUNT_RULES = (
     AccountRule("op_income", "영업이익", ("IS", "CIS"),
-                r"^dart_OperatingIncomeLoss$", r"영업(?:이익|손실|손익)", r"계속|중단|영업외|조정|기타|주당"),
+                r"^dart_OperatingIncomeLoss$", r"영업(?:이익|손실|손익)", r"계속|중단|영업외|조정|기타|주당|매출총이익"),
     AccountRule("interest_expense", "손익계산서 이자비용", ("IS", "CIS"),
-                r"_InterestExpense", r"이자비용", r"리스|수익|순이자"),
+                r"_InterestExpense", r"이자비용|지급이자", rf"{SEPARATE_LEASE}|수익|순이자"),
+    AccountRule("interest_expense_cf", "현금흐름표 조정 항목의 이자비용", ("CF",),
+                r"_AdjustmentsFor\w*InterestExpense", r"이자비용",
+                rf"{SEPARATE_LEASE}|지급|납부|지출|지금액|수익|순이자|취득|신종자본증권|할인발행차금"),
     AccountRule("interest_paid", "현금흐름표 이자의 지급", ("CF",),
-                r"_InterestPaid", r"이자.*(?:지급|납부|지출)|(?:지급|납부).*이자", r"미지급|배당|수취|수익|수입|리스"),
-    AccountRule("cf_interest_adj", "참고: 현금흐름표 조정 항목의 이자비용", ("CF",),
-                r"_AdjustmentsFor\w*InterestExpense", r"이자비용", r"지급|납부|지출|수익|리스"),
+                r"_InterestPaid", r"이자.*(?:지급|납부|지출|지금액)|지급이자",
+                rf"{SEPARATE_LEASE}|미지급|배당|수취|수익|수입|취득|신종자본증권|금융업"),
     AccountRule("finance_cost", "참고: 금융비용(이자 외 항목 포함)", ("IS", "CIS"),
                 r"_FinanceCosts$", r"금융(?:비용|원가)", r"이자비용|순금융|수익"),
     AccountRule("borrowings", "차입금·사채", ("BS",),
-                r"Borrowings|Bonds|Debentures", r"차입금|차입부채|사채", r"할인|할증|발행차금|사채권|대여|리스"),
+                r"Borrowings|Bonds|Debentures", r"차입금|차입부채|사채|유동성장기부채", r"할인|할증|발행차금|사채권|대여|리스"),
 )
+OP_INCOME_TAG = "dart_OperatingIncomeLoss"
+# 이자 출처를 찾는 순서: (출처 이름, 변수)
+INTEREST_SOURCES = (("IS", "interest_expense"), ("CF_ADJ", "interest_expense_cf"), ("CF_PAID", "interest_paid"))
+NO_INTEREST = "NONE"  # 이자를 찾지 못함 ("NA" 는 CSV 를 읽을 때 빈칸으로 바뀌어 쓰지 않는다)
 BLANK_AMOUNTS = ("", "-")
 
 # 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
@@ -289,8 +304,11 @@ CREATE TABLE IF NOT EXISTS dart_fetch_log (
 CREATE TABLE IF NOT EXISTS dart_firm_year (
     corp_code TEXT,
     year INTEGER,
+    fs_div TEXT,
+    currency TEXT,
     op_income INTEGER,
     interest_expense INTEGER,
+    interest_expense_cf INTEGER,
     interest_paid INTEGER,
     interest_used INTEGER,
     interest_source TEXT,
@@ -1812,7 +1830,8 @@ def match_accounts(accounts: pd.DataFrame) -> pd.DataFrame:
         rows = accounts[related]
         found.append(rows.assign(
             variable=rule.variable,
-            is_candidate=~names[related].str.contains(rule.exclude_pattern),
+            is_candidate=names[related].str.contains(rule.name_pattern)
+            & ~names[related].str.contains(rule.exclude_pattern),
             has_amount=~rows["thstrm_amount"].isin(BLANK_AMOUNTS),
         ))
     return pd.concat(found, ignore_index=True)
@@ -1847,29 +1866,19 @@ def reports_with(matched: pd.DataFrame, variable: str) -> set[int]:
     return set(rows["report"])
 
 
-def build_interest_coverage(reports: pd.DataFrame, matched: pd.DataFrame) -> pd.DataFrame:
-    """보고서마다 영업이익 유무와 이자 출처(손익계산서 우선, 없으면 현금흐름표 — D3)를 정리한다."""
-    out = reports.copy()
-    out["has_op_income"] = out.index.isin(reports_with(matched, "op_income"))
-    out["interest_source"] = "NA"
-    out.loc[out.index.isin(reports_with(matched, "interest_paid")), "interest_source"] = "CF"
-    out.loc[out.index.isin(reports_with(matched, "interest_expense")), "interest_source"] = "IS"
-    return out
-
-
-def export_account_missing(coverage: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+def export_account_missing(firm_year: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
     """영업이익이나 이자를 찾지 못한 보고서 목록을 CSV 로 내보낸다."""
     out_path = out_path or ACCOUNT_MISSING_CSV
-    no_op, no_interest = ~coverage["has_op_income"], coverage["interest_source"] == "NA"
-    missing = coverage[no_op | no_interest].assign(no_op_income=no_op, no_interest=no_interest)
-    missing = missing.drop(columns=["has_op_income", "interest_source"])
+    no_op, no_interest = firm_year["op_income"].isna(), firm_year["interest_source"] == NO_INTEREST
+    cols = ["year", "stock_code", "corp_code", "corp_name", "fs_div"]
+    missing = firm_year.loc[no_op | no_interest, cols].assign(no_op_income=no_op, no_interest=no_interest)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     missing.to_csv(out_path, index=False, encoding="utf-8-sig")
     return missing
 
 
-def _print_account_coverage(reports: pd.DataFrame, matched: pd.DataFrame, coverage: pd.DataFrame) -> None:
-    """변수마다 후보 계정이 있는 보고서 수와, 연도별 이자 출처를 출력한다."""
+def _print_account_coverage(reports: pd.DataFrame, matched: pd.DataFrame) -> None:
+    """변수마다 후보 계정이 있는 보고서 수를 출력한다."""
     total = len(reports)
     print(f"\n=== 전체 집계: 재무제표 {total}건 (후보 계정에 금액이 있는 보고서 수) ===")
     for rule in ACCOUNT_RULES:
@@ -1881,29 +1890,6 @@ def _print_account_coverage(reports: pd.DataFrame, matched: pd.DataFrame, covera
             f"  {rule.label}: {len(found)}건 ({len(found) / total * 100:.1f}%) "
             f"— 연결 {by_div.get(CFS, 0)} / 개별 {by_div.get(OFS, 0)}, 서로 다른 금액이 2개 이상 {several}건"
         )
-
-    both = coverage["has_op_income"] & (coverage["interest_source"] != "NA")
-    source = coverage["interest_source"]
-    by_year = (
-        pd.DataFrame({
-            "year": coverage["year"], "reports": 1, "op_income": coverage["has_op_income"],
-            "interest_IS": source == "IS", "interest_CF": source == "CF", "interest_NA": source == "NA", "both": both,
-        })
-        .groupby("year")
-        .sum()
-        .reset_index()
-    )
-    print("\n=== 연도별 이자 출처 (손익계산서 이자비용 우선, 없으면 현금흐름표 이자의 지급) ===")
-    print("op_income 영업이익 있음 / interest_IS·CF·NA 이자 출처 / both 영업이익과 이자가 모두 있음")
-    print(by_year.to_string(index=False))
-    print(f"합계: 이자 출처 {source.value_counts().to_dict()}, 영업이익과 이자가 모두 있음 {int(both.sum())}/{total}건")
-
-    not_is = set(coverage.index[source != "IS"])
-    adj = reports_with(matched, "cf_interest_adj")
-    print(
-        f"참고: 손익계산서에 이자비용이 없는 {len(not_is)}건 중 "
-        f"현금흐름표 조정 항목에 이자비용이 있는 보고서 {len(not_is & adj)}건"
-    )
 
 
 def _format_amount(value: str) -> str:
@@ -1936,7 +1922,7 @@ def dump_report(
         picked = related[related["variable"] == rule.variable]
         print(f"[{rule.label}]" + (" 관련 계정 없음" if picked.empty else ""))
         for r in picked.itertuples(index=False):
-            mark = "" if r.is_candidate else " (이름 때문에 후보에서 제외)"
+            mark = "" if r.is_candidate else " (이름이 맞지 않아 후보에서 제외)"
             print(f"  {r.sj_div} {r.account_nm} | {r.account_id} | {_format_amount(r.thstrm_amount)}{mark}")
     return out_path
 
@@ -1966,21 +1952,179 @@ def cmd_dump(corp_code: str | None = None, year: int | None = None, db_path: Pat
         saved = [dump_report(con, report, reports, accounts, matched) for report in picked.index]
 
     if corp_code is None:
-        coverage = build_interest_coverage(reports, matched)
+        firm_year, _ = build_firm_year(reports, matched)
         export_account_candidates(matched)
-        export_account_missing(coverage)
-        _print_account_coverage(reports, matched, coverage)
+        export_account_missing(firm_year)
+        _print_account_coverage(reports, matched)
+        _print_firm_year_by_year(firm_year)
         saved += [ACCOUNT_CANDIDATES_CSV, ACCOUNT_MISSING_CSV]
     print("\n저장 완료: " + ", ".join(path.name for path in saved))
 
 
-# ── 6단계: 구현 예정 ─────────────────────────────────────────────
-def _not_implemented(command: str) -> None:
-    sys.exit(f"'{command}' 명령은 아직 구현 전입니다 (다음 단계에서 순차 구현 예정).")
+# ── 6단계: 계정 추출 → dart_firm_year ────────────────────────────
+def parse_amount(value: str) -> int | None:
+    """금액 문자열을 정수로 바꾼다. 괄호는 음수로 보고, 빈칸이나 숫자가 아닌 값은 None 이다."""
+    text = str(value).replace(",", "").strip()
+    negative = text.startswith("(") and text.endswith(")")
+    text = text.strip("()")
+    try:
+        number = int(text)
+    except ValueError:
+        try:
+            number = round(float(text))
+        except (ValueError, OverflowError):
+            return None
+    return -number if negative else number
 
 
-def cmd_extract() -> None:
-    _not_implemented("extract")
+def pick_op_income(rows: pd.DataFrame) -> pd.DataFrame:
+    """보고서마다 영업이익 1줄을 고른다. 영업이익 태그가 붙은 줄이 먼저고, 여러 줄이면 앞에 나온 줄을 쓴다."""
+    ranked = rows.assign(no_tag=rows["account_id"] != OP_INCOME_TAG).sort_values(["report", "no_tag", "ord"])
+    return ranked.drop_duplicates("report").drop(columns="no_tag")
+
+
+def pick_interest(rows: pd.DataFrame) -> pd.DataFrame:
+    """합칠 이자 줄을 고른다. 부호는 회사마다 달라 절댓값으로 바꾸고, 같은 금액이 반복되면 한 번만 쓴다.
+
+    투자활동 태그의 이자는 자산 취득에 든 이자일 수 있어, 다른 이자 지급 줄이 있으면 뺀다.
+    """
+    investing = rows["account_id"].str.contains("InvestingActivities")
+    has_other = rows["report"].isin(rows.loc[~investing, "report"])
+    picked = rows[~(investing & has_other)]
+    return picked.assign(amount=picked["amount"].abs()).drop_duplicates(["report", "amount"])
+
+
+def select_interest_used(firm_year: pd.DataFrame) -> pd.DataFrame:
+    """INTEREST_SOURCES 순서로 0보다 큰 첫 금액을 쓴다. 모두 0이면 0, 금액이 없으면 빈칸(NONE)이다."""
+    out = firm_year.assign(interest_used=pd.array([pd.NA] * len(firm_year), dtype="Int64"), interest_source=NO_INTEREST)
+    for only_positive in (True, False):
+        for source, variable in INTEREST_SOURCES:
+            amount = out[variable]
+            usable = amount.notna() & ((amount > 0).fillna(False) | (not only_positive))
+            fill = (out["interest_source"] == NO_INTEREST) & usable
+            out.loc[fill, "interest_used"] = amount[fill]
+            out.loc[fill, "interest_source"] = source
+    return out
+
+
+def build_firm_year(reports: pd.DataFrame, matched: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """보고서마다 영업이익과 이자를 뽑는다. (기업·연도 표, 사람이 확인할 계정 줄)을 반환한다."""
+    rows = matched[matched["is_candidate"]].copy()
+    rows["amount"] = pd.array([parse_amount(v) for v in rows["thstrm_amount"]], dtype="Int64")
+    rows = rows[rows["amount"].notna()]
+
+    out = reports.copy()
+    review = []
+    for variable in ("op_income", *(v for _, v in INTEREST_SOURCES)):
+        found = rows[rows["variable"] == variable]
+        picked = pick_op_income(found) if variable == "op_income" else pick_interest(found)
+        out[variable] = picked.groupby("report")["amount"].sum().reindex(out.index).astype("Int64")
+        several = found.assign(size=found["amount"].abs()).groupby("report")["size"].nunique() > 1
+        review.append(found[found["report"].isin(several[several].index)].assign(
+            reason="금액이 여러 개", used=lambda d, keep=picked.index: d.index.isin(keep)
+        ))
+    op_rows = rows[rows["variable"] == "op_income"]
+    loss_name = op_rows["account_nm"].str.replace(r"\s+", "", regex=True).str.contains(r"영업손실$")
+    review.append(op_rows[loss_name & (op_rows["amount"] > 0)].assign(reason="영업손실인데 금액이 양수", used=True))
+    return select_interest_used(out), pd.concat(review, ignore_index=True)
+
+
+def export_extract_review(reports: pd.DataFrame, review: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """추출한 뒤 사람이 확인할 계정 줄을 CSV 로 내보낸다. used 는 실제로 쓴 줄인지다."""
+    out_path = out_path or EXTRACT_REVIEW_CSV
+    names = reports[["stock_code", "corp_name"]]
+    cols = ["reason", "variable", "year", "stock_code", "corp_code", "corp_name", "fs_div",
+            "sj_div", "account_id", "account_nm", "amount", "used"]
+    table = review.join(names, on="report")[cols].sort_values(["reason", "variable", "stock_code", "year"])
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def save_firm_year(con: sqlite3.Connection, firm_year: pd.DataFrame) -> None:
+    """dart_firm_year 를 새로 만들어 저장한다 (dart_fs_raw 에서 언제든 다시 만들 수 있는 표)."""
+    cols = ["corp_code", "year", "fs_div", "currency", "op_income", "interest_expense", "interest_expense_cf",
+            "interest_paid", "interest_used", "interest_source", "borrowings"]
+    rows = firm_year.assign(borrowings=None)[cols].astype(object)
+    rows = rows.where(rows.notna(), None)
+    con.execute("DROP TABLE IF EXISTS dart_firm_year")
+    con.executescript(SCHEMA_SQL)
+    con.executemany(
+        f"INSERT INTO dart_firm_year ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+        rows.itertuples(index=False, name=None),
+    )
+    con.commit()
+
+
+def _print_firm_year_by_year(firm_year: pd.DataFrame) -> None:
+    """연도별로 영업이익 유무와 이자 출처를 출력한다."""
+    source, has_op = firm_year["interest_source"], firm_year["op_income"].notna()
+    by_year = pd.DataFrame({
+        "year": firm_year["year"], "reports": 1, "op_income": has_op,
+        **{name: source == name for name in (*(s for s, _ in INTEREST_SOURCES), NO_INTEREST)},
+        "both": has_op & (source != NO_INTEREST),
+    }).groupby("year").sum()
+    by_year.loc["합계"] = by_year.sum()
+    print("\n=== 연도별 영업이익과 이자 출처 ===")
+    print("IS 손익계산서 이자비용 / CF_ADJ 현금흐름표 조정 항목의 이자비용 / CF_PAID 이자의 지급 / NONE 없음")
+    print("both 는 영업이익과 이자가 모두 있는 보고서")
+    print(by_year.reset_index().to_string(index=False))
+
+
+def _print_extract_checks(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
+    """현금으로 낸 이자가 비용으로 잡은 이자와 얼마나 비슷한지, 확인할 줄이 몇 건인지 출력한다."""
+    expense = firm_year["interest_expense"].fillna(firm_year["interest_expense_cf"])
+    both = (expense > 0).fillna(False) & firm_year["interest_paid"].notna()
+    ratio = (firm_year.loc[both, "interest_paid"] / expense[both]).astype(float)
+    print("\n=== 이자의 지급 ÷ 이자비용 (두 금액이 모두 있는 보고서) ===")
+    if not ratio.empty:
+        q = ratio.quantile([0.1, 0.25, 0.5, 0.75, 0.9])
+        print(f"  {len(ratio)}건: 중앙값 {q[0.5]:.2f}, 가운데 50% {q[0.25]:.2f}~{q[0.75]:.2f}, 가운데 80% {q[0.1]:.2f}~{q[0.9]:.2f}")
+        print(f"  차이가 10% 이내 {(abs(ratio - 1) <= 0.1).mean() * 100:.1f}%, 절반 미만만 지급 {(ratio < 0.5).mean() * 100:.1f}%")
+
+    used = firm_year[firm_year["interest_source"] != NO_INTEREST]
+    is_cash = used["interest_source"] == "CF_PAID"
+    kinds = is_cash.groupby(used["corp_code"]).nunique()
+    print(f"\n연도에 따라 이자 기준(비용/현금)이 바뀌는 기업: {int((kinds > 1).sum())}/{len(kinds)}개")
+    print(f"이자가 0으로 적힌 보고서: {int((used['interest_used'] == 0).sum())}건")
+    print("확인할 보고서 (extract_review.csv):")
+    for (reason, variable), grp in review.groupby(["reason", "variable"]):
+        print(f"  {reason} — {variable}: {grp['report'].nunique()}건")
+
+
+def cmd_extract(db_path: Path = DB_PATH) -> None:
+    """6단계: dart_fs_raw 에서 영업이익과 이자를 뽑아 dart_firm_year 와 CSV 로 저장한다."""
+    with connect_db(db_path) as con:
+        reports = load_fs_reports(con)
+        matched = match_accounts(load_fs_accounts(con, reports))
+        firm_year, review = build_firm_year(reports, matched)
+
+        currency = pd.read_sql_query(
+            "SELECT corp_code, bsns_year AS year, fs_div, currency FROM dart_fetch_log WHERE status = '000'", con
+        )
+        targets = build_fs_targets(load_kospi_members_for_crosscheck(con), load_dart_corp(con))
+        keys = ["year", "stock_code", "corp_code", "corp_name"]
+        table = (
+            targets[keys]
+            .merge(firm_year, on=keys, how="left")
+            .merge(currency, on=["corp_code", "year", "fs_div"], how="left")
+            .fillna({"interest_source": NO_INTEREST})
+        )
+        save_firm_year(con, table)
+
+    cols = [*keys, "fs_div", "currency", "op_income", "interest_expense", "interest_expense_cf",
+            "interest_paid", "interest_used", "interest_source"]
+    FIRM_YEAR_CSV.parent.mkdir(parents=True, exist_ok=True)
+    table[cols].to_csv(FIRM_YEAR_CSV, index=False, encoding="utf-8-sig")
+    export_extract_review(reports, review)
+
+    print(f"6단계: 계정 추출 — 대상 {len(table)}건, 재무제표 있음 {len(reports)}건, 없음 {len(table) - len(reports)}건(빈칸)")
+    unreadable = matched[matched["is_candidate"] & matched["has_amount"]]["thstrm_amount"].map(parse_amount).isna()
+    if unreadable.any():
+        print(f"  ! 경고: 숫자로 읽지 못한 금액 {int(unreadable.sum())}개")
+    _print_firm_year_by_year(firm_year)
+    _print_extract_checks(firm_year, review)
+    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}")
 
 
 # ── CLI 진입점 ───────────────────────────────────────────────────
@@ -2020,7 +2164,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dump.add_argument("corp_code", nargs="?", default=None, help="DART 고유번호 8자리")
     p_dump.add_argument("year", nargs="?", type=int, default=None, help="사업연도 YYYY")
 
-    sub.add_parser("extract", help="6단계: dart_fs_raw → dart_firm_year")
+    sub.add_parser("extract", help="6단계: 영업이익·이자 추출 → dart_firm_year")
     return parser
 
 

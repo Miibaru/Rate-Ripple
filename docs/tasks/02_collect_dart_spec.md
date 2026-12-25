@@ -256,7 +256,7 @@ jobs:
 Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록, 사람이 확인할 표는 이 폴더에 CSV 로 쓴다. 예:
 `crosscheck_mismatch.csv`(한쪽에만 있는 종목), `delist_reason_rules.csv`(사유 문자열 → 분류 초안), `special_stocks.csv`(리츠·DR 등 후보),
 `corp_map_fail.csv`(매핑 실패), `fs_progress.csv`(연도별 연결·개별·둘 다 없음·오류·남은 건수), `dump_<corp_code>_<year>.csv`(계정 매핑 확인용),
-`account_candidates.csv`(후보 계정 이름·태그별 보고서 수), `account_missing.csv`(영업이익이나 이자를 찾지 못한 보고서).
+`account_candidates.csv`(후보 계정 이름·태그별 보고서 수), `account_missing.csv`(영업이익이나 이자를 찾지 못한 보고서), `extract_review.csv`(추출한 뒤 확인할 계정 줄).
 각 명령의 화면 출력은 워크플로가 `last_<명령>.txt` 로 남긴다.
 
 ## 계정 매핑 (먼저 확인하고 확정)
@@ -274,7 +274,16 @@ Gemini 와 사용자가 Actions 로그를 보지 않고 판단할 수 있도록,
 | interest_paid 이자의 지급 | CF | 'InterestPaid…' 계열 태그, '이자의 지급', '이자지급' |
 | borrowings 차입금 | BS | 단기차입금 + 장기차입금 + 유동성장기부채 + 사채(+유동성사채) |
 
-- D3 규칙: `interest_expense` 가 있으면 그것, 없으면 `interest_paid` 의 절댓값. 어느 쪽을 썼는지 `interest_source` 에 `IS`/`CF`/`NA` 로 남긴다.
+- 이자비용 찾는 순서 (D3 를 2026-12-25 에 보완, 사용자 결정): 금액이 0보다 큰 첫 번째를 `interest_used` 로 쓰고 출처를 `interest_source` 에 남긴다.
+  1. `IS` 손익계산서 이자비용
+  2. `CF_ADJ` 현금흐름표 조정 항목의 이자비용 (비용으로 잡은 금액)
+  3. `CF_PAID` 현금흐름표 이자의 지급 (현금으로 낸 금액, 절댓값)
+  - 못 찾으면 `NONE` 이고 금액은 비워 둔다. 모두 0으로 적혀 있으면 0이다.
+- 빼는 계정: 신종자본증권 이자, 금융업 부문 이자, 자산 취득 관련 이자, 이름과 태그가 맞지 않는 계정, 따로 적힌 리스 이자.
+- 이자의 지급이 여러 줄이면 합친다(같은 금액이 반복되면 한 번만). 투자활동으로 분류된 이자는 다른 이자 지급 줄이 있으면 뺀다.
+- 영업이익은 `dart_OperatingIncomeLoss` 태그가 붙은 줄을 먼저 쓴다. 계속·중단영업이익은 쓰지 않는다.
+- 금액이 여러 개인 보고서와 이름이 '영업손실'인데 금액이 양수인 보고서는 `extract_review.csv` 에 남겨 확인한다.
+- 차입금(`borrowings`)은 규칙을 정하기 전이라 비워 둔다.
 - 금액 문자열은 쉼표 제거 후 정수 변환, 괄호·'-' 음수 처리. 단위는 원.
 
 ## SQLite 스키마 (`data/data.db`, Actions artifact `dart-db` 로 보관)
@@ -287,8 +296,8 @@ dart_fs_raw       (corp_code, bsns_year, fs_div, sj_div, account_id, account_nm,
 dart_fetch_log    (corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency,
                    elapsed_sec, retries,
                    PRIMARY KEY (corp_code, bsns_year, fs_div))
-dart_firm_year    (corp_code, year, fs_div, op_income, interest_expense, interest_paid, interest_used,
-                   interest_source, borrowings, PRIMARY KEY (corp_code, year))
+dart_firm_year    (corp_code, year, fs_div, currency, op_income, interest_expense, interest_expense_cf,
+                   interest_paid, interest_used, interest_source, borrowings, PRIMARY KEY (corp_code, year))
 ```
 
 ## API 운영 규칙
@@ -318,7 +327,7 @@ python collect_dart.py extract                 # 6단계: dart_fs_raw → dart_f
 ## 검증 (결과는 숫자로 보고, DEVLOG 에 기록)
 - 연도별 기업 수 흐름: KOSPI 종목 → 보통주 매핑 성공 → 금융 제외 → 연결 또는 개별재무제표 있음 → 영업이익·이자 둘 다 있음
 - 폐지 기업: 연도별 이탈 수, KIND 와 일치/불일치 수, 사유 분류별 개수
-- 연도별 `interest_source` 비율 (IS / CF / NA)
+- 연도별 `interest_source` 비율 (IS / CF_ADJ / CF_PAID / NONE)
 - 대조: 기업 3곳(폐지 기업 1곳 포함)의 영업이익·이자비용을 DART 웹사이트 사업보고서와 사용자가 직접 대조 (스크립트는 대조용 표만 출력)
 
 ## 진행 순서 (보고서 02-N)
