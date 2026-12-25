@@ -67,5 +67,5 @@ def render_firm_risk_screen() -> None:
 
     st.caption(
         "자료: 금융감독원 OpenDART. 계산: analysis/firm_risk.py, data/processed/firm_risk_share.csv. "
-        "계산 방법과 한계는 docs/DEVLOG.md 에 있다."
+        "해석과 한계는 보고서 docs/report.md 3.4~3.5 절 참고"
     )
