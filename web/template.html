@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rate-ripple | 금리가 오르면 대출금리와 기업은 얼마나 달라지나</title>
+<meta name="description" content="기준금리가 신규 대출금리에 전달되는 속도와, 금리 상승에 따른 한계기업 비중을 공공 데이터로 분석했다.">
+<meta property="og:title" content="rate-ripple 금리 파급효과 분석">
+<meta property="og:description" content="기준금리가 신규 대출금리에 전달되는 속도와, 금리 상승에 따른 한계기업 비중">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 글은 이 파일에서 고친다. 달러 기호로 시작하는 이름은 web/build_page.py 가 결과 파일에서 읽은 숫자로 바꾼다. -->
+<main>
+<p class="name"><b>rate-ripple</b> 금리 파급효과 분석</p>
+<h1>금리가 오르면 대출금리와 기업은 얼마나 달라지나</h1>
+<p class="lead">기준금리가 1%p 움직이면 은행의 신규 대출금리는 다음 달까지 ${b1}%p 따라 움직인다. 기업이 내는 금리가 3년 내내 1%p 높았다면 ${year}년 유가증권시장 비금융 기업 중 한계기업은 ${share0}%에서 ${share1}%로 늘어난다.</p>
+<p class="links"><a href="${repo}/blob/main/docs/summary.md">2쪽 요약</a> <a href="${repo}/blob/main/docs/report.md">상세 보고서</a> <a href="${repo}">코드와 자료</a></p>
+
+<section>
+<h2>신규 대출금리 전달</h2>
+<p>기준금리 변화는 몇 개월 뒤, 어느 크기로 예금은행 신규 대출금리에 반영되는가? 아래는 기준금리 1%p 변화에 신규 대출금리가 움직인 크기다.</p>
+<dl class="numbers four">
+<div><dt>같은 달</dt><dd>${b0}%p</dd></div>
+<div><dt>다음 달까지</dt><dd>${b1}%p</dd></div>
+<div><dt>${k_max}개월까지</dt><dd>${b12}%p</dd><dd class="note">95% 신뢰구간 ${b12_low}~${b12_high}</dd></div>
+<div><dt>최종값의 90% 도달</dt><dd>${k90}개월</dd></div>
+</dl>
+
+<h3>시차별 누적 전달률</h3>
+${fig_cumulative}
+<p class="caption">실선은 주 결과<span class="nowrap">(${sample_start}~${sample_end})</span>, 음영은 95% 신뢰구간이다. 회색 점선은 금융위기를 포함한 점검<span class="nowrap">(${crisis_start}~${crisis_end})</span>, 가는 점선은 기준금리만큼 모두 전달된 경우다.</p>
+
+<h3>기준금리와 신규 대출금리 추이</h3>
+${fig_rates}
+<p class="caption">자료: 한국은행 ECOS. 계산: <a href="${repo}/blob/main/analysis/transmission.py">transmission.py</a>, <a href="${repo}/blob/main/data/processed/transmission_coefs.csv">transmission_coefs.csv</a>, <a href="${repo}/blob/main/data/processed/transmission_timing.csv">transmission_timing.csv</a>, <a href="${repo}/blob/main/data/processed/ecos_monthly.csv">ecos_monthly.csv</a></p>
+</section>
+
+<section>
+<h2>금리 상승과 한계기업 비중</h2>
+<p>금리가 오르면 상장사 중 한계기업 비중은 얼마나 늘어나는가? 한계기업은 영업이익으로 이자를 다 내지 못한 해(이자보상배율 1 미만)가 3년 연속인 기업이다. 아래는 유가증권시장 비금융 기업의 ${year}년 비중이다.</p>
+<dl class="numbers three">
+<div><dt>실제</dt><dd>${share0}%</dd><dd class="note">${n_firms}개 중 ${count0}개</dd></div>
+<div><dt>금리 +1%p</dt><dd>${share1}%</dd><dd class="note">${count1}개, ${up1}%p 증가</dd></div>
+<div><dt>금리 +2%p</dt><dd>${share2}%</dd><dd class="note">${count2}개, ${up2}%p 증가</dd></div>
+</dl>
+
+<h3>연도별 한계기업 비중</h3>
+${fig_by_year}
+<p>${year}년 한계기업 ${count0}개 중 ${loss_3y}개는 3년 모두 영업손실이었다. 이 기업들은 금리가 내려도 한계기업에서 벗어나지 못한다.</p>
+
+<h3>조건을 바꿔도 결과가 비슷한가</h3>
+<p>조건을 하나씩만 바꿔 다시 계산했다. 점은 금리가 올랐을 때 비중이 늘어나는 폭, 점선은 기준값이다. ${first_year}~${year}년 평균이다.</p>
+${fig_variants}
+<p class="caption">자료: 금융감독원 OpenDART. 계산: <a href="${repo}/blob/main/analysis/firm_risk.py">firm_risk.py</a>, <a href="${repo}/blob/main/data/processed/firm_risk_share.csv">firm_risk_share.csv</a>, <a href="${repo}/blob/main/data/processed/firm_risk_profile.csv">firm_risk_profile.csv</a></p>
+</section>
+
+<section>
+<h2>이 결과로 말할 수 없는 것</h2>
+<p>두 결과 모두 금리의 인과효과는 아니다. 기준금리는 경기에 반응해 정해지고, 한계기업 계산은 영업이익이 그대로라고 가정했다. 금리가 올라 매출이 줄면 한계기업은 더 많아질 수 있다.</p>
+<p>고정금리 차입금에도 금리 상승을 적용했기 때문에 증가폭이 실제보다 크게 나올 수도 있다. 나머지 한계는 <a href="${repo}/blob/main/docs/report.md">상세 보고서</a> 2.5절과 3.5절에 적었다.</p>
+</section>
+
+<footer>저자와 AI 도구가 맡은 일은 <a href="${repo}#작업-방식">README</a>에, 단계별 결정과 검증은 <a href="${repo}/blob/main/docs/DEVLOG.md">개발 기록</a>에 있다.</footer>
+</main>
+</body>
+</html>
