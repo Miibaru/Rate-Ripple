@@ -1,0 +1,120 @@
+﻿reason,variable,year,stock_code,corp_code,corp_name,fs_div,sj_div,account_id,account_nm,amount,used
+금액이 여러 개,interest_expense_cf,2019,011000,00118521,진원생명과학(주),CFS,CF,-표준계정코드 미사용-,이자비용,1967100104,True
+금액이 여러 개,interest_expense_cf,2019,011000,00118521,진원생명과학(주),CFS,CF,dart_AdjustmentsForInterestExpenses,이자비용,1443985275,True
+금액이 여러 개,interest_paid,2024,000680,00104698,(주)LS네트웍스,CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,19870495968,True
+금액이 여러 개,interest_paid,2024,000680,00104698,(주)LS네트웍스,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),195517583237,True
+금액이 여러 개,interest_paid,2025,000680,00104698,(주)LS네트웍스,CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,26880121746,True
+금액이 여러 개,interest_paid,2025,000680,00104698,(주)LS네트웍스,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),184736139058,True
+금액이 여러 개,interest_paid,2022,003000,00123718,부광약품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,0,True
+금액이 여러 개,interest_paid,2022,003000,00123718,부광약품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,147123594,True
+금액이 여러 개,interest_paid,2021,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,1566432133,False
+금액이 여러 개,interest_paid,2021,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,166822499,True
+금액이 여러 개,interest_paid,2022,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,1937949177,False
+금액이 여러 개,interest_paid,2022,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,4503090563,True
+금액이 여러 개,interest_paid,2023,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,11275659784,True
+금액이 여러 개,interest_paid,2023,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,987363,False
+금액이 여러 개,interest_paid,2024,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,12306751463,True
+금액이 여러 개,interest_paid,2024,003230,00126955,삼양식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,0,False
+금액이 여러 개,interest_paid,2019,004990,00120562,롯데지주(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,147742412473,True
+금액이 여러 개,interest_paid,2019,004990,00120562,롯데지주(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,170505518905,True
+금액이 여러 개,interest_paid,2018,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-337447714,True
+금액이 여러 개,interest_paid,2018,005740,00153126,(주)크라운해태홀딩스,CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,14392432533,True
+금액이 여러 개,interest_paid,2019,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-909995379,True
+금액이 여러 개,interest_paid,2019,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-14808531654,True
+금액이 여러 개,interest_paid,2020,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-416866075,True
+금액이 여러 개,interest_paid,2020,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-12189141315,True
+금액이 여러 개,interest_paid,2021,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-1318595157,True
+금액이 여러 개,interest_paid,2021,005740,00153126,(주)크라운해태홀딩스,CFS,CF,-표준계정코드 미사용-,이자의 지급,-8537161345,True
+금액이 여러 개,interest_paid,2024,005950,00145552,(주)이수화학,CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,4250000000,True
+금액이 여러 개,interest_paid,2024,005950,00145552,(주)이수화학,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),25735843000,True
+금액이 여러 개,interest_paid,2025,005950,00145552,(주)이수화학,CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,4250000000,True
+금액이 여러 개,interest_paid,2025,005950,00145552,(주)이수화학,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),24771077000,True
+금액이 여러 개,interest_paid,2017,005960,00115612,동부건설(주),CFS,CF,ifrs_InterestPaidClassifiedAsInvestingActivities,이자지급,54603857,False
+금액이 여러 개,interest_paid,2017,005960,00115612,동부건설(주),CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,1735611262,True
+금액이 여러 개,interest_paid,2018,005960,00115612,동부건설(주),CFS,CF,ifrs_InterestPaidClassifiedAsInvestingActivities,이자지급,69979990,False
+금액이 여러 개,interest_paid,2018,005960,00115612,동부건설(주),CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,349074750,True
+금액이 여러 개,interest_paid,2020,005960,00115612,동부건설(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,564999958,False
+금액이 여러 개,interest_paid,2020,005960,00115612,동부건설(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,144901545,True
+금액이 여러 개,interest_paid,2024,006060,00166227,화승인더스트리(주),CFS,CF,-표준계정코드 미사용-,전환사채의 이자지급,34904109,True
+금액이 여러 개,interest_paid,2024,006060,00166227,화승인더스트리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),67933780222,True
+금액이 여러 개,interest_paid,2025,006060,00166227,화승인더스트리(주),CFS,CF,-표준계정코드 미사용-,전환사채의 이자지급,159999995,True
+금액이 여러 개,interest_paid,2025,006060,00166227,화승인더스트리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),57583324320,True
+금액이 여러 개,interest_paid,2023,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,41366432090,False
+금액이 여러 개,interest_paid,2023,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,143893340478,True
+금액이 여러 개,interest_paid,2024,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,83082520775,False
+금액이 여러 개,interest_paid,2024,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,162383868640,True
+금액이 여러 개,interest_paid,2025,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,50602244509,False
+금액이 여러 개,interest_paid,2025,006120,00131832,에스케이디스커버리(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,228418734172,True
+금액이 여러 개,interest_paid,2020,007310,00141529,(주)오뚜기,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,8283549216,True
+금액이 여러 개,interest_paid,2020,007310,00141529,(주)오뚜기,CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,0,True
+금액이 여러 개,interest_paid,2022,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),543965785,True
+금액이 여러 개,interest_paid,2022,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,505524273,False
+금액이 여러 개,interest_paid,2023,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,952339535,False
+금액이 여러 개,interest_paid,2023,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),685081445,True
+금액이 여러 개,interest_paid,2025,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,투자활동으로 분류된 이자지급,102806640,False
+금액이 여러 개,interest_paid,2025,007540,00130091,샘표(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),2570790562,True
+금액이 여러 개,interest_paid,2015,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,0,True
+금액이 여러 개,interest_paid,2015,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,1211969660,True
+금액이 여러 개,interest_paid,2016,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,0,True
+금액이 여러 개,interest_paid,2016,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,1918295118,True
+금액이 여러 개,interest_paid,2017,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),0,True
+금액이 여러 개,interest_paid,2017,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,1532320245,True
+금액이 여러 개,interest_paid,2018,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),0,True
+금액이 여러 개,interest_paid,2018,009190,00111111,(주)대양금속,OFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,314602644,True
+금액이 여러 개,interest_paid,2019,009190,00111111,(주)대양금속,OFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),0,True
+금액이 여러 개,interest_paid,2019,009190,00111111,(주)대양금속,OFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,385361402,True
+금액이 여러 개,interest_paid,2020,009190,00111111,(주)대양금속,OFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),0,True
+금액이 여러 개,interest_paid,2020,009190,00111111,(주)대양금속,OFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,489937098,True
+금액이 여러 개,interest_paid,2024,009830,00162461,한화솔루션(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,534795766276,True
+금액이 여러 개,interest_paid,2024,009830,00162461,한화솔루션(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,60626836287,True
+금액이 여러 개,interest_paid,2025,009830,00162461,한화솔루션(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,508931000000,True
+금액이 여러 개,interest_paid,2025,009830,00162461,한화솔루션(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,20765000000,True
+금액이 여러 개,interest_paid,2017,012170,00145437,주식회사 아센디오,CFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),8835084566,True
+금액이 여러 개,interest_paid,2017,012170,00145437,주식회사 아센디오,CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,0,True
+금액이 여러 개,interest_paid,2022,015860,00146649,일진홀딩스(주),CFS,CF,-표준계정코드 미사용-,이자지급,-10211748319,True
+금액이 여러 개,interest_paid,2022,015860,00146649,일진홀딩스(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,-58553424,True
+금액이 여러 개,interest_paid,2023,015860,00146649,일진홀딩스(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,0,True
+금액이 여러 개,interest_paid,2023,015860,00146649,일진홀딩스(주),CFS,CF,-표준계정코드 미사용-,이자지급,-13967648049,True
+금액이 여러 개,interest_paid,2024,015860,00146649,일진홀딩스(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,0,True
+금액이 여러 개,interest_paid,2024,015860,00146649,일진홀딩스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,10616099367,True
+금액이 여러 개,interest_paid,2023,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,74515449289,True
+금액이 여러 개,interest_paid,2023,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,26884376057,False
+금액이 여러 개,interest_paid,2024,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,74971081884,True
+금액이 여러 개,interest_paid,2024,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,45982854363,False
+금액이 여러 개,interest_paid,2025,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,137004457193,True
+금액이 여러 개,interest_paid,2025,018670,00144164,SK가스(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,5902562362,False
+금액이 여러 개,interest_paid,2015,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,155429173110,True
+금액이 여러 개,interest_paid,2015,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,234905460794,True
+금액이 여러 개,interest_paid,2016,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,156486910259,True
+금액이 여러 개,interest_paid,2016,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,239429788402,True
+금액이 여러 개,interest_paid,2017,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,130071544153,True
+금액이 여러 개,interest_paid,2017,023530,00120526,롯데쇼핑(주),CFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,250360217103,True
+금액이 여러 개,interest_paid,2022,081000,00508274,일진다이아몬드(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,521047492,True
+금액이 여러 개,interest_paid,2022,081000,00508274,일진다이아몬드(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,58553424,True
+금액이 여러 개,interest_paid,2023,081000,00508274,일진다이아몬드(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,0,True
+금액이 여러 개,interest_paid,2023,081000,00508274,일진다이아몬드(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),639211760,True
+금액이 여러 개,interest_paid,2024,081000,00508274,일진다이아몬드(주),CFS,CF,-표준계정코드 미사용-,이자의 지급,0,True
+금액이 여러 개,interest_paid,2024,081000,00508274,일진다이아몬드(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),559652400,True
+금액이 여러 개,interest_paid,2024,241590,01128613,주식회사 화승엔터프라이즈,CFS,CF,-표준계정코드 미사용-,전환사채 이자지급,39890410,True
+금액이 여러 개,interest_paid,2024,241590,01128613,주식회사 화승엔터프라이즈,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),53704798174,True
+금액이 여러 개,interest_paid,2025,241590,01128613,주식회사 화승엔터프라이즈,CFS,CF,-표준계정코드 미사용-,전환사채의 이자지급,159999995,True
+금액이 여러 개,interest_paid,2025,241590,01128613,주식회사 화승엔터프라이즈,CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),45761488962,True
+금액이 여러 개,interest_paid,2022,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),550057786,True
+금액이 여러 개,interest_paid,2022,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,505524273,False
+금액이 여러 개,interest_paid,2023,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,952339535,False
+금액이 여러 개,interest_paid,2023,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),696240164,True
+금액이 여러 개,interest_paid,2025,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,102806640,False
+금액이 여러 개,interest_paid,2025,248170,01167056,샘표식품(주),CFS,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),2547416284,True
+금액이 여러 개,interest_paid,2018,264900,01205329,(주)크라운제과,OFS,CF,-표준계정코드 미사용-,이자의 지급,-337447714,True
+금액이 여러 개,interest_paid,2018,264900,01205329,(주)크라운제과,OFS,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,2733431509,True
+금액이 여러 개,interest_paid,2019,264900,01205329,(주)크라운제과,OFS,CF,-표준계정코드 미사용-,이자의 지급,-431649825,True
+금액이 여러 개,interest_paid,2019,264900,01205329,(주)크라운제과,OFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,2467109628,True
+금액이 여러 개,interest_paid,2020,264900,01205329,(주)크라운제과,OFS,CF,-표준계정코드 미사용-,이자의 지급,-192848635,True
+금액이 여러 개,interest_paid,2020,264900,01205329,(주)크라운제과,OFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,2029896725,True
+금액이 여러 개,interest_paid,2021,264900,01205329,(주)크라운제과,OFS,CF,-표준계정코드 미사용-,이자의 지급,-273935313,True
+금액이 여러 개,interest_paid,2021,264900,01205329,(주)크라운제과,OFS,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,1474806363,True
+금액이 여러 개,op_income,2015,019490,00156150,(주)엑시큐어하이트론,CFS,CIS,-표준계정코드 미사용-,영업손익,-9181201602,False
+금액이 여러 개,op_income,2015,019490,00156150,(주)엑시큐어하이트론,CFS,CIS,dart_OperatingIncomeLoss,영업이익(손실),-5863594131,True
+영업손실인데 금액이 양수,op_income,2020,000860,00100939,강남제비스코(주),CFS,CIS,dart_OperatingIncomeLoss,영업손실,2724671498,True
+영업손실인데 금액이 양수,op_income,2024,003200,00146269,일신방직(주),CFS,CIS,dart_OperatingIncomeLoss,영업손실,9064191185,True
+영업손실인데 금액이 양수,op_income,2015,109070,00753643,(주)주성코퍼레이션,OFS,CIS,-표준계정코드 미사용-,영업손실,2819010488,True

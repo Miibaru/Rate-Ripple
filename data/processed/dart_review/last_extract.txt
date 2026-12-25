@@ -1,0 +1,32 @@
+6단계: 계정 추출 — 대상 8054건, 재무제표 있음 8035건, 없음 19건(빈칸)
+
+=== 연도별 영업이익과 이자 출처 ===
+IS 손익계산서 이자비용 / CF_ADJ 현금흐름표 조정 항목의 이자비용 / CF_PAID 이자의 지급 / NONE 없음
+both 는 영업이익과 이자가 모두 있는 보고서
+year  reports  op_income  IS  CF_ADJ  CF_PAID  NONE  both
+2015      684        684  53     189      425    17   667
+2016      687        687  49     183      435    20   667
+2017      704        704  61     179      443    21   683
+2018      717        717  51     173      466    27   690
+2019      729        729  47     171      497    14   715
+2020      729        728  40     170      508    11   717
+2021      742        742  36     172      521    13   729
+2022      745        745  33     171      528    13   732
+2023      761        761  29     160      558    14   747
+2024      770        769  26     140      588    16   754
+2025      767        767  23     141      587    16   751
+  합계     8035       8033 448    1849     5556   182  7852
+
+=== 이자의 지급 ÷ 이자비용 (두 금액이 모두 있는 보고서) ===
+  2240건: 중앙값 0.98, 가운데 50% 0.85~1.01, 가운데 80% 0.53~1.12
+  차이가 10% 이내 58.2%, 절반 미만만 지급 9.4%
+
+연도에 따라 이자 기준(비용/현금)이 바뀌는 기업: 145/815개
+이자가 0으로 적힌 보고서: 78건
+확인할 보고서 (extract_review.csv):
+  금액이 여러 개 — interest_expense_cf: 1건
+  금액이 여러 개 — interest_paid: 56건
+  금액이 여러 개 — op_income: 1건
+  영업손실인데 금액이 양수 — op_income: 3건
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_firm_year.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_review.csv
