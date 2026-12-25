@@ -1,0 +1,56 @@
+# data/processed/ 의 CSV 로 페이지를 만들어 GitHub Pages 에 올린다. API 키는 쓰지 않는다.
+# 수집 워크플로가 커밋한 자료로는 자동 실행되지 않으므로, 그때는 Actions 탭에서 직접 실행한다 (Run workflow).
+name: 페이지 배포
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "analysis/**"
+      - "app/**"
+      - "data/processed/**"
+      - "requirements.txt"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: 한글 글꼴과 패키지 설치
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          pip install -q -r requirements.txt
+
+      - name: 페이지 만들기
+        run: python web/build_page.py
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
