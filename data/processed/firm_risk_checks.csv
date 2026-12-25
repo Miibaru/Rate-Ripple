@@ -1,0 +1,13 @@
+﻿check,value
+debt_free_loss_reports,38.0
+share_if_debt_free_loss_counted,17.006802721088434
+both_interest_reports,2218.0
+same_judgement_share,98.87285843101894
+unclear_financial_reports,5.0
+max_change_without_unclear_0pp,0.03380212657628867
+max_change_without_unclear_1pp,0.0380273923983232
+max_change_without_unclear_2pp,0.12226404238486666
+estimated_borrowings_reports,302.0
+changed_without_estimated_1pp,0.0
+changed_without_estimated_2pp,0.0
+delisted_before_3y_firms,16.0
