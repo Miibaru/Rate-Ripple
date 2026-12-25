@@ -44,11 +44,11 @@ FINANCIAL_EXTRA = [
 VARIANTS = {
     "main": "기준",
     "no_bonds": "사채 제외",
-    "pass_through": "분석 ① 전달률 적용",
-    "paid_only": "이자의 지급만 사용",
+    "pass_through": "대출금리 전달률 적용",
+    "paid_only": "현금으로 낸 이자만 사용",
     "cfs_only": "연결재무제표만 사용",
     "no_holding": "지주회사 제외",
-    "with_financial": "금융 자회사가 있는 보고서 포함",
+    "with_financial": "금융 자회사 포함",
 }
 
 
@@ -161,7 +161,7 @@ def print_results(shares: pd.DataFrame) -> None:
     main_rows = shares[shares["variant"] == "main"]
     for value, title in (("marginal_share", "한계기업 비중 (3년 연속 1 미만, %)"), ("below_share", "그해 1 미만 비중 (%)")):
         table = main_rows.pivot(index="year", columns="shock_pp", values=value).dropna()
-        table.columns = [f"+{c}%p" if c else "현재" for c in table.columns]
+        table.columns = [f"+{c}%p" if c else "실제" for c in table.columns]
         print(f"\n=== 기준: {title} ===")
         print(table.round(1).to_string())
 
