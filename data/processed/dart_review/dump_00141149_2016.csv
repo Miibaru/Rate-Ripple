@@ -1,0 +1,87 @@
+﻿sj_div,ord,account_id,account_nm,thstrm_amount
+BS,1,ifrs_NoncurrentAssets,비유동자산,76624526145
+BS,2,ifrs_PropertyPlantAndEquipment,유형자산,68032914744
+BS,3,-표준계정코드 미사용-,무형자산,2261931743
+BS,4,ifrs_InvestmentProperty,투자부동산,565278596
+BS,5,-표준계정코드 미사용-,매도가능금융자산,5150000
+BS,6,-표준계정코드 미사용-,기타금융자산,5297000
+BS,7,dart_LongTermTradeAndOtherNonCurrentReceivablesGross,장기매출채권 및 기타비유동채권,700111870
+BS,8,ifrs_DeferredTaxAssets,이연법인세자산,5053842192
+BS,9,ifrs_CurrentAssets,유동자산,122729858698
+BS,10,ifrs_Inventories,재고자산,44119415625
+BS,11,-표준계정코드 미사용-,기타금융자산,0
+BS,12,-표준계정코드 미사용-,매도가능금융자산,0
+BS,13,ifrs_TradeAndOtherCurrentReceivables,매출채권 및 기타유동채권,55445748606
+BS,14,-표준계정코드 미사용-,파생상품,0
+BS,15,-표준계정코드 미사용-,선급금,271389278
+BS,16,-표준계정코드 미사용-,선급비용,58698941
+BS,17,ifrs_CashAndCashEquivalents,현금및현금성자산,1669606248
+BS,18,-표준계정코드 미사용-,매각예정비유동자산,21165000000
+BS,19,ifrs_Assets,자산총계,199354384843
+BS,21,dart_ContributedEquity,납입자본,88810000000
+BS,22,ifrs_IssuedCapital,자본금,88810000000
+BS,23,ifrs_RetainedEarnings,이익잉여금(결손금),14388088331
+BS,24,dart_RetainedEarningsBeforeAppropriationsAccumulatedDeficitBeforeDisposition,미처분이익잉여금(미처리결손금),14388088331
+BS,25,dart_ElementsOfOtherStockholdersEquity,기타자본구성요소,2969912290
+BS,26,dart_OtherCapitalSurplus,기타자본잉여금,2969912290
+BS,27,ifrs_Equity,자본총계,106168000621
+BS,29,ifrs_NoncurrentLiabilities,비유동부채,50268323853
+BS,30,dart_LongTermBorrowingsGross,장기차입금,12458333338
+BS,31,ifrs_NoncurrentProvisions,비유동충당부채,2429313123
+BS,32,-표준계정코드 미사용-,확정급여채무,34393477392
+BS,33,-표준계정코드 미사용-,장기미지급금,987200000
+BS,34,ifrs_CurrentLiabilities,유동부채,42918060369
+BS,35,dart_ShortTermBorrowings,단기차입금,9500000000
+BS,36,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기차입금,616766662
+BS,37,ifrs_TradeAndOtherCurrentPayables,매입채무 및 기타유동채무,29621844523
+BS,38,-표준계정코드 미사용-,선수금,2299184512
+BS,39,dart_PaymentsOfIncomeTaxesPayable,미지급법인세,880264672
+BS,40,ifrs_Liabilities,부채총계,93186384222
+BS,41,ifrs_EquityAndLiabilities,자본과부채총계,199354384843
+CF,0,ifrs_CashFlowsFromUsedInOperatingActivities,영업활동현금흐름,3111936502
+CF,1,-표준계정코드 미사용-,영업으로부터 창출된 현금흐름,4858954313
+CF,2,ifrs_IncomeTaxesPaidRefundClassifiedAsOperatingActivities,법인세납부(환급),1747017811
+CF,3,ifrs_CashFlowsFromUsedInInvestingActivities,투자활동현금흐름,-821006500
+CF,4,ifrs_InterestReceivedClassifiedAsInvestingActivities,이자수취,35064598
+CF,5,ifrs_ProceedsFromSalesOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities,유형자산의 처분,1448254724
+CF,6,ifrs_ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities,무형자산의 처분,4356000
+CF,7,dart_ProceedsFromSalesOfNonCurrentAssetsOrDisposalGroupsClassifiedAsHeldForSale,매각예정비유동자산의 처분,2144800000
+CF,8,dart_ProceedsFromSalesOfAvailableForSaleFinancialAssets,매도가능금융자산의 처분,111283200
+CF,9,-표준계정코드 미사용-,금융상품의감소,1000000
+CF,11,-표준계정코드 미사용-,파생금융상품의 감소,
+CF,12,-표준계정코드 미사용-,파생금융상품의 증가,
+CF,13,dart_ProceedsFromSalesOfOtherFinancialAssets,기타금융자산의 감소,
+CF,14,ifrs_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities,유형자산의 취득,4693579022
+CF,15,ifrs_PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities,무형자산의 취득,185570000
+CF,17,-표준계정코드 미사용-,대여금의 회수,312000000
+CF,19,dart_IncreaseInGuaranteeDeposits,보증금의 증가,740736000
+CF,20,dart_DecreaseInGuaranteeDeposits,보증금의 감소,742120000
+CF,22,ifrs_CashFlowsFromUsedInFinancingActivities,재무활동현금흐름,-5153367559
+CF,23,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,792030897
+CF,24,dart_ProceedsFromLongTermBorrowings,장기차입금의 증가,
+CF,25,dart_ProceedsFromShortTermBorrowings,단기차입금의 증가,77509247438
+CF,26,-표준계정코드 미사용-,임대보증금의 증가,
+CF,27,-표준계정코드 미사용-,유동성장기차입금의 상환,-1861336662
+CF,28,dart_RepaymentsOfShortTermBorrowings,단기차입금의 상환,80009247438
+CF,29,-표준계정코드 미사용-,임대보증금의 감소,
+CF,31,ifrs_IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChanges,현금및현금성자산의 순증가(감소),-2862437557
+CF,32,ifrs_EffectOfExchangeRateChangesOnCashAndCashEquivalents,현금및현금성자산에 대한 환율변동효과,9005788
+CF,33,dart_CashAndCashEquivalentsAtBeginningOfPeriodCf,기초현금및현금성자산,4523038017
+CF,34,dart_CashAndCashEquivalentsAtEndOfPeriodCf,기말현금및현금성자산,1669606248
+CIS,0,ifrs_Revenue,매출액,193133853129
+CIS,1,ifrs_CostOfSales,매출원가,121886872368
+CIS,2,ifrs_GrossProfit,매출총이익,71246980761
+CIS,3,dart_TotalSellingGeneralAdministrativeExpenses,판매비와관리비,65792847216
+CIS,4,dart_OperatingIncomeLoss,영업이익(손실),5454133545
+CIS,5,dart_OtherGains,기타이익,2923817824
+CIS,6,dart_OtherLosses,기타손실,2316648304
+CIS,7,ifrs_FinanceIncome,금융수익,50347798
+CIS,8,ifrs_FinanceCosts,금융원가,787473345
+CIS,9,ifrs_ProfitLossBeforeTax,법인세비용차감전순이익(손실),5324177518
+CIS,10,ifrs_IncomeTaxExpenseContinuingOperations,법인세비용,1121994403
+CIS,11,ifrs_ProfitLoss,당기순이익(손실),4202183115
+CIS,12,ifrs_OtherComprehensiveIncome,기타포괄손익,1541984543
+CIS,13,dart_OtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLossNetOfTax,당기손익으로 재분류되지 않는 세후기타포괄손익,
+CIS,14,ifrs_OtherComprehensiveIncomeNetOfTaxActuarialGainsLossesOnDefinedBenefitPlans,확정급여제도의 보험수리적손익의 세후기타포괄손익,1541984543
+CIS,15,ifrs_ComprehensiveIncome,총포괄손익,5744167658
+CIS,17,ifrs_BasicEarningsLossPerShare,기본주당이익(손실),24

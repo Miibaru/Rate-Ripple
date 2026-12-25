@@ -1,0 +1,1498 @@
+﻿variable,is_candidate,sj_div,account_id,account_nm,reports,blank_reports,first_year,last_year
+op_income,True,CIS,dart_OperatingIncomeLoss,영업이익(손실),4644,1,2015,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,영업이익,1900,0,2015,2025
+op_income,True,IS,dart_OperatingIncomeLoss,영업이익(손실),708,0,2015,2025
+op_income,True,IS,dart_OperatingIncomeLoss,영업이익,514,0,2015,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,영업손익,49,0,2015,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,영업손실,37,0,2017,2025
+op_income,True,CIS,-표준계정코드 미사용-,영업이익,37,0,2015,2023
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅴ.영업이익,13,0,2015,2025
+op_income,True,IS,dart_OperatingIncomeLoss,영업손익,12,0,2016,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,V. 영업이익(손실),9,0,2015,2022
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅳ.영업이익(손실),9,0,2017,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅴ. 영업이익,9,0,2018,2024
+op_income,True,CIS,dart_OperatingIncomeLoss,IV.영업이익,8,0,2015,2023
+op_income,True,CIS,dart_OperatingIncomeLoss,V. 영업이익,8,0,2015,2025
+op_income,True,IS,dart_OperatingIncomeLoss,영업손실,8,0,2022,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅲ.영업이익,6,0,2018,2023
+op_income,True,IS,-표준계정코드 미사용-,영업이익,6,0,2015,2022
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅴ. 영업이익(손실),5,0,2017,2021
+op_income,True,IS,dart_OperatingIncomeLoss,영업이익 (손실),5,0,2017,2021
+op_income,True,IS,dart_OperatingIncomeLoss,V. 영업이익,4,0,2017,2022
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅳ. 영업이익,4,0,2015,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,IV.영업이익(손실),3,0,2015,2018
+op_income,True,CIS,dart_OperatingIncomeLoss,V. 영업손실,3,0,2023,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅲ.영업이익(손실),3,0,2017,2024
+op_income,True,CIS,dart_OperatingIncomeLoss,III. 영업이익,2,0,2016,2022
+op_income,True,CIS,dart_OperatingIncomeLoss,IV. 영업이익,2,0,2018,2019
+op_income,True,IS,dart_OperatingIncomeLoss,V. 영업손익,2,0,2020,2021
+op_income,True,IS,dart_OperatingIncomeLoss,V.영업이익,2,0,2015,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,V.영업이익(손실),2,0,2015,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,VI.영업이익(손실),2,0,2015,2016
+op_income,True,CIS,ifrs_GrossProfit,Ⅲ. 매출총이익(금융업영업이익),2,0,2015,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅳ. 영업이익(손실),2,0,2024,2025
+op_income,True,IS,dart_OperatingIncomeLoss,Ⅳ. 영업이익(손실),2,0,2015,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅳ.영업이익,2,0,2015,2016
+op_income,True,CIS,-표준계정코드 미사용-,영업 이익,2,0,2015,2016
+op_income,True,IS,dart_OperatingIncomeLoss,영업수익,2,0,2021,2022
+op_income,True,CIS,-표준계정코드 미사용-,영업이익(손실),2,0,2015,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,III. 영업이익(손실),1,0,2016,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,IV.영업손익,1,0,2016,2016
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅲ.영업손익,1,0,2025,2025
+op_income,True,CIS,dart_OperatingIncomeLoss,Ⅴ. 영업손실,1,0,2022,2022
+op_income,True,CIS,-표준계정코드 미사용-,Ⅴ.영업이익,1,0,2015,2015
+op_income,True,CIS,-표준계정코드 미사용-,영업손실,1,0,2015,2015
+op_income,True,CIS,-표준계정코드 미사용-,영업손익,1,0,2015,2015
+op_income,True,CIS,-표준계정코드 미사용-,영업이익 (손실),1,0,2016,2016
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,계속영업이익(손실),619,6,2018,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업이익(손실),440,109,2016,2025
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,계속영업이익(손실),311,5,2015,2019
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익(손실),177,73,2015,2019
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperations,계속영업이익(손실),125,1,2019,2025
+op_income,False,CIS,-표준계정코드 미사용-,계속영업이익(손실),110,0,2015,2025
+op_income,False,CIS,-표준계정코드 미사용-,계속영업이익,92,1,2015,2024
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업이익(손실),88,19,2019,2025
+op_income,False,IS,ifrs_ProfitLossFromContinuingOperations,계속영업이익(손실),83,2,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,중단영업이익(손실),82,34,2015,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,계속영업이익,48,0,2019,2025
+op_income,False,IS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익(손실),39,16,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,중단영업손익,37,13,2015,2024
+op_income,False,CIS,-표준계정코드 미사용-,중단영업이익,32,15,2015,2024
+op_income,False,CIS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,지배기업의 소유주에게 귀속될 계속영업손익,32,0,2023,2025
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,계속영업이익,29,0,2015,2018
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업이익,27,10,2019,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 계속영업이익(손실),25,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업손익,25,8,2019,2025
+op_income,False,CIS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,지배기업의 소유주에게 귀속될 중단영업손익,24,5,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,중단영업손실,22,15,2015,2024
+op_income,False,IS,-표준계정코드 미사용-,중단영업손익,22,5,2015,2023
+op_income,False,IS,-표준계정코드 미사용-,계속영업손익,21,0,2015,2023
+op_income,False,CIS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전계속영업이익,19,0,2019,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 중단영업이익(손실),19,5,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,계속영업손익,18,0,2015,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업손실,18,2,2019,2025
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperations,계속영업이익,17,0,2019,2025
+op_income,False,IS,-표준계정코드 미사용-,계속영업이익(손실),17,0,2015,2022
+op_income,False,CIS,-표준계정코드 미사용-,계속영업손실,15,0,2015,2024
+op_income,False,IS,-표준계정코드 미사용-,계속영업이익,14,0,2015,2023
+op_income,False,IS,ifrs_ProfitLossFromContinuingOperations,계속영업이익,13,0,2015,2018
+op_income,False,CIS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전계속영업이익(손실),13,0,2020,2025
+op_income,False,IS,-표준계정코드 미사용-,구형우선주기본주당계속영업이익(손실),12,0,2015,2023
+op_income,False,IS,-표준계정코드 미사용-,구형우선주희석주당계속영업이익(손실),12,0,2015,2023
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업이익,12,0,2015,2018
+op_income,False,IS,-표준계정코드 미사용-,보통주기본주당계속영업이익(손실),11,0,2015,2022
+op_income,False,IS,-표준계정코드 미사용-,보통주희석주당계속영업이익(손실),11,0,2015,2022
+op_income,False,IS,-표준계정코드 미사용-,중단영업이익,11,7,2015,2023
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업이익(손실),10,0,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,우선주 기본 및 희석주당계속영업이익,10,0,2015,2025
+op_income,False,IS,-표준계정코드 미사용-,중단영업이익(손실),10,7,2015,2022
+op_income,False,IS,-표준계정코드 미사용-,구형우선주기본주당중단영업이익(손실),9,0,2015,2023
+op_income,False,IS,-표준계정코드 미사용-,구형우선주희석주당중단영업이익(손실),9,0,2015,2023
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손익,9,1,2015,2018
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업손익,9,3,2019,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익,9,8,2015,2018
+op_income,False,IS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,지배기업의 소유주에게 귀속될 계속영업손익,9,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,계속영업손실,8,0,2019,2025
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,계속영업이익(손실),8,0,2019,2022
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,계속영업이익(손실),8,0,2019,2022
+op_income,False,CIS,-표준계정코드 미사용-,법인세비용차감전계속영업이익(손실),8,0,2015,2020
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본 및 희석주당계속영업이익,8,0,2019,2025
+op_income,False,IS,-표준계정코드 미사용-,보통주기본주당중단영업이익(손실),8,0,2015,2022
+op_income,False,IS,-표준계정코드 미사용-,보통주희석주당중단영업이익(손실),8,0,2015,2022
+op_income,False,IS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손익,8,0,2015,2018
+op_income,False,IS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,지배기업의 소유주에게 귀속될 중단영업손익,8,1,2023,2025
+op_income,False,IS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업이익,7,0,2023,2025
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업이익,7,0,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업이익,7,0,2016,2023
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업손익,7,0,2019,2025
+op_income,False,CIS,-표준계정코드 미사용-,기본주당중단영업이익(손실),7,0,2015,2020
+op_income,False,CIS,dart_OtherGains,기타영업이익,7,0,2015,2022
+op_income,False,CIS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전 계속영업이익,7,0,2019,2024
+op_income,False,CIS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전 계속영업이익(손실),7,0,2019,2025
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),7,1,2019,2022
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),7,1,2019,2022
+op_income,False,CIS,-표준계정코드 미사용-,희석주당중단영업이익(손실),7,0,2015,2020
+op_income,False,CIS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업이익(손실),6,0,2023,2025
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,계속영업이익(손실),6,0,2015,2018
+op_income,False,IS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,계속영업이익(손실),6,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익,6,0,2015,2021
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익(손실),6,0,2017,2023
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업손익,6,0,2020,2025
+op_income,False,IS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전계속영업이익,6,0,2019,2024
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업이익(손실),6,0,2015,2017
+op_income,False,IS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전계속영업이익(손실),6,0,2023,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손실,6,1,2015,2018
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업손실,6,0,2019,2025
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단영업이익,6,4,2019,2024
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),6,0,2015,2018
+op_income,False,IS,ifrs_DilutedEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),6,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업손익,6,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,희석주당중단영업손익,6,0,2015,2022
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,계속영업손실,5,0,2015,2018
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,계속영업손익,5,0,2020,2025
+op_income,False,CIS,ifrs_IncomeTaxExpenseContinuingOperations,계속영업손익법인세비용,5,0,2015,2018
+op_income,False,CIS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업이익,5,0,2023,2025
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,기본주당계속영업이익(손실),5,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,기본주당중단영업손익,5,0,2016,2022
+op_income,False,CIS,-표준계정코드 미사용-,보통주기본주당계속영업이익(손실),5,0,2016,2023
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 계속영업이익(손실),5,0,2023,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,세후중단영업손익,5,0,2015,2017
+op_income,False,CIS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업이익(손실),5,1,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업이익(손실),5,1,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주지분 기본주당계속영업이익(손실),5,0,2016,2020
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주지분 희석주당계속영업이익(손실),5,0,2016,2020
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업이익,5,0,2015,2021
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업손실,4,0,2023,2024
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,계속영업이익,4,0,2015,2016
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업이익(손실),4,0,2024,2025
+op_income,False,CIS,ifrs-full_IncomeTaxExpenseContinuingOperations,계속영업이익법인세비용,4,0,2019,2022
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익(손실),4,0,2020,2025
+op_income,False,IS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업이익,4,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,보통주 주당계속영업이익,4,0,2019,2022
+op_income,False,CIS,-표준계정코드 미사용-,보통주기본주당계속영업이익,4,0,2018,2021
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주희석주당계속영업이익(손실),4,0,2022,2025
+op_income,False,CIS,-표준계정코드 미사용-,비지배기업의 소유주에게 귀속되는계속영업이익,4,0,2020,2023
+op_income,False,CIS,-표준계정코드 미사용-,세후중단영업손익,4,0,2019,2022
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,세후중단영업이익(손실),4,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,우선주 주당계속영업이익,4,0,2019,2022
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,우선주당계속영업손익,4,0,2019,2022
+op_income,False,CIS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업손실,4,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToOrdinaryEquityHoldersOfParentEntity,중단영업손실,4,0,2023,2025
+op_income,False,IS,-표준계정코드 미사용-,중단영업손실,4,2,2016,2019
+op_income,False,IS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익,4,2,2016,2018
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업이익(손실),4,0,2024,2025
+op_income,False,CIS,ifrs-full_ProfitLossAttributableToOwnersOfParent,지배기업의 소유주에게 귀속되는계속영업이익,4,0,2020,2023
+op_income,False,CIS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업손익,3,0,2024,2025
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperations,계속영업손익,3,0,2020,2022
+op_income,False,CIS,ifrs-full_IncomeTaxExpenseContinuingOperations,계속영업손익법인세비용,3,0,2019,2024
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업이익,3,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업이익,3,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToOrdinaryEquityHoldersOfParentEntity,계속영업이익,3,0,2023,2025
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,계속영업이익,3,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,계속영업이익 순이익,3,0,2019,2021
+op_income,False,CIS,-표준계정코드 미사용-,구형우선주기본주당계속영업이익,3,0,2017,2019
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업손실,3,0,2019,2021
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업손익,3,0,2016,2018
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShare,기본주당계속영업손익,3,0,2021,2023
+op_income,False,CIS,-표준계정코드 미사용-,법인세비용차감전중단영업이익(손실),3,3,2015,2020
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본주당계속영업손익,3,0,2015,2023
+op_income,False,CIS,-표준계정코드 미사용-,보통주 희석주당계속영업손익,3,0,2015,2023
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업이익,3,0,2023,2024
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업이익(손실),3,0,2023,2025
+op_income,False,CIS,-표준계정코드 미사용-,보통주희석주당계속영업이익(손실),3,0,2021,2023
+op_income,False,CIS,-표준계정코드 미사용-,비지배지분 계속영업이익,3,0,2020,2022
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 중단영업이익(손실),3,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,세후중단영업손실,3,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,세후중단영업이익,3,0,2024,2025
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,우선주당중단영업손익,3,0,2020,2022
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업손실,3,0,2023,2025
+op_income,False,IS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업손익,3,0,2023,2025
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업손익,3,0,2023,2025
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업이익,3,0,2023,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업이익,3,2,2023,2025
+op_income,False,IS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업이익,3,0,2023,2024
+op_income,False,CIS,-표준계정코드 미사용-,중단영업이익 순이익,3,0,2019,2021
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주 계속영업이익,3,0,2020,2022
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,희석주당계속영업손익,3,0,2021,2023
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업이익(손실),3,0,2020,2022
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShare,희석주당계속영업이익(손실),3,0,2016,2018
+op_income,False,CIS,-표준계정코드 미사용-,(1) 주당계속영업이익,2,0,2015,2016
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,IX. 중단영업손익,2,0,2024,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,VIII. 계속영업이익,2,0,2024,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperations,계속기업의 영업이익(손실),2,1,2020,2022
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,계속영업과중단영업이익(손실),2,0,2015,2016
+op_income,False,IS,-표준계정코드 미사용-,계속영업손실,2,0,2016,2017
+op_income,False,IS,ifrs_ProfitLossFromContinuingOperations,계속영업손실,2,0,2017,2018
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,계속영업손익,2,0,2016,2018
+op_income,False,CIS,-표준계정코드 미사용-,계속영업손익법인세비용(효익),2,0,2015,2016
+op_income,False,CIS,ifrs_IncomeTaxExpenseContinuingOperations,계속영업손익법인세비용(효익),2,0,2017,2018
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업이익(손실),2,0,2024,2025
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShare,계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,구형우선주기본주당계속영업손익,2,0,2020,2021
+op_income,False,CIS,-표준계정코드 미사용-,구형우선주기본주당계속영업이익(손실),2,0,2022,2023
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본 및 희석 주당계속영업이익,2,0,2019,2020
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업이익(손실),2,0,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업이익(손실) - 보통주,2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업이익(손실) - 우선주,2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,기본빛희석주당계속영업이익,2,0,2017,2018
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,기본주당계속영업손익,2,0,2015,2016
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,기본주당계속영업이익,2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익(보통주),2,1,2018,2021
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShare,기본주당계속영업이익(손실),2,0,2019,2020
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익(손실) - 보통주,2,0,2024,2025
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,기본주당계속영업이익(손실) - 우선주,2,0,2024,2025
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익(손실)(단위 : 원),2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익(우선주),2,1,2018,2021
+op_income,False,CIS,-표준계정코드 미사용-,기본주당중단영업손실,2,0,2015,2016
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업손익,2,0,2017,2018
+op_income,False,IS,-표준계정코드 미사용-,기본주당중단영업이익(손실),2,0,2018,2019
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업이익(손실),2,0,2015,2016
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업이익(손실) - 보통주,2,0,2024,2025
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromDiscontinuedOperations,기본주당중단영업이익(손실) - 우선주,2,0,2024,2025
+op_income,False,CIS,-표준계정코드 미사용-,기타영업손실,2,0,2019,2020
+op_income,False,CIS,dart_OtherLosses,기타영업손실,2,0,2016,2018
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감계속영업이익,2,0,2015,2016
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전 계속영업이익,2,0,2017,2018
+op_income,False,IS,ifrs-full_ProfitLossBeforeTax,법인세비용차감전 계속영업이익,2,0,2020,2021
+op_income,False,IS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본 및 희석주당계속영업이익(손실),2,0,2015,2021
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주당계속영업이익,2,0,2023,2024
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본주당계속영업이익(손실),2,0,2019,2020
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,보통주 기본주당계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본주당계속영업이익(손실)(단위:원),2,0,2017,2018
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주 희석주당계속영업이익,2,0,2023,2024
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShare,보통주 희석주당계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업손익,2,0,2019,2025
+op_income,False,CIS,-표준계정코드 미사용-,보통주기본주당계속영업이익 (단위 : 원),2,0,2017,2018
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업이익(손실),2,0,2023,2024
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주희석주당계속영업이익,2,0,2023,2024
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주희석주당계속영업이익(손실),2,0,2023,2024
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,세전계속영업이익,2,0,2015,2016
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,세후중단영업손익,2,5,2020,2024
+op_income,False,CIS,-표준계정코드 미사용-,세후중단영업이익,2,1,2015,2018
+op_income,False,CIS,-표준계정코드 미사용-,세후중단영업이익(손실),2,1,2016,2022
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,세후중단영업이익(손실),2,1,2019,2024
+op_income,False,IS,-표준계정코드 미사용-,우선주 기본 및 희석주당계속영업이익,2,0,2023,2024
+op_income,False,CIS,-표준계정코드 미사용-,우선주 기본주당계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,우선주 기본주당계속영업이익(손실)(단위:원),2,0,2017,2018
+op_income,False,CIS,-표준계정코드 미사용-,우선주 희석주당계속영업이익(손실),2,0,2015,2016
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,우선주기본주당계속영업이익,2,0,2024,2024
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,우선주기본주당계속영업이익(손실),2,0,2023,2025
+op_income,False,IS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,우선주당계속영업손익,2,0,2024,2025
+op_income,False,IS,dart_BasicEarningsLossPerSharePreferredStockFromDiscontinuedOperations,우선주당중단영업손익,2,0,2024,2025
+op_income,False,IS,ifrs_DilutedEarningsLossPerShareFromDiscontinuedOperations,우선주당중단영업손익,2,0,2017,2018
+op_income,False,CIS,dart_DilutedEarningsLossPerSharePreferredStockFromContinuingOperations,우선주희석주당계속영업이익,2,0,2024,2025
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,중단사업의 영업이익(손실),2,1,2020,2022
+op_income,False,IS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업손실,2,0,2024,2025
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업손실,2,0,2024,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익(세후),2,0,2016,2017
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업이익(손실),2,0,2024,2025
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),2,2,2015,2018
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromDiscontinuedOperations,중단영업이익(손실),2,0,2015,2016
+op_income,False,IS,-표준계정코드 미사용-,지배기업소유주지분 계속영업손익,2,0,2020,2021
+op_income,False,CIS,-표준계정코드 미사용-,지배기업주주지분 계속영업손익,2,0,2021,2022
+op_income,False,CIS,-표준계정코드 미사용-,지배기업지분에 대한 기본및희석주당중단영업손실,2,0,2020,2021
+op_income,False,CIS,ifrs-full_ShareOfProfitLossOfContinuingOperationsOfAssociatesAndJointVenturesAccountedForUsingEquityMethod,지분법을 사용하여 회계처리하는 관계기업과 공동기업의 계속영업손익에 대한 지분,2,0,2025,2025
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,희석주당계속영업손실,2,0,2020,2021
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShare,희석주당계속영업이익,2,0,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업이익(보통주),2,1,2018,2021
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,희석주당계속영업이익(손실),2,0,2019,2020
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업이익(손실) - 보통주,2,0,2024,2025
+op_income,False,CIS,dart_DilutedEarningsLossPerSharePreferredStockFromContinuingOperations,희석주당계속영업이익(손실) - 우선주,2,0,2024,2025
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업이익(우선주),2,1,2018,2021
+op_income,False,IS,-표준계정코드 미사용-,희석주당중단영업이익(손실),2,0,2018,2019
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,희석주당중단영업이익(손실) - 보통주,2,0,2024,2025
+op_income,False,CIS,dart_DilutedEarningsLossPerSharePreferredStockFromDiscontinuedOperations,희석주당중단영업이익(손실) - 우선주,2,0,2024,2025
+op_income,False,CIS,-표준계정코드 미사용-,(2) 주당중단영업이익,1,0,2015,2015
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,IX. 계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,VI.계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,VIII. 계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,X. 중단영업이익(손실),1,0,2015,2015
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperations,Ⅸ. 중단영업손익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,계속기업영업손익,1,0,2023,2023
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업손실,1,0,2023,2023
+op_income,False,CIS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업손실,1,0,2023,2023
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToOrdinaryEquityHoldersOfParentEntity,계속영업손실,1,0,2024,2024
+op_income,False,IS,ifrs-full_IncomeFromContinuingOperationsAttributableToOwnersOfParent,계속영업손익,1,0,2025,2025
+op_income,False,IS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,계속영업손익,1,0,2025,2025
+op_income,False,CIS,ifrs_ProfitLossFromContinuingOperations,계속영업손익(손실),1,0,2017,2017
+op_income,False,CIS,ifrs_IncomeTaxExpenseContinuingOperations,계속영업손익법인세비용(수익),1,0,2016,2016
+op_income,False,CIS,ifrs_IncomeTaxExpenseContinuingOperations,계속영업손익법인세효익,1,0,2017,2017
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromContinuingOperations,계속영업손익의 귀속,1,0,2023,2023
+op_income,False,CIS,dart_OperatingIncomeLoss,계속영업이익,1,0,2020,2020
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToOrdinaryEquityHoldersOfParentEntity,계속영업이익(손실),1,0,2025,2025
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,계속영업이익(손실),1,0,2018,2018
+op_income,False,CIS,-표준계정코드 미사용-,계속영업이익(손실)),1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,구형우선주 기본 및 희석주당계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,-표준계정코드 미사용-,구형우선주 기본 주당 계속영업이익(손실),1,0,2016,2016
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,구형우선주기본주당계속영업손실,1,0,2025,2025
+op_income,False,IS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,구형우선주기본주당계속영업이익(손실),1,0,2024,2024
+op_income,False,IS,dart_DilutedEarningsLossPerSharePreferredStockFromContinuingOperations,구형우선주희석주당계속영업이익(손실),1,0,2024,2024
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본 및 희석 주당 계속영업이익(손실),1,0,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,기본 및 희석 주당계속영업이익,1,0,2018,2018
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,기본 및 희석 주당계속영업이익,1,0,2025,2025
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본 및 희석 주당계속영업이익,1,0,2017,2017
+op_income,False,CIS,-표준계정코드 미사용-,기본 및 희석 주당계속영업이익(손실),1,0,2022,2022
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본 및 희석 주당계속영업이익(손실),1,0,2021,2021
+op_income,False,CIS,ifrs_BasicEarningsLossPerShare,기본 및 희석주당계속영업손실,1,0,2015,2015
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본 및 희석주당계속영업이익(손실),1,0,2023,2023
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShare,기본 및 희석주당중단영업이익,1,0,2015,2015
+op_income,False,CIS,-표준계정코드 미사용-,기본 주당계속영업이익(손실),1,0,2019,2019
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업손실,1,0,2015,2015
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본및희석주당계속영업손실,1,0,2025,2025
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당계속영업손익,1,0,2019,2019
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShare,기본및희석주당계속영업이익,1,0,2019,2019
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본및희석주당계속영업이익,1,0,2019,2019
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,기본및희석주당계속영업이익,1,0,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당중단영업손익,1,0,2019,2019
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본및희석주당중단영업이익,1,0,2025,2025
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,기본및희석주당중단영업이익,1,0,2019,2019
+op_income,False,IS,-표준계정코드 미사용-,기본및희석주당중단영업이익,1,0,2021,2021
+op_income,False,IS,-표준계정코드 미사용-,기본및희석주당중단영업이익(손실),1,0,2020,2020
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업손실,1,0,2018,2018
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업손익,1,0,2018,2018
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익,1,0,2023,2023
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익,1,0,2017,2017
+op_income,False,IS,ifrs-full_BasicEarningsLossPerInstrumentFromContinuingOperationsParticipatingEquityInstrumentsOtherThanOrdinaryShares,기본주당계속영업이익,1,0,2024,2024
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익,1,0,2023,2023
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,기본주당계속영업이익,1,0,2017,2017
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익 (단위:원),1,0,2015,2015
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShare,기본주당계속영업이익(손실),1,0,2019,2019
+op_income,False,IS,ifrs_BasicEarningsLossPerShare,기본주당계속영업이익(손실),1,0,2018,2018
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업이익(손실)(단위:원),1,0,2016,2016
+op_income,False,IS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당준단영업손익(손실),1,0,2018,2018
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업손실,1,0,2019,2019
+op_income,False,CIS,-표준계정코드 미사용-,기본주당중단영업이익,1,1,2015,2016
+op_income,False,IS,ifrs-full_BasicEarningsLossPerInstrumentFromDiscontinuedOperationsParticipatingEquityInstrumentsOtherThanOrdinaryShares,기본주당중단영업이익,1,0,2024,2024
+op_income,False,CIS,-표준계정코드 미사용-,기본주당중단영업이익(보통주),1,1,2020,2021
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전 계속영업이익(손실),1,0,2018,2018
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업손실,1,0,2017,2017
+op_income,False,CIS,ifrs_ProfitLossBeforeTax,법인세비용차감전계속영업손익,1,0,2017,2017
+op_income,False,CIS,ifrs-full_ProfitLossBeforeTax,법인세차감전 계속영업이익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본 및 희석주당계속영업손익,1,0,2017,2017
+op_income,False,IS,-표준계정코드 미사용-,보통주 기본 및 희석주당계속영업이익(손실),1,0,2022,2022
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShare,보통주 기본 및 희석주당계속영업이익(손실),1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,보통주 기본 주당 계속영업이익(손실),1,0,2016,2016
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주당계속영업손익,1,0,2024,2024
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주당계속영업이익,1,0,2025,2025
+op_income,False,IS,-표준계정코드 미사용-,보통주 기본주당계속영업이익,1,0,2022,2022
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주당계속영업이익(손실),1,0,2025,2025
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주및희석주당계속영업손익,1,0,2019,2019
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본주및희석주당계속영업손익,1,0,2018,2018
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주 희석주당계속영업손익,1,0,2024,2024
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주 희석주당계속영업이익,1,0,2025,2025
+op_income,False,CIS,-표준계정코드 미사용-,보통주기본및희석주당계속영업이익(손실),1,0,2022,2022
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업손실,1,0,2025,2025
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromContinuingOperations,보통주기본주당계속영업이익(손실),1,0,2017,2017
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,보통주기본주당중단영업손익,1,0,2023,2023
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,보통주기본주당중단영업이익(손실),1,1,2023,2024
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주희석주당계속영업손실,1,0,2025,2025
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,보통주희석주당계속영업손익,1,0,2025,2025
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,보통주희석주당중단영업손익,1,0,2023,2023
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,보통주희석주당중단영업이익(손실),1,1,2023,2024
+op_income,False,CIS,-표준계정코드 미사용-,비지배지분 중단영업이익,1,2,2020,2022
+op_income,False,CIS,-표준계정코드 미사용-,비지배지분계속영업이익,1,0,2024,2024
+op_income,False,CIS,ifrs-full_ProfitLossFromContinuingOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 계속영업손익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,세후 중단영업이익,1,1,2015,2017
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,세후 중단영업이익(손실),1,1,2015,2016
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,세후중단영업손실,1,0,2018,2018
+op_income,False,IS,-표준계정코드 미사용-,우선주 기본주당계속영업이익,1,0,2022,2022
+op_income,False,IS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,우선주 기본주당계속영업이익(손실),1,0,2025,2025
+op_income,False,CIS,dart_BasicEarningsLossPerSharePreferredStockFromContinuingOperations,우선주기본주당계속영업손익,1,0,2025,2025
+op_income,False,CIS,-표준계정코드 미사용-,우선주기본주당계속영업이익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,우선주기본주당중단영업손익,1,0,2023,2023
+op_income,False,IS,-표준계정코드 미사용-,우선주당계속영업손익,1,0,2023,2023
+op_income,False,IS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,우선주당계속영업손익,1,0,2018,2018
+op_income,False,IS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,우선주당계속영업이익,1,0,2017,2017
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromDiscontinuedOperations,우선주당중단영업손실,1,0,2019,2019
+op_income,False,IS,-표준계정코드 미사용-,우선주당중단영업손익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,우선주희석주당계속영업이익,1,0,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,우선주희석주당중단영업손익,1,0,2023,2023
+op_income,False,IS,-표준계정코드 미사용-,중단 영업이익(손실),1,1,2015,2016
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업손실,1,0,2023,2023
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손실(세후),1,1,2015,2016
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손익(세후),1,0,2015,2015
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손익(손실),1,0,2017,2017
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,중단영업이익,1,0,2023,2023
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToOrdinaryEquityHoldersOfParentEntity,중단영업이익(손실),1,0,2025,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,"중단영업이익(손실)   (법세효과:당분기 0원 전분기 52,904,771원  전기 52,904,771원 전전기 -216,918,995원)",1,0,2016,2016
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,"중단영업이익(손실)(법세효과:당기 0원, 전기 0원, 전전기 52,904,771원)",1,0,2017,2017
+op_income,False,IS,-표준계정코드 미사용-,지배기업 구형우선주 기본및희석주당계속영업이익,1,0,2024,2024
+op_income,False,IS,ifrs-full_BasicEarningsLossPerShareFromContinuingOperations,지배기업 보통주 기본주당계속영업이익,1,0,2024,2024
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,지배기업 보통주 희석주당계속영업이익,1,0,2024,2024
+op_income,False,CIS,-표준계정코드 미사용-,지배기업 소유주지분 기본주당계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,-표준계정코드 미사용-,지배기업 소유주지분 희석주당계속영업이익(손실),1,0,2015,2015
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주 중단영업이익,1,2,2020,2022
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주지분 보통주 기본및희석주당계속영업이익,1,0,2016,2016
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주지분 우선주 기본및희석주당계속영업이익,1,0,2016,2016
+op_income,False,IS,-표준계정코드 미사용-,지배기업소유주지분 중단영업손익,1,1,2020,2021
+op_income,False,IS,-표준계정코드 미사용-,지배기업소유주지분계속영업손실,1,0,2022,2022
+op_income,False,CIS,ifrs-full_ProfitLossAttributableToOwnersOfParent,지배기업주주지분 계속영업이익,1,0,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,지배기업주주지분 중단영업이익,1,0,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,지배기업지분에 대한 기본및희석주당계속영업손실,1,0,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,지배기업지분에 대한 기본및희석주당계속영업이익(손실),1,0,2021,2021
+op_income,False,CIS,-표준계정코드 미사용-,지배지분계속영업이익,1,0,2024,2024
+op_income,False,CIS,-표준계정코드 미사용-,희석 주당계속영업이익(손실),1,0,2019,2019
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업손실,1,0,2019,2019
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업손실,1,0,2018,2018
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업이익,1,0,2023,2023
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromContinuingOperations,희석주당계속영업이익,1,0,2017,2017
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업이익(손실),1,0,2017,2017
+op_income,False,IS,ifrs-full_DilutedEarningsLossPerShare,희석주당계속영업이익(손실),1,0,2019,2019
+op_income,False,IS,ifrs_DilutedEarningsLossPerShare,희석주당계속영업이익(손실),1,0,2018,2018
+op_income,False,CIS,-표준계정코드 미사용-,희석주당중단영업이익,1,1,2015,2016
+op_income,False,CIS,-표준계정코드 미사용-,희석주당중단영업이익(보통주),1,1,2020,2021
+op_income,False,CIS,-표준계정코드 미사용-,희석주당중단영업이익(우선주),1,1,2020,2021
+op_income,False,IS,dart_BasicEarningsLossPerSharePreferredStockFromDiscontinuedOperations,구형우선주기본주당중단영업이익(손실),0,1,2024,2024
+op_income,False,IS,dart_DilutedEarningsLossPerSharePreferredStockFromDiscontinuedOperations,구형우선주희석주당중단영업이익(손실),0,1,2024,2024
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본 및 희석주당중단영업이익(손실),0,1,2023,2023
+op_income,False,CIS,-표준계정코드 미사용-,기본 주당중단영업손실,0,1,2022,2022
+op_income,False,CIS,-표준계정코드 미사용-,기본및희석주당중단영업이익,0,1,2021,2021
+op_income,False,CIS,ifrs-full_DilutedEarningsLossPerShare,기본및희석주당중단영업이익(손실),0,1,2020,2020
+op_income,False,CIS,-표준계정코드 미사용-,기본주당계속영업손실,0,2,2022,2023
+op_income,False,CIS,ifrs-full_BasicEarningsLossPerShareFromDiscontinuedOperations,기본주당중단영업손실,0,1,2021,2021
+op_income,False,CIS,-표준계정코드 미사용-,비지배기업의 소유주에게 귀속되는중단영업이익,0,2,2020,2021
+op_income,False,IS,-표준계정코드 미사용-,비지배지분 중단영업손익,0,2,2020,2021
+op_income,False,CIS,ifrs-full_ProfitLossFromDiscontinuedOperationsAttributableToNoncontrollingInterests,비지배지분에 귀속될 중단영업손익,0,1,2023,2023
+op_income,False,IS,ifrs_ProfitLossFromDiscontinuedOperations,세후중단영업손익,0,1,2017,2017
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,세후중단영업이익,0,1,2017,2017
+op_income,False,IS,ifrs-full_ProfitLossFromDiscontinuedOperations,세후중단영업이익(손실),0,1,2019,2019
+op_income,False,CIS,-표준계정코드 미사용-,중단영업손실(세후),0,1,2017,2017
+op_income,False,CIS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업손익,0,3,2024,2025
+op_income,False,CIS,ifrs_ProfitLossFromDiscontinuedOperations,중단영업손익(법인세효과차감후),0,1,2015,2015
+op_income,False,CIS,ifrs-full_ComprehensiveIncomeFromDiscontinuedOperations,중단영업손익의 귀속,0,2,2023,2024
+op_income,False,CIS,ifrs-full_IncomeFromDiscontinuedOperationsAttributableToOwnersOfParent,중단영업이익,0,1,2023,2023
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,중단영업이익,0,1,2016,2016
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromDiscontinuedOperations,중단영업이익,0,1,2018,2018
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주 기본 주당중단영업손익,0,1,2019,2019
+op_income,False,CIS,ifrs_BasicEarningsLossPerShareFromDiscontinuedOperations,지배기업소유주 기본 주당중단영업손익,0,1,2018,2018
+op_income,False,CIS,-표준계정코드 미사용-,지배기업소유주 희석 주당중단영업손익,0,1,2019,2019
+op_income,False,CIS,ifrs_DilutedEarningsLossPerShareFromDiscontinuedOperations,지배기업소유주 희석 주당중단영업손익,0,1,2018,2018
+op_income,False,IS,-표준계정코드 미사용-,지배기업소유주지분중단영업손실,0,1,2022,2022
+op_income,False,CIS,ifrs-full_ProfitLossAttributableToNoncontrollingInterests,지배기업의 소유주에게 귀속되는중단영업이익,0,2,2020,2021
+op_income,False,CIS,-표준계정코드 미사용-,지배기업주주지분 중단영업손익,0,2,2021,2022
+op_income,False,CIS,-표준계정코드 미사용-,희석주당계속영업손실,0,2,2022,2023
+interest_expense,True,CIS,dart_InterestExpenseFinanceExpense,이자비용,319,0,2015,2025
+interest_expense,True,IS,dart_InterestExpenseFinanceExpense,이자비용,69,0,2015,2024
+interest_expense,True,CIS,dart_InterestExpenseFinanceExpense,이자비용(금융원가),24,0,2023,2025
+interest_expense,True,IS,-표준계정코드 미사용-,이자비용,12,0,2018,2024
+interest_expense,True,CIS,-표준계정코드 미사용-,이자비용,9,0,2015,2022
+interest_expense,True,IS,ifrs-full_InterestExpense,이자비용,6,0,2023,2025
+interest_expense,True,CIS,dart_InterestExpenseFinanceExpense,금융비용,5,0,2019,2023
+interest_expense,True,IS,dart_InterestExpenseFinanceExpense,이자비용(금융원가),4,0,2023,2025
+interest_expense,True,CIS,ifrs-full_InterestExpense,이자비용,2,0,2023,2024
+interest_expense,True,CIS,dart_InterestExpenseFinanceExpense,지급이자와할인료,2,0,2015,2016
+interest_expense,True,CIS,-표준계정코드 미사용-,금융비용-유효이자율법에 따른 이자비용,1,0,2018,2018
+interest_expense,True,CIS,ifrs-full_OtherFinanceCost,이자비용(금융비용),1,0,2024,2024
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),1728,18,2016,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급,1330,3,2015,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급,929,9,2015,2019
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급,921,7,2015,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급(영업),557,7,2016,2019
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자의 지급,447,4,2015,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급,375,5,2018,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의 지급,266,0,2016,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자지급,241,2,2015,2019
+interest_paid,True,CF,-표준계정코드 미사용-,이자의 지급,189,4,2015,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자의 지급,96,0,2015,2018
+interest_paid,True,CF,-표준계정코드 미사용-,이자지급,63,0,2015,2023
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의지급,55,0,2019,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자의지급,54,0,2015,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급,41,2,2019,2025
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용 지급,40,0,2015,2023
+interest_paid,True,CF,-표준계정코드 미사용-,이자의지급,38,0,2015,2023
+interest_paid,True,CF,-표준계정코드 미사용-,신종자본증권의 이자지급,35,9,2015,2024
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3. 이자의 지급,28,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용 지급,26,0,2019,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급,24,0,2015,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자 지급,20,0,2019,2025
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권 이자지급,17,0,2023,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자납부,17,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,영업활동으로 분류된 이자지급,15,0,2024,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자의지급,15,0,2015,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자 지급액,14,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3. 이자지급(영업),13,0,2019,2025
+interest_paid,True,CF,-표준계정코드 미사용-,신종자본증권 이자지급,13,4,2015,2024
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용지급,13,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용 지급액,12,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자의 지급,12,0,2021,2025
+interest_paid,True,CF,-표준계정코드 미사용-,이자 지급,10,0,2015,2024
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용의 지급,10,0,2015,2017
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자의지급,10,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,이자지급,10,1,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자 지급,9,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3. 이자지급,8,0,2019,2024
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,4. 이자지급(영업),8,0,2019,2023
+interest_paid,True,CF,-표준계정코드 미사용-,금융업 이자지급,8,0,2017,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자비용의 지급,8,0,2020,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자지급액,8,0,2015,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3.이자의 지급,7,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,5. 이자의 지급,7,0,2019,2025
+interest_paid,True,CF,-표준계정코드 미사용-,신종자본증권 이자의 지급,7,0,2018,2023
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자지급액,6,0,2020,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자지급액,6,0,2019,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자의 지급,5,0,2015,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자지급,5,0,2015,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3.이자지급,5,0,2015,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,5.이자의지급,5,0,2019,2024
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권의 이자지급,5,0,2023,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자 지급,5,0,2015,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자 지급액,5,0,2016,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자납부,5,0,2015,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용 지급,5,0,2016,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의지급,5,0,2015,2017
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용지급,5,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용지급,5,0,2015,2017
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 납부,5,0,2021,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(4) 이자의 지급,4,0,2020,2025
+interest_paid,True,CF,-표준계정코드 미사용-,3. 이자의 지급,4,0,2015,2022
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,4. 이자지급(영업),4,0,2017,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,마. 이자지급,4,0,2019,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,신종자본증권 이자지급,4,0,2020,2023
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권의 이자,4,0,2023,2025
+interest_paid,True,CF,ifrs-full_DividendsPaidClassifiedAsFinancingActivities,신종자본증권의 이자지급,4,0,2019,2022
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,신종자본증권의 이자지급,4,0,2017,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용 지급액,4,0,2017,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 납부,4,0,2019,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의 지급(영업),4,0,2019,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(5) 이자지급,3,0,2019,2023
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자 지급,3,0,2015,2017
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자의지급,3,0,2017,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3.이자지급,3,0,2020,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,5. 이자지급,3,0,2023,2025
+interest_paid,True,CF,-표준계정코드 미사용-,6. 이자의 지급,3,0,2018,2020
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권이익분배금,3,0,2023,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자비용 지급,3,0,2019,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,재무활동으로 분류된 이자지급,3,0,2024,2025
+interest_paid,True,CF,-표준계정코드 미사용-,전환사채의 이자지급,3,0,2024,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsInvestingActivities,투자활동으로 인한 현금유출액,3,0,2015,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(3) 이자의 지급,2,0,2024,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(4) 이자지급,2,0,2021,2022
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3)이자지급,2,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자지급(영업),2,0,2017,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3.이자의 지급,2,0,2017,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3.이자의지급,2,0,2015,2016
+interest_paid,True,CF,-표준계정코드 미사용-,4. 이자의 지급,2,0,2015,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,4. 이자의 지급,2,0,2024,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,4.이자지급,2,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,5. 이자의 지급,2,0,2017,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,5.이자의지급,2,0,2017,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,5.이자지급(영업),2,0,2017,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,건물 취득관련 차입원가,2,0,2023,2024
+interest_paid,True,CF,-표준계정코드 미사용-,금융업 이자 지급,2,0,2023,2023
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,금융업 이자지급,2,0,2024,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,금융업 이자지급,2,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsInvestingActivities,기타유동금융자산의 순증가,2,0,2015,2016
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권 이자,2,0,2024,2025
+interest_paid,True,CF,ifrs_DividendsPaidClassifiedAsFinancingActivities,신종자본증권 이자지급,2,0,2015,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,신종자본증권의 이자지급,2,1,2019,2020
+interest_paid,True,CF,-표준계정코드 미사용-,신종자본증권이자지급,2,2,2017,2020
+interest_paid,True,CF,-표준계정코드 미사용-,유형자산 취득관련 이자지급,2,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자비용 지급,2,0,2017,2018
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용의 납부,2,0,2015,2016
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의 납부,2,0,2017,2018
+interest_paid,True,CF,ifrs-full_FinanceCostsPaidClassifiedAsOperatingActivities,이자의 지급,2,0,2024,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자의 지급(영업),2,0,2017,2018
+interest_paid,True,CF,dart_AdjustmentsForInterestExpenses,이자의지급,2,0,2019,2020
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsInvestingActivities,이자지급,2,0,2017,2018
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(3)이자의 지급,1,0,2023,2023
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,(4) 이자지급(영업),1,0,2024,2024
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자비용의 지급,1,0,2015,2015
+interest_paid,True,CF,ifrs_DividendsReceivedClassifiedAsOperatingActivities,3. 이자의 지급,1,0,2015,2015
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3. 이자의지급,1,0,2019,2019
+interest_paid,True,CF,-표준계정코드 미사용-,3.이자의 지급,1,0,2016,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,3.이자지급(영업),1,0,2023,2023
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,4. 이자지급,1,0,2015,2015
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,5. 이자지급,1,0,2016,2016
+interest_paid,True,CF,-표준계정코드 미사용-,5.이자의지급,1,0,2016,2016
+interest_paid,True,CF,-표준계정코드 미사용-,5.이자지급,1,0,2015,2015
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,5.이자지급(영업),1,0,2019,2019
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,금융수수료의 지급,1,0,2022,2022
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,기타지급채무의 지급,1,0,2022,2022
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,기타지급채무의감소,1,0,2018,2018
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,마. 이자지급,1,0,2018,2018
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권 이자비용,1,0,2023,2023
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권 이자의 지급,1,0,2025,2025
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,신종자본증권 이자의 지급,1,0,2023,2023
+interest_paid,True,CF,dart_InterestPaidToHybridBond,신종자본증권의 분배금,1,0,2025,2025
+interest_paid,True,CF,-표준계정코드 미사용-,신종자본증권의이자지급,1,0,2019,2019
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,유형자산 취득관련 차입원가,1,0,2025,2025
+interest_paid,True,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자 지급,1,0,2017,2017
+interest_paid,True,CF,-표준계정코드 미사용-,이자납부,1,0,2016,2016
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용 지급액,1,0,2023,2023
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급(영업),1,0,2022,2022
+interest_paid,True,CF,-표준계정코드 미사용-,이자비용지급액,1,0,2016,2016
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자의　지급,1,0,2023,2023
+interest_paid,True,CF,ifrs_InterestReceivedClassifiedAsOperatingActivities,이자지급,1,0,2017,2017
+interest_paid,True,CF,-표준계정코드 미사용-,이자지급액,1,0,2015,2015
+interest_paid,True,CF,-표준계정코드 미사용-,전환사채 이자지급,1,0,2024,2024
+interest_paid,True,CF,ifrs-full_InterestPaidClassifiedAsInvestingActivities,투자활동으로 분류된 이자지급,1,0,2025,2025
+interest_paid,True,CF,dart_PaymentForStockIssueCost,신종자본증권의 이자지급,0,1,2020,2020
+interest_paid,True,CF,-표준계정코드 미사용-,종속기업의 신종자본증권 이자지급,0,1,2021,2021
+interest_paid,True,CF,-표준계정코드 미사용-,출자전환대상 주채무에 대한 이자지급,0,2,2015,2016
+interest_paid,False,CF,-표준계정코드 미사용-,리스부채 이자의 지급,7,0,2019,2025
+interest_paid,False,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,수입보증금의 증가,3,1,2019,2022
+interest_paid,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,리스부채의 이자지급,2,0,2019,2020
+interest_paid,False,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,리스부채이자지급,2,0,2019,2019
+interest_paid,False,CF,-표준계정코드 미사용-,미지급이자,2,2,2019,2022
+interest_paid,False,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,신종자본증권의 배당,2,1,2020,2022
+interest_paid,False,CF,-표준계정코드 미사용-,이자의 수취 및 지급,2,0,2015,2016
+interest_paid,False,CF,-표준계정코드 미사용-,4)배당건설이자의 지급,1,0,2016,2016
+interest_paid,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자수취,1,0,2017,2017
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,이자비용,1684,4,2015,2025
+cf_interest_adj,True,CF,-표준계정코드 미사용-,이자비용,189,1,2015,2025
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,이자비용 조정,165,0,2021,2025
+cf_interest_adj,True,CF,ifrs-full_AdjustmentsForInterestExpense,이자비용,21,0,2023,2025
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,금융원가,15,0,2015,2024
+cf_interest_adj,True,CF,-표준계정코드 미사용-,금융원가(이자비용),12,0,2015,2024
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,금융비용(이자비용),10,0,2017,2025
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,금융원가(이자비용),9,0,2015,2025
+cf_interest_adj,True,CF,ifrs-full_InterestExpense,이자비용,9,0,2023,2025
+cf_interest_adj,True,CF,ifrs-full_AdjustmentsForInterestExpense,이자비용에 대한 조정,8,0,2024,2025
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,순이자비용,7,0,2018,2024
+cf_interest_adj,True,CF,ifrs-full_AdjustmentsForFinanceCosts,금융원가(이자비용),4,0,2019,2022
+cf_interest_adj,True,CF,ifrs-full_AdjustmentsForFinanceCosts,금융원가 (이자비용),3,0,2021,2023
+cf_interest_adj,True,CF,ifrs-full_AdjustmentsForFinanceCosts,금융비용(이자비용),2,0,2019,2020
+cf_interest_adj,True,CF,ifrs_AdjustmentsForFinanceCosts,금융원가(이자비용),2,0,2017,2018
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,금융원가-이자비용,2,0,2020,2021
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,유형자산손상차손,2,0,2015,2016
+cf_interest_adj,True,CF,-표준계정코드 미사용-,유형자산취득관련 이자비용,2,0,2015,2016
+cf_interest_adj,True,CF,-표준계정코드 미사용-,유형자산취득관련이자비용,2,2,2017,2020
+cf_interest_adj,True,CF,-표준계정코드 미사용-,이자비용의 가산,2,0,2015,2016
+cf_interest_adj,True,CF,ifrs_AdjustmentsForFinanceCosts,금융비용(이자비용),1,0,2018,2018
+cf_interest_adj,True,CF,dart_InterestPaidToHybridBond,신종자본증권 이자비용,1,0,2023,2023
+cf_interest_adj,True,CF,-표준계정코드 미사용-,아. 이자비용,1,0,2016,2016
+cf_interest_adj,True,CF,ifrs_AdjustmentsForFinanceCosts,이자비용,1,0,2015,2015
+cf_interest_adj,True,CF,-표준계정코드 미사용-,이자비용 지금액,1,0,2015,2015
+cf_interest_adj,True,CF,-표준계정코드 미사용-,이자비용(사채할인발행차금),1,0,2020,2020
+cf_interest_adj,True,CF,-표준계정코드 미사용-,이자비용에 대한 조정,1,0,2023,2023
+cf_interest_adj,True,CF,dart_AdjustmentsForInterestExpenses,이자비용에 대한 조정,1,0,2025,2025
+cf_interest_adj,True,CF,-표준계정코드 미사용-,자. 이자비용,1,0,2015,2015
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급,41,2,2019,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용 지급,40,0,2015,2023
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용 지급,26,0,2019,2025
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급,24,0,2015,2018
+cf_interest_adj,False,CF,-표준계정코드 미사용-,리스부채이자비용,20,0,2019,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,리스이자비용,17,0,2019,2025
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용지급,13,0,2019,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,리스부채 이자비용,12,0,2019,2025
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용 지급액,12,0,2019,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용의 지급,10,0,2015,2017
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자비용의 지급,8,0,2020,2025
+cf_interest_adj,False,CF,ifrs-full_AdjustmentsForFinanceCosts,리스부채이자비용,7,0,2019,2025
+cf_interest_adj,False,CF,dart_AdjustmentsForInterestExpenses,이자비용(리스부채 포함),6,0,2021,2025
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용 지급,5,0,2016,2018
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의지급,5,0,2015,2017
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용지급,5,0,2015,2016
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용지급,5,0,2015,2017
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용 지급액,4,0,2017,2018
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 납부,4,0,2019,2022
+cf_interest_adj,False,CF,ifrs-full_InterestExpenseOnLeaseLiabilities,리스부채 이자비용,3,0,2024,2025
+cf_interest_adj,False,CF,ifrs-full_InterestExpenseOnLeaseLiabilities,리스이자비용,3,0,2024,2025
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsFinancingActivities,이자비용 지급,3,0,2019,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,리스이자비용 조정,2,0,2024,2025
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsFinancingActivities,이자비용 지급,2,0,2017,2018
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용의 납부,2,0,2015,2016
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,이자비용의 납부,2,0,2017,2018
+cf_interest_adj,False,CF,dart_AdjustmentsForInterestExpenses,이자의지급,2,0,2019,2020
+cf_interest_adj,False,CF,ifrs_InterestPaidClassifiedAsOperatingActivities,3. 이자비용의 지급,1,0,2015,2015
+cf_interest_adj,False,CF,ifrs-full_PaymentsOfFinanceLeaseLiabilitiesClassifiedAsFinancingActivities,금융리스부채 상환(이자비용 포함),1,0,2019,2019
+cf_interest_adj,False,CF,ifrs-full_AdjustmentsForFinanceCosts,금융리스부채이자비용,1,0,2021,2021
+cf_interest_adj,False,CF,ifrs-full_InterestExpenseOnLeaseLiabilities,리스부채이자비용,1,0,2023,2023
+cf_interest_adj,False,CF,-표준계정코드 미사용-,리스부채이자비용 조정,1,0,2025,2025
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용 지급액,1,0,2023,2023
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용-리스부채,1,0,2019,2019
+cf_interest_adj,False,CF,ifrs-full_InterestPaidClassifiedAsOperatingActivities,이자비용의 지급(영업),1,0,2022,2022
+cf_interest_adj,False,CF,-표준계정코드 미사용-,이자비용지급액,1,0,2016,2016
+finance_cost,True,CIS,ifrs-full_FinanceCosts,금융비용,2134,1,2015,2025
+finance_cost,True,CIS,ifrs-full_FinanceCosts,금융원가,2070,1,2016,2025
+finance_cost,True,CIS,ifrs_FinanceCosts,금융원가,1048,0,2015,2019
+finance_cost,True,CIS,ifrs_FinanceCosts,금융비용,1022,2,2015,2019
+finance_cost,True,IS,ifrs-full_FinanceCosts,금융비용,494,1,2018,2025
+finance_cost,True,CIS,-표준계정코드 미사용-,금융비용,283,1,2015,2025
+finance_cost,True,IS,ifrs-full_FinanceCosts,금융원가,283,0,2016,2025
+finance_cost,True,IS,ifrs_FinanceCosts,금융비용,235,1,2015,2019
+finance_cost,True,IS,ifrs_FinanceCosts,금융원가,142,0,2015,2019
+finance_cost,True,CIS,-표준계정코드 미사용-,금융원가,105,0,2015,2024
+finance_cost,True,CIS,dart_LossesOnForeignExchangeTranslationsFinancialExpense,외화환산손실(금융원가),85,4,2016,2025
+finance_cost,True,IS,-표준계정코드 미사용-,금융비용,74,0,2015,2023
+finance_cost,True,CIS,dart_LossesOnForeignCurrencyTransactionsFiancialExpense,외환차손(금융원가),69,2,2016,2025
+finance_cost,True,CIS,dart_LossesOnValuationOfFairValueFinancialAssetFinancialExpense,당기손익인식금융자산평가손실(금융원가),28,3,2017,2025
+finance_cost,True,CIS,dart_LossesOnValuationOfDerivativeFinancialInstrumentsFinancialExpense,파생상품평가손실(금융원가),25,2,2017,2025
+finance_cost,True,IS,-표준계정코드 미사용-,금융원가,20,0,2015,2023
+finance_cost,True,CIS,dart_LossesOnDisposalsOfAvailableForSaleFinancialAssetsFinancialExpense,매도가능금융자산처분손실(금융원가),19,2,2017,2024
+finance_cost,True,CIS,dart_OtherFinancialExpenses,기타금융비용,17,0,2017,2022
+finance_cost,True,CIS,dart_LossesFromRedemptionOfBondsFinancialExpense,사채상환손실(금융원가),16,1,2017,2025
+finance_cost,True,CIS,dart_LossesOnTransactionOfDerivativeFinancialInstrumentsFinancialExpense,파생상품거래손실(금융원가),16,2,2017,2025
+finance_cost,True,CIS,-표준계정코드 미사용-,기타금융비용,15,0,2015,2016
+finance_cost,True,CIS,dart_LossesOnTransactionOfForeignExchangeForwardFinancialExpense,통화선도거래손실(금융원가),12,1,2017,2024
+finance_cost,True,CIS,dart_ImpairmentLossesOnAvailableForSaleFinancialAssetsFinancialExpense,매도가능금융자산손상차손(금융원가),11,7,2017,2023
+finance_cost,True,IS,dart_LossesOnValuationOfDerivativeFinancialInstrumentsFinancialExpense,파생상품평가손실(금융원가),11,0,2017,2022
+finance_cost,True,CIS,ifrs-full_FinanceCosts,4. 금융비용,10,0,2019,2024
+finance_cost,True,CIS,dart_LossesOnDisposalsOfFairValueFinancialAssetFinancialExpense,당기손익인식금융자산처분손실(금융원가),10,2,2017,2021
+finance_cost,True,CIS,dart_LossesOnDispositionOfReceivablesFinancialExpense,매출채권처분손실(금융원가),10,0,2017,2020
+finance_cost,True,IS,dart_OtherFinancialExpenses,기타금융비용,9,0,2017,2022
+finance_cost,True,IS,dart_LossesOnForeignExchangeTranslationsFinancialExpense,외화환산손실(금융원가),9,0,2017,2024
+finance_cost,True,IS,dart_LossesOnForeignCurrencyTransactionsFiancialExpense,외환차손(금융원가),9,0,2017,2024
+finance_cost,True,CIS,dart_LossesOnValuationOfForeignExchangeForwardFiancialExpense,통화선도평가손실(금융원가),9,0,2017,2020
+finance_cost,True,IS,dart_LossesOnTransactionOfDerivativeFinancialInstrumentsFinancialExpense,파생상품거래손실(금융원가),6,0,2017,2022
+finance_cost,True,CIS,-표준계정코드 미사용-,2. 금융비용,5,0,2015,2021
+finance_cost,True,CIS,dart_InterestExpenseFinanceExpense,금융비용,5,0,2019,2023
+finance_cost,True,CIS,ifrs-full_FinanceCosts,영업외비용,5,0,2019,2023
+finance_cost,True,CIS,ifrs-full_OtherFinanceCost,기타금융비용,4,0,2023,2025
+finance_cost,True,IS,-표준계정코드 미사용-,기타금융비용,4,0,2015,2016
+finance_cost,True,CIS,dart_LossesOnDisposalsOfHeldForTradingFinancialAssetsFinancialExpense,단기매매금융자산처분손실(금융원가),4,0,2017,2017
+finance_cost,True,IS,dart_LossesOnValuationOfFairValueFinancialAssetFinancialExpense,당기손익인식금융자산평가손실(금융원가),4,0,2018,2019
+finance_cost,True,CIS,ifrs-full_FinanceCosts,IX. 금융비용,3,0,2023,2025
+finance_cost,True,CIS,ifrs_FinanceCosts,금용비용,3,0,2017,2018
+finance_cost,True,CIS,dart_DividendIncome,금융비용,3,0,2015,2016
+finance_cost,True,IS,ifrs-full_OtherFinanceCost,기타금융비용,3,0,2023,2025
+finance_cost,True,CIS,dart_LossesOnValuationOfHeldForTradingFinancialAssetsFinancialExpense,단기매매금융자산평가손실(금융원가),3,0,2017,2017
+finance_cost,True,IS,dart_ImpairmentLossesOnAvailableForSaleFinancialAssetsFinancialExpense,매도가능금융자산손상차손(금융원가),3,1,2017,2018
+finance_cost,True,IS,dart_LossesOnDispositionOfReceivablesFinancialExpense,매출채권처분손실(금융원가),3,0,2020,2022
+finance_cost,True,CIS,-표준계정코드 미사용-,- 금융비용,2,0,2015,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,-금융비용,2,0,2017,2018
+finance_cost,True,CIS,-표준계정코드 미사용-,1.금융비용,2,0,2015,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,4.금융비용,2,0,2015,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,IX. 금융비용,2,0,2015,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,Ⅷ.금융비용,2,0,2017,2018
+finance_cost,True,CIS,ifrs-full_FinanceCosts,금용비용,2,0,2019,2020
+finance_cost,True,CIS,-표준계정코드 미사용-,금융 비용,2,0,2015,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,금융 비용,2,0,2015,2016
+finance_cost,True,CIS,-표준계정코드 미사용-,금융 원가,2,0,2015,2016
+finance_cost,True,CIS,ifrs-full_GainsOnDisposalsOfPropertyPlantAndEquipment,금융비용,2,0,2023,2024
+finance_cost,True,IS,dart_LossesOnDisposalsOfAvailableForSaleFinancialAssetsFinancialExpense,매도가능금융자산처분손실(금융원가),2,0,2017,2017
+finance_cost,True,CIS,ifrs_FinanceCosts,영업외비용,2,0,2015,2016
+finance_cost,True,CIS,-표준계정코드 미사용-,외화환산손실(금융원가),2,0,2021,2022
+finance_cost,True,CIS,-표준계정코드 미사용-,외환차손(금융원가),2,0,2021,2022
+finance_cost,True,CIS,ifrs_FinanceCosts,2. 금융비용,1,0,2015,2015
+finance_cost,True,CIS,-표준계정코드 미사용-,4. 금융비용,1,0,2016,2016
+finance_cost,True,CIS,ifrs_FinanceCosts,4. 금융비용,1,0,2018,2018
+finance_cost,True,CIS,ifrs-full_FinanceCosts,VII. 금융비용,1,0,2022,2022
+finance_cost,True,CIS,ifrs_FinanceCosts,Ⅱ.금융원가,1,0,2017,2017
+finance_cost,True,CIS,ifrs_FinanceCosts,Ⅶ.관계기업및공동지배기업투자손익,1,0,2015,2015
+finance_cost,True,CIS,ifrs-full_FinanceCosts,Ⅷ.금융비용,1,0,2019,2019
+finance_cost,True,CIS,-표준계정코드 미사용-,Ⅸ. 금융비용,1,0,2022,2022
+finance_cost,True,CIS,dart_OtherFinancialExpenses,금융비용,1,0,2017,2017
+finance_cost,True,CIS,dart_OtherLossFromFinancialInstruments,금융비용,1,0,2023,2023
+finance_cost,True,CIS,ifrs-full_OtherFinanceCost,금융비용,1,0,2023,2023
+finance_cost,True,CIS,-표준계정코드 미사용-,금융비용-기타,1,0,2018,2018
+finance_cost,True,IS,ifrs-full_FinanceCosts,금융비용소계,1,0,2025,2025
+finance_cost,True,CIS,dart_GainsOnDisposalsOfPropertyPlantAndEquipment,금융원가,1,0,2022,2022
+finance_cost,True,CIS,-표준계정코드 미사용-,단기매매증권처분손실(금융원가),1,0,2017,2017
+finance_cost,True,CIS,dart_LossesOnDisposalsOfShortTermInvestmentAssetsFinancialExpense,단기투자자산처분손실(금융원가),1,0,2025,2025
+finance_cost,True,CIS,-표준계정코드 미사용-,당기손익인식금융부채평가손실(금융원가),1,0,2017,2017
+finance_cost,True,CIS,-표준계정코드 미사용-,장기투자증권처분손실(금융원가),1,0,2017,2017
+finance_cost,True,CIS,-표준계정코드 미사용-,단기매매증권평가손실(금융원가),0,1,2017,2017
+finance_cost,False,CIS,-표준계정코드 미사용-,순금융원가,34,0,2015,2025
+finance_cost,False,CIS,dart_InterestExpenseFinanceExpense,이자비용(금융원가),24,0,2023,2025
+finance_cost,False,IS,dart_InterestExpenseFinanceExpense,이자비용(금융원가),4,0,2023,2025
+finance_cost,False,CIS,ifrs-full_FinanceIncome,순금융비용,3,0,2019,2021
+finance_cost,False,CIS,-표준계정코드 미사용-,순금융비용(원가),2,0,2015,2016
+finance_cost,False,CIS,ifrs_FinanceCosts,순금융원가,2,0,2017,2018
+finance_cost,False,CIS,-표준계정코드 미사용-,금융비용-유효이자율법에 따른 이자비용,1,0,2018,2018
+finance_cost,False,CIS,ifrs_FinanceCosts,순금융비용(수익),1,0,2017,2017
+finance_cost,False,CIS,ifrs-full_OtherFinanceCost,이자비용(금융비용),1,0,2024,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금,3772,211,2015,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금,2581,67,2015,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입금,1079,65,2016,2025
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금,904,29,2015,2017
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금,896,24,2016,2019
+borrowings,True,BS,dart_BondsIssued,사채,714,83,2015,2023
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기차입금,692,59,2015,2019
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성사채,622,107,2016,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기부채,377,8,2015,2025
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,유동성전환사채,313,56,2016,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금,296,7,2015,2025
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금,291,4,2015,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,차입금,272,6,2019,2025
+borrowings,True,BS,-표준계정코드 미사용-,사채,267,39,2015,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기부채,262,8,2015,2018
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입금,256,3,2023,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기차입금,209,2,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기차입금,196,11,2015,2025
+borrowings,True,BS,dart_ConvertibleBonds,전환사채,186,93,2017,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,사채,179,7,2023,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동 차입금,177,5,2021,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동 차입금(사채 포함),161,5,2023,2025
+borrowings,True,BS,dart_ShortTermBorrowings,차입금,129,2,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,차입금,120,3,2015,2025
+borrowings,True,BS,-표준계정코드 미사용-,전환사채,119,16,2015,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성사채,113,14,2015,2025
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,전환사채,113,25,2017,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,"장기차입금(사채 포함), 총액",112,12,2022,2025
+borrowings,True,BS,-표준계정코드 미사용-,장기차입금,101,10,2015,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,차입금,92,2,2017,2019
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성사채,91,2,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,비유동차입금(사채 포함)의 유동성 대체 부분,72,3,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,비유동차입금의 유동성 대체 부분,68,2,2021,2024
+borrowings,True,BS,dart_CurrentPortionOfBondWithWarrant,유동성신주인수권부사채,64,9,2017,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입부채,63,1,2015,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금,62,0,2023,2025
+borrowings,True,BS,dart_BondsIssuedNominalValue,사채,60,15,2023,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입금,58,4,2023,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금및사채,56,0,2015,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입부채,54,2,2019,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금 및 사채,54,2,2015,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금,53,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금,48,0,2023,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,사채,48,9,2017,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기금융부채,48,1,2015,2025
+borrowings,True,BS,-표준계정코드 미사용-,단기차입부채,46,0,2015,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금및사채,46,0,2015,2023
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동차입금(사채 포함)의 비유동성 부분,44,0,2024,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,비유동차입금,41,3,2015,2024
+borrowings,True,BS,-표준계정코드 미사용-,신주인수권부사채,41,16,2015,2025
+borrowings,True,BS,-표준계정코드 미사용-,차입금및사채,37,1,2015,2024
+borrowings,True,BS,dart_CurrentPortionOfBondWithWarrant,신주인수권부사채,35,5,2017,2025
+borrowings,True,BS,ifrs-full_BondsIssued,사채,33,8,2023,2025
+borrowings,True,BS,dart_CurrentPortionOfExchangeableBond,유동성교환사채,30,11,2017,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,차입금및사채,29,0,2019,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동차입금,28,2,2019,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기금융부채,27,3,2019,2025
+borrowings,True,BS,dart_BondsIssued,회사채,26,2,2016,2022
+borrowings,True,BS,-표준계정코드 미사용-,단기사채,25,7,2015,2025
+borrowings,True,BS,dart_HybridBonds,신종자본증권,25,3,2023,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기차입금및사채,25,1,2023,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금및사채,25,0,2023,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동 금융기관 차입금(사채 제외)의 비유동성 대체 부분,24,1,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성전환사채,24,6,2015,2024
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금및사채,24,0,2023,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,비유동 사채의 비유동성 부분,23,2,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기사채,23,3,2015,2023
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfOtherNoncurrentBorrowings,장기차입금,23,0,2023,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기차입금 및 사채,23,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,장기차입부채,23,0,2015,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동차입금,22,0,2015,2025
+borrowings,True,BS,-표준계정코드 미사용-,장기차입금및사채,22,0,2015,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금 및 사채,22,1,2015,2024
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금및사채,21,0,2019,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,회사채,21,0,2017,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금(사채 포함),20,3,2024,2025
+borrowings,True,BS,dart_ExchangeableBonds,교환사채,19,6,2017,2025
+borrowings,True,BS,dart_BondWithWarrant,신주인수권부사채,19,14,2017,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동성 금융기관 차입금(사채 제외),19,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,차입금,19,0,2023,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금및유동성장기부채,18,0,2019,2023
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동 사채 및 비유동 사채의 유동성 대체 부분,18,2,2023,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동성장기차입금,18,2,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성차입금,18,2,2015,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동성 금융기관 차입금(사채 제외),17,0,2024,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,사채및장기차입금,17,0,2015,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동 차입금 및 비유동차입금(사채 포함)의 유동성 대체 부분,17,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,차입부채,17,0,2015,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,비유동금융부채,16,0,2015,2022
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동 금융기관 차입금 및 비유동 금융기관 차입금(사채 제외)의 유동성 대체 부분,16,1,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성신주인수권부사채,16,13,2015,2024
+borrowings,True,BS,dart_CurrentPortionOfExchangeableBond,교환사채,15,1,2017,2025
+borrowings,True,BS,dart_ShortTermBorrowings,단기금융부채,15,0,2015,2016
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성회사채,15,6,2017,2025
+borrowings,True,BS,-표준계정코드 미사용-,장기사채,15,3,2015,2025
+borrowings,True,BS,dart_ConvertibleBondsNet,전환사채,14,2,2024,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성장기차입금,13,0,2023,2025
+borrowings,True,BS,dart_ShortTermBorrowings,유동차입금,13,0,2015,2016
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,차입금,13,1,2017,2024
+borrowings,True,BS,-표준계정코드 미사용-,차입금 및 사채,13,0,2015,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,차입금 및 사채,13,0,2019,2025
+borrowings,True,BS,-표준계정코드 미사용-,회사채,13,0,2015,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금 및 사채,12,0,2019,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금 및 유동성장기차입금,12,0,2019,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,비유동사채,12,1,2023,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued,사채,12,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,사채(유동),12,0,2017,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성 장기차입금,12,1,2015,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성장기부채,12,0,2018,2025
+borrowings,True,BS,-표준계정코드 미사용-,장기차입금 및 사채,12,0,2017,2023
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기차입부채,12,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,전환사채(유동),12,0,2015,2024
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,전환사채(유동),12,0,2017,2025
+borrowings,True,BS,ifrs-full_Borrowings,단기차입금,11,1,2023,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,단기차입금,11,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입금 및 사채,11,0,2020,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입금 및 유동성사채,11,0,2019,2025
+borrowings,True,BS,-표준계정코드 미사용-,자산유동화차입금,11,0,2015,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기이자부차입금,11,0,2015,2023
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금 및 사채,11,0,2023,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금 등,10,0,2019,2024
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입부채,10,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금,10,0,2015,2025
+borrowings,True,BS,ifrs-full_OtherCurrentFinancialLiabilities,차입부채,10,0,2019,2023
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,회사채,10,0,2023,2025
+borrowings,True,BS,dart_ExchangeableBondsNet,교환사채,9,1,2024,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기이자부차입금,9,0,2019,2023
+borrowings,True,BS,dart_BondsIssued,비유동사채,9,0,2018,2022
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동차입금,9,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성이자부차입금,9,0,2019,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성장기사채,9,2,2017,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입부채,9,0,2021,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성차입금,9,2,2015,2018
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,차입금,9,0,2023,2025
+borrowings,True,BS,dart_ShortTermBorrowings,차입금및사채,9,0,2015,2016
+borrowings,True,BS,ifrs_ShorttermBorrowings,차입금및사채,9,0,2016,2018
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입부채,9,0,2015,2020
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기금융부채,8,0,2017,2018
+borrowings,True,BS,dart_CurrentPortionOfBonds,단기사채,8,6,2017,2025
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금및사채,8,0,2017,2024
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금및유동성장기부채,8,0,2018,2023
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금및유동성장기부채,8,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금및유동성장기부채,8,0,2023,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금및유동성장기부채,8,0,2017,2018
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금및유동성장기차입금,8,0,2017,2024
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입부채,8,0,2018,2024
+borrowings,True,BS,dart_BondsIssued,사채(비유동),8,0,2018,2022
+borrowings,True,BS,dart_BondWithWarrantNet,신주인수권부사채,8,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,외화장기차입금,8,0,2015,2022
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성차입금,8,0,2019,2022
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,유동전환사채,8,0,2022,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금(비유동),8,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,교환사채,7,6,2015,2024
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기 차입금,7,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금및사채,7,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,사채 및 장기차입금,7,0,2017,2023
+borrowings,True,BS,dart_BondsIssued,사채 및 장기차입금,7,0,2017,2022
+borrowings,True,BS,ifrs-full_LongtermBorrowings,사채 및 장기차입금,7,0,2023,2025
+borrowings,True,BS,dart_BondsIssuedNominalValue,"사채, 명목금액",7,1,2023,2024
+borrowings,True,BS,ifrs-full_LongtermBorrowings,사채및장기차입금,7,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,외화사채,7,0,2018,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성사채 및 장기차입금,7,0,2015,2022
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기채무,7,0,2019,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성차입금 및 사채,7,0,2019,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동차입금,7,0,2024,2025
+borrowings,True,BS,ifrs-full_OtherCurrentFinancialLiabilities,유동차입금,7,0,2019,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,유동차입금,7,0,2017,2018
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,장기차입금,7,2,2023,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금 등,7,0,2015,2024
+borrowings,True,BS,dart_ConversionRightsAdjustmentOfConvertibleBonds,전환사채전환권조정,7,2,2017,2023
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금등,7,0,2015,2022
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,차입금및사채,7,0,2015,2022
+borrowings,True,BS,dart_LongTermBorrowingsGross,(1) 장기차입금,6,0,2020,2025
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금 및 사채,6,0,2017,2021
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금및유동성장기차입금,6,0,2021,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입부채,6,0,2024,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입부채,6,0,2017,2018
+borrowings,True,BS,dart_LongTermBorrowingsGross,비유동성차입금 및 사채,6,0,2018,2023
+borrowings,True,BS,dart_LongTermBorrowingsGross,비유동차입금 및 사채,6,0,2020,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,사채,6,1,2015,2016
+borrowings,True,BS,dart_LongTermBorrowingsGross,사채 및 장기차입금,6,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,사채및장기차입금,6,0,2015,2023
+borrowings,True,BS,-표준계정코드 미사용-,신주인수권부사채(비유동),6,0,2017,2022
+borrowings,True,BS,-표준계정코드 미사용-,외화단기차입금,6,0,2015,2017
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동 차입금,6,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동성 장기차입금,6,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentNotesAndDebenturesIssuedAndCurrentPortionOfNoncurrentNotesAndDebenturesIssued,유동성사채,6,0,2023,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성사채,6,2,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성장기차입금,6,1,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성차입금,6,0,2019,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동차입금,6,1,2015,2017
+borrowings,True,BS,dart_LongTermBorrowingsGross,이자부차입금,6,0,2015,2020
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfOtherNoncurrentBorrowings,장기유동화채무,6,0,2023,2025
+borrowings,True,BS,dart_BondsIssued,장기차입금및사채,6,0,2017,2021
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,장기차입부채,6,0,2017,2022
+borrowings,True,BS,-표준계정코드 미사용-,장기차입부채(유동),6,0,2019,2025
+borrowings,True,BS,ifrs-full_OtherCurrentFinancialLiabilities,차입금,6,0,2020,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금(유동),6,0,2023,2025
+borrowings,True,BS,dart_ShortTermDueToCustomersForContractWork,초과청구공사채무,6,2,2017,2021
+borrowings,True,BS,dart_LongTermBorrowingsGross,1.장기차입금,5,0,2015,2019
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,3.단기차입금,5,0,2019,2023
+borrowings,True,BS,dart_LongTermBorrowingsGross,5.장기차입금,5,0,2018,2023
+borrowings,True,BS,dart_ShortTermBorrowings,금융부채,5,0,2015,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타유동부채,5,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기금융부채,5,0,2024,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금및사채,5,0,2017,2018
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동차입금,5,0,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동차입금및사채,5,0,2023,2025
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,사채및장기차입금,5,0,2018,2022
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동 차입금 및 비유동차입금(사채 포함)의 유동성 대체 부분 합계,5,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동사채,5,0,2024,2025
+borrowings,True,BS,dart_PaymentsOfIncomeTaxesPayable,유동사채및장기차입금,5,0,2018,2022
+borrowings,True,BS,-표준계정코드 미사용-,유동성외화사채,5,0,2020,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성장기부채,5,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입채무,5,0,2020,2024
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성차입부채,5,0,2019,2023
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동장기부채,5,0,2020,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동차입금및사채,5,0,2023,2025
+borrowings,True,BS,dart_BondsIssued,장기사채,5,0,2017,2022
+borrowings,True,BS,dart_BondsIssued,장기차입부채,5,0,2018,2022
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입부채,5,1,2024,2025
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,장기차입부채,5,0,2019,2023
+borrowings,True,BS,dart_ConvertibleBonds,"전환사채, 총액",5,1,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,차입금,5,0,2019,2022
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,차입금,5,0,2015,2018
+borrowings,True,BS,ifrs_ShorttermBorrowings,차입금 및 사채,5,0,2017,2018
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금(비유동),5,1,2019,2023
+borrowings,True,BS,dart_BondsIssued,차입금및사채,5,0,2017,2022
+borrowings,True,BS,dart_OtherNonCurrentLiabilities,차입금및사채,5,0,2017,2021
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,차입부채,5,0,2019,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,금융부채,4,0,2019,2022
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타금융부채,4,0,2015,2016
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기및유동성장기차입금,4,0,2023,2025
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금 등,4,0,2015,2016
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금 및 유동성장기부채,4,0,2022,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금 및 유동성장기차입금,4,0,2017,2018
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금및사채,4,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금및유동성장기차입금,4,0,2015,2016
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,비유동 사채,4,0,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동 차입금 및 사채,4,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동사채,4,2,2021,2024
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,비유동차입금,4,0,2022,2025
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,비유동차입금 및 사채,4,0,2017,2020
+borrowings,True,BS,ifrs_NoncurrentPayables,사채,4,0,2015,2016
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,사채(비유동),4,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,사채및전환사채,4,0,2022,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동 장기 차입금,4,0,2021,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성 사채,4,3,2015,2024
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성 사채,4,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성사채및장기차입금,4,0,2019,2022
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성장기부채및단기차입금,4,0,2019,2022
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성장기사채,4,0,2024,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성장기차입금,4,1,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기차입부채,4,0,2017,2023
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기채무,4,0,2015,2018
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성차입금,4,0,2024,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성차입금및사채,4,0,2021,2024
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동차입금,4,0,2024,2025
+borrowings,True,BS,dart_ShortTermBorrowings,이자부차입금,4,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,이자부차입금,4,0,2019,2022
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기금융부채,4,0,2024,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기이자부차입금,4,0,2023,2025
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,장기차입금 및 사채,4,0,2017,2023
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금등,4,0,2015,2018
+borrowings,True,BS,dart_CurrentPortionOfBonds,차입금,4,0,2017,2020
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금 등,4,0,2023,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금 등,4,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,차입금(유동),4,0,2019,2022
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,차입금(유동),4,0,2022,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,차입금등,4,0,2019,2022
+borrowings,True,BS,ifrs-full_TradeAndOtherCurrentPayables,차입금및사채(유동),4,0,2019,2022
+borrowings,True,BS,dart_CurrentPortionOfBonds,차입금및유동성사채,4,0,2019,2022
+borrowings,True,BS,dart_ShortTermBorrowings,차입부채,4,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입부채,4,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,초과청구공사채무,4,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,회사채,4,0,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,(유동성)장기차입금,3,1,2019,2020
+borrowings,True,BS,dart_ConvertibleBonds,1.전환사채,3,0,2017,2019
+borrowings,True,BS,-표준계정코드 미사용-,10.유동성외화사채,3,0,2018,2021
+borrowings,True,BS,dart_ShortTermBorrowings,2. 단기차입금,3,0,2015,2016
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,8. 단기차입금,3,0,2019,2021
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,9.유동성장기차입금,3,0,2019,2021
+borrowings,True,BS,ifrs-full_LoansReceived,금융기관 차입금(사채 제외),3,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,단기이자부차입금,3,0,2018,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기이자부차입금,3,0,2023,2025
+borrowings,True,BS,ifrs-full_LoansReceived,단기차입금,3,1,2023,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금 등,3,0,2017,2018
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금(사채 제외),3,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동 사채,3,1,2023,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동성사채,3,0,2017,2024
+borrowings,True,BS,dart_BondsIssued,비유동성사채,3,0,2019,2021
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued,비유동성사채,3,0,2023,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동성차입금및사채,3,0,2023,2025
+borrowings,True,BS,dart_BondsIssued,비유동차입금및사채,3,0,2020,2022
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동차입금의 비유동성 부분,3,0,2023,2023
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동차입부채,3,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,사모사채,3,0,2022,2024
+borrowings,True,BS,dart_ConvertibleBonds,사채,3,1,2023,2024
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,사채,3,0,2018,2025
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,사채,3,1,2019,2022
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,사채,3,2,2023,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,사채(유동),3,3,2021,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,사채및이자부차입금,3,0,2021,2023
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,사채및차입금,3,0,2020,2022
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,사채및차입금,3,0,2020,2022
+borrowings,True,BS,-표준계정코드 미사용-,유동사채,3,3,2015,2024
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동사채,3,3,2017,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동사채및장기차입금,3,0,2023,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동사채및장기차입금,3,0,2015,2017
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성 기타 차입금(사채 제외),3,1,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성 장기부채,3,0,2023,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성 장기사채 및 차입금,3,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성 장기차입금,3,0,2023,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성교환사채,3,1,2015,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동성사채및장기차입금,3,0,2017,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동성외화장기차입금,3,0,2021,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기사채 및 차입금,3,0,2021,2023
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기사채및차입금,3,0,2023,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성장기유동화채무,3,0,2023,2025
+borrowings,True,BS,dart_CurrentPortionOfLongtermOtherPayables,유동성장기차입금,3,0,2023,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기차입금 및 유동성사채,3,0,2017,2018
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성전환사채,3,0,2015,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성차입금 및 사채,3,0,2015,2017
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성차입금및사채,3,0,2023,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동차입금 및 사채,3,0,2018,2020
+borrowings,True,BS,-표준계정코드 미사용-,이자부차입금,3,0,2017,2019
+borrowings,True,BS,-표준계정코드 미사용-,이자부차입금(비유동),3,0,2020,2022
+borrowings,True,BS,-표준계정코드 미사용-,이자부차입금(유동),3,0,2020,2022
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,장기사채,3,0,2024,2025
+borrowings,True,BS,ifrs-full_NoncurrentLeaseLiabilities,장기차입금,3,0,2023,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,장기차입금의 유동성장기부채로의 대체,3,0,2023,2025
+borrowings,True,BS,dart_ConversionRightsAdjustmentOfConvertibleBonds,전환권조정,3,0,2019,2021
+borrowings,True,BS,dart_ConvertibleBonds,전환사채(비유동),3,2,2017,2023
+borrowings,True,BS,ifrs-full_Borrowings,차입금,3,0,2023,2024
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,차입금 등,3,0,2015,2017
+borrowings,True,BS,dart_ShortTermBorrowings,차입금 및 사채,3,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,차입금 및 사채,3,0,2023,2025
+borrowings,True,BS,ifrs-full_Borrowings,차입부채,3,0,2023,2025
+borrowings,True,BS,ifrs_OtherCurrentFinancialLiabilities,차입부채,3,0,2017,2018
+borrowings,True,BS,dart_BondsIssuedNominalValue,회사채,3,1,2023,2024
+borrowings,True,BS,-표준계정코드 미사용-,1. 사채,2,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,1.단기차입금,2,0,2015,2016
+borrowings,True,BS,dart_LongTermBorrowingsGross,2)장기차입금및사채,2,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,2)차입금및사채,2,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,2. 유동성장기차입금,2,0,2024,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,2. 장기차입금,2,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,3.단기차입금,2,0,2015,2016
+borrowings,True,BS,ifrs_ShorttermBorrowings,3.단기차입금,2,0,2017,2018
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,3.유동성장기차입금,2,0,2017,2018
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,4.전환사채(유동),2,0,2018,2019
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,7. 유동성장기부채,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,8.외화사채,2,0,2020,2021
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,8.유동성장기차입금,2,0,2022,2023
+borrowings,True,BS,ifrs_ShorttermBorrowings,금융부채,2,0,2017,2018
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타부채,2,0,2015,2016
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,기타지급채무 및 차입부채,2,0,2017,2018
+borrowings,True,BS,dart_LongTermBorrowingsGross,기타채무,2,1,2015,2017
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타충당부채,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,단기 사채,2,0,2018,2019
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기 차입금,2,0,2024,2024
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,단기기타채무,2,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,단기이자부차입금,2,0,2015,2016
+borrowings,True,BS,dart_PaymentsOfIncomeTaxesPayable,단기차입금,2,0,2023,2024
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,단기차입금,2,0,2023,2023
+borrowings,True,BS,ifrs-full_OtherCurrentFinancialLiabilities,단기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs_Borrowings,단기차입금,2,0,2015,2016
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금 및 기타금융부채,2,0,2015,2016
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금 및 사채,2,0,2018,2018
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입금 및 유동성장기차입금,2,0,2024,2025
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금등,2,0,2015,2016
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금등,2,0,2017,2018
+borrowings,True,BS,ifrs-full_Borrowings,단기차입부채,2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입부채,2,1,2024,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,미지급금및기타채무,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,비유동 금융기관 차입금(사채 제외)의 유동성 대체 부분,2,0,2025,2025
+borrowings,True,BS,ifrs-full_BondsIssued,비유동사채,2,0,2024,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued,비유동사채,2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동성 금융기관 차입금의 유동성 대체 부분(사채 제외),2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동성전환사채,2,0,2022,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,비유동성차입금,2,0,2015,2016
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동성차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동성차입금 및 사채,2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동성차입금및사채,2,0,2017,2022
+borrowings,True,BS,ifrs_NoncurrentPayables,비유동성차입금및사채,2,0,2015,2016
+borrowings,True,BS,ifrs_OtherNoncurrentFinancialLiabilities,비유동차입금,2,0,2017,2018
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금및사채,2,0,2022,2023
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금의 비유동성 부분,2,0,2023,2023
+borrowings,True,BS,dart_ExchangeableBonds,사채,2,0,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,사채,2,0,2023,2025
+borrowings,True,BS,ifrs_OtherNoncurrentFinancialLiabilities,사채,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,사채 및 차입금,2,0,2017,2021
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,사채 및 차입금,2,0,2019,2022
+borrowings,True,BS,ifrs_OtherNoncurrentFinancialLiabilities,사채 및 차입금,2,0,2017,2018
+borrowings,True,BS,dart_BondsIssuedNominalValue,사채(비유동),2,1,2023,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,사채및차입금,2,0,2023,2024
+borrowings,True,BS,ifrs-full_LongtermBorrowings,사채및차입금,2,0,2023,2024
+borrowings,True,BS,dart_ConsiderationConversionRightsCapitalSurplus,사채전환권대가,2,0,2024,2025
+borrowings,True,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,산업합리화인수차입금,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,신주인수권부사채(유동),2,0,2015,2016
+borrowings,True,BS,dart_BondWithWarrant,"신주인수권부사채, 총액",2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동 금융기관 차입금(사채 제외),2,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동 사채,2,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동 차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동 차입금 및 비유동차입금의 유동성 대체 부분,2,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동 차입금 및 사채,2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성 금융기관 차입금(사채 제외),2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성 사채 및 장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성 장기사채 및 차입금,2,0,2023,2024
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성 장기차입금,2,0,2024,2025
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,유동성사채,2,0,2023,2024
+borrowings,True,BS,ifrs_LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale,유동성사채,2,0,2015,2016
+borrowings,True,BS,ifrs_OtherCurrentFinancialLiabilities,유동성사채,2,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성사채 및 장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성사채 및 장기차입금,2,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성장기부채,2,0,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,유동성장기부채,2,0,2023,2024
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성장기부채,2,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기부채및단기차입금,2,0,2017,2023
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기부채및단기차입금,2,0,2015,2016
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성장기사채및차입금,2,0,2020,2021
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기사채및차입금,2,0,2015,2016
+borrowings,True,BS,ifrs-full_CurrentFinancialLiabilitiesAtAmortisedCost,유동성장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성장기차입금및사채,2,0,2021,2022
+borrowings,True,BS,dart_ShortTermBorrowings,유동성차입금,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,유동성차입금및사채,2,0,2017,2022
+borrowings,True,BS,dart_ShortTermBorrowings,유동성차입금및사채,2,0,2015,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성차입금및사채,2,0,2015,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성충당부채,2,0,2015,2016
+borrowings,True,BS,-표준계정코드 미사용-,유동성회사채,2,3,2015,2025
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성회사채,2,0,2024,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동장기차입금,2,1,2019,2021
+borrowings,True,BS,ifrs_OtherCurrentFinancialLiabilities,유동차입금,2,0,2017,2018
+borrowings,True,BS,-표준계정코드 미사용-,유동화사채,2,0,2019,2020
+borrowings,True,BS,dart_LongTermBorrowingsGross,이연수익,2,0,2015,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,이자부차입금,2,0,2017,2018
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기매입채무및기타채무,2,0,2015,2016
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기미지급및기타부채,2,0,2015,2016
+borrowings,True,BS,dart_BondsIssuedNominalValue,장기사채,2,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,장기이자부차입금,2,0,2018,2022
+borrowings,True,BS,dart_ConvertibleBondsNet,장기전환사채,2,0,2024,2025
+borrowings,True,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_LoansReceived,장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentSecuredBankLoansReceived,장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,장기차입금,2,0,2024,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입금(사채 제외),2,0,2024,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금및교환사채,2,0,2018,2019
+borrowings,True,BS,ifrs_NoncurrentProvisions,장기차입부채,2,0,2015,2016
+borrowings,True,BS,ifrs_OtherNoncurrentFinancialLiabilities,장기차입부채,2,0,2017,2018
+borrowings,True,BS,ifrs_OtherCurrentFinancialLiabilities,전환사채,2,0,2015,2016
+borrowings,True,BS,dart_BondsIssued,차입금 및 사채,2,0,2017,2018
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금 및 사채,2,0,2025,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입금 및 사채(비유동),2,0,2024,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,차입금 및 사채(유동),2,0,2024,2025
+borrowings,True,BS,dart_CurrentPortionOfBonds,차입금 및 유동성사채,2,0,2017,2018
+borrowings,True,BS,dart_ShortTermBorrowings,차입금 및 유동성사채,2,0,2015,2016
+borrowings,True,BS,ifrs_ShorttermBorrowings,차입금(단기),2,0,2017,2018
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,차입금(유동),2,0,2025,2025
+borrowings,True,BS,ifrs_TradeAndOtherCurrentPayables,차입금및사채(유동),2,0,2017,2018
+borrowings,True,BS,ifrs-full_LongtermBorrowings,차입부채,2,0,2024,2025
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,차입부채,2,0,2019,2020
+borrowings,True,BS,ifrs_OtherNoncurrentFinancialLiabilities,차입부채,2,0,2017,2018
+borrowings,True,BS,-표준계정코드 미사용-,채무인수장기차입금,2,4,2015,2017
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,초과청구공사,2,0,2015,2016
+borrowings,True,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,퇴직급여채무,2,0,2015,2016
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,회사채,2,0,2018,2019
+borrowings,True,BS,-표준계정코드 미사용-,(유동성)사채,1,1,2019,2020
+borrowings,True,BS,dart_LongTermBorrowingsGross,1. 장기차입금,1,0,2015,2015
+borrowings,True,BS,ifrs_ShorttermBorrowings,1.단기차입금,1,0,2017,2017
+borrowings,True,BS,dart_LongTermBorrowingsGross,1.전환사채,1,0,2016,2016
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,10.유동성전환사채,1,0,2020,2020
+borrowings,True,BS,dart_LongTermBorrowingsGross,10.장기차입금,1,0,2019,2019
+borrowings,True,BS,-표준계정코드 미사용-,11.유동성외화사채,1,0,2020,2020
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,2. 유동성장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,2.단기차입금,1,0,2019,2019
+borrowings,True,BS,ifrs_ShorttermBorrowings,2.단기차입금,1,0,2018,2018
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,2.유동성장기차입금,1,0,2022,2022
+borrowings,True,BS,-표준계정코드 미사용-,3. 단기차입금,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,3. 신주인수권부사채,1,0,2015,2015
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,3.유동성장기차입금,1,0,2019,2019
+borrowings,True,BS,dart_ShortTermBorrowings,4. 단기차입금,1,0,2015,2015
+borrowings,True,BS,-표준계정코드 미사용-,4. 장기차입금,1,0,2016,2016
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,4.전환사채,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,4.전환사채(유동성),1,0,2016,2016
+borrowings,True,BS,-표준계정코드 미사용-,5. 사채,1,0,2016,2016
+borrowings,True,BS,-표준계정코드 미사용-,5. 유동성장기차입금,1,0,2015,2015
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,5.유동성장기부채,1,0,2016,2016
+borrowings,True,BS,-표준계정코드 미사용-,6. 단기차입금,1,0,2016,2016
+borrowings,True,BS,dart_BondsIssued,6.사채,1,0,2017,2017
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,6.유동성장기부채,1,0,2015,2015
+borrowings,True,BS,ifrs_ShorttermBorrowings,7. 단기차입금,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,7. 유동성장기차입금,1,0,2016,2016
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,7.유동성장기차입금,1,0,2017,2017
+borrowings,True,BS,dart_LongTermBorrowingsGross,7.장기차입금,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,8. 단기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,8. 단기차입금,1,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,8. 사채,1,0,2016,2016
+borrowings,True,BS,-표준계정코드 미사용-,9.외화사채,1,0,2019,2019
+borrowings,True,BS,dart_BondsIssued,9.외화사채,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,9.유동성외화사채,1,0,2022,2022
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,9.유동성장기차입금,1,0,2018,2018
+borrowings,True,BS,dart_BondWithWarrant,교환사채,1,0,2023,2023
+borrowings,True,BS,dart_ExchangeableBondsNet,"교환사채, 순액",1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,금융기관 장기차입금(사채제외)의 유동성대체분,1,0,2025,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,금융보증채무,1,0,2016,2016
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,기타 유동 차입금 및 기타 비유동 차입금(사채 제외)의 유동성 대체 부분,1,0,2025,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,기타금융부채,1,0,2015,2015
+borrowings,True,BS,dart_ExchangeableBondsNet,기타비유동금융부채,1,0,2025,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,기타비유동금융부채,1,0,2025,2025
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타지급채무,1,0,2015,2015
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,기타채무,1,0,2015,2015
+borrowings,True,BS,-표준계정코드 미사용-,단기 차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_Borrowings,단기 차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기 차입금 및 사채,1,0,2024,2024
+borrowings,True,BS,dart_ShortTermBorrowings,단기기타금융부채,1,1,2015,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기및유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기이자부차입금,1,0,2017,2017
+borrowings,True,BS,dart_ShortTermTradePayables,단기차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentFinancialLiabilitiesAtAmortisedCost,단기차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentSecuredBankLoansReceivedAndCurrentPortionOfNoncurrentSecuredBankLoansReceived,단기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_FinancialLiabilitiesAtFairValueThroughProfitOrLossClassifiedAsHeldForTrading,단기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금 등,1,0,2025,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금 및 기타금융부채,1,0,2017,2017
+borrowings,True,BS,dart_ShortTermBorrowings,단기차입금 및 사채,1,0,2016,2016
+borrowings,True,BS,ifrs-full_Borrowings,단기차입금 및 사채,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금 및 사채,1,0,2025,2025
+borrowings,True,BS,ifrs_TradeAndOtherCurrentPayables,단기차입금 및 사채,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금 및 유동성사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,단기차입금 및 유동성사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금 및 유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,단기차입금 및 유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입금 및 유동성차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입금(사채 제외),1,0,2025,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,단기차입금(유동성차입금),1,0,2017,2017
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,"단기차입금, 원화환산금액",1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,단기차입금및유동성장기부채,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,단기차입금및유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs_OtherCurrentFinancialLiabilities,단기차입부채,1,0,2017,2017
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동 금융기관 차입금(사채 제외),1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동 사채의 비유동성 부분,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,"비유동 신주인수권부사채, 총액",1,0,2025,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동 차입금,1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,비유동교환사채,1,0,2025,2025
+borrowings,True,BS,dart_ExchangeableBondsNet,비유동교환사채,1,0,2025,2025
+borrowings,True,BS,dart_ExchangeableBonds,비유동사채,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,비유동성 사채,1,0,2022,2022
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,비유동성 사채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동성 차입금,1,0,2024,2024
+borrowings,True,BS,dart_BondsIssuedNominalValue,비유동성사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued,비유동성사채,1,1,2024,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,비유동성장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,비유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,dart_ConvertibleBonds,비유동성전환사채,1,0,2018,2018
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,비유동성차입금및사채,1,0,2021,2021
+borrowings,True,BS,-표준계정코드 미사용-,비유동신주인수권부사채,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금및비유동사채,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금의 유동성 대체,1,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,비유동회사채,1,1,2023,2024
+borrowings,True,BS,dart_CurrentPortionOfExchangeableBond,사채,1,0,2025,2025
+borrowings,True,BS,dart_ExchangeableBondsNet,사채,1,1,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,사채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_OtherNoncurrentLiabilities,사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,사채,1,0,2025,2025
+borrowings,True,BS,ifrs_NoncurrentProvisions,사채,1,0,2016,2016
+borrowings,True,BS,dart_CurrentPortionOfBonds,사채 및 단기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,사채 및 장기차입금,1,0,2024,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,사채 및 차입금,1,0,2016,2016
+borrowings,True,BS,dart_ShortTermBorrowings,사채 및 차입금,1,0,2016,2016
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,사채 및 차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_OtherNoncurrentFinancialLiabilities,사채 및 차입금,1,0,2019,2019
+borrowings,True,BS,ifrs_ShorttermBorrowings,사채 및 차입금,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,사채(비유동),1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,사채(유동),1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,사채를 제외한 비유동 차입금,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,사채를 제외한 유동 차입금,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,사채를 제외한 차입금의 유동성 대체,1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,사채및이자부차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_LongtermBorrowings,사채및이자부차입금,1,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,산업합리화인수차입금,1,0,2017,2017
+borrowings,True,BS,dart_ExchangeableRightsAdjustmentOfExchangeableBonds,신주인수권조정,1,0,2019,2019
+borrowings,True,BS,dart_BondsIssued,외화사채,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,유동 금융기관 차입금(사채제외),1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,"유동 신주인수권부사채, 총액",1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동 차입금,1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동 차입금 및 비유동차입금의 유동성 대체 부분 합계,1,0,2023,2023
+borrowings,True,BS,ifrs_ShorttermBorrowings,유동금융부채,1,0,2017,2017
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성 사채 및 장기차입금,1,0,2017,2017
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성 장기 차입금 및 사채,1,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성 장기사채 및 차입금,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,유동성 전환사채,1,0,2017,2017
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동성 차입금,1,0,2024,2024
+borrowings,True,BS,-표준계정코드 미사용-,유동성단기차입금,1,0,2017,2017
+borrowings,True,BS,ifrs_CurrentProvisions,유동성사채,1,0,2016,2016
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성사채 및 차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성사채 및 차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성사채및단기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued,유동성사채및장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,유동성사채및장기차입금,1,0,2017,2017
+borrowings,True,BS,-표준계정코드 미사용-,유동성신주인사권부사채,1,0,2015,2015
+borrowings,True,BS,-표준계정코드 미사용-,유동성유동화사채,1,1,2019,2020
+borrowings,True,BS,ifrs_ShorttermBorrowings,유동성장기부채및단기차입금,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기사채및차입금,1,0,2019,2019
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성장기유동화채무,1,1,2020,2021
+borrowings,True,BS,dart_CurrentFinancialLiabilitiesHeldForTrading,유동성장기차입금,1,0,2017,2017
+borrowings,True,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,유동성장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_Borrowings,유동성장기차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentSecuredBankLoansReceivedAndCurrentPortionOfNoncurrentSecuredBankLoansReceived,유동성장기차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_OtherCurrentFinancialLiabilities,유동성장기차입금,1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동성장기차입금 및 유동성사채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,유동성장기차입금(사채 제외),1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성장기차입부채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,유동성차입금,1,0,2025,2025
+borrowings,True,BS,ifrs_ShorttermBorrowings,유동성차입금,1,0,2018,2018
+borrowings,True,BS,dart_CurrentPortionOfBonds,유동성차입금 및 사채,1,0,2017,2017
+borrowings,True,BS,ifrs_ShorttermBorrowings,유동성차입금 및 사채,1,0,2018,2018
+borrowings,True,BS,-표준계정코드 미사용-,유동성차입부채,1,0,2018,2018
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동성차입부채,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,유동이자부차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동이자부차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동차입금(사채 포함),1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,유동차입금및사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동차입금및사채,1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,이자부차입금,1,0,2025,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,이자부차입금,1,0,2025,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기 차입금,1,0,2015,2015
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기 차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기 차입금 및 사채,1,0,2024,2024
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기미지급금,1,0,2015,2015
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfOtherNoncurrentBorrowings,장기이자부차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_Borrowings,장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings,장기차입금,1,0,2023,2023
+borrowings,True,BS,ifrs-full_LongtermBorrowings,장기차입금 등,1,0,2025,2025
+borrowings,True,BS,dart_LongTermTradeAndOtherNonCurrentPayables,장기차입금 및 기타비유동채무,1,0,2017,2017
+borrowings,True,BS,dart_BondsIssued,장기차입금 및 사채,1,0,2018,2018
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입금 소계,1,0,2024,2024
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfOtherNoncurrentBorrowings,장기차입금(사채 제외),1,0,2025,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입금(사채 포함),1,0,2025,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금　및　사채,1,0,2023,2023
+borrowings,True,BS,dart_LongTermBorrowingsGross,장기차입금및 사채,1,0,2016,2016
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,장기차입금의 비유동 부분,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,장기차입부채,1,0,2021,2021
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,장기차입부채(유동),1,0,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,장차입금 및 사재,1,0,2020,2020
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,전환사채,1,1,2015,2016
+borrowings,True,BS,dart_ConvertibleBondsNet,전환사채 장부금액,1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,전환사채(비유동),1,0,2020,2020
+borrowings,True,BS,dart_ConvertibleBondsNet,전환사채의 부채요소,1,0,2025,2025
+borrowings,True,BS,-표준계정코드 미사용-,주임종장기차입금,1,0,2015,2015
+borrowings,True,BS,-표준계정코드 미사용-,주주임원종업원단기차입금,1,0,2020,2020
+borrowings,True,BS,dart_BondsIssued,차입금,1,0,2017,2017
+borrowings,True,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,차입금,1,0,2024,2024
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentSecuredBankLoansReceived,차입금,1,0,2025,2025
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금 등,1,0,2017,2017
+borrowings,True,BS,dart_LongTermBorrowingsGross,차입금 외,1,0,2015,2015
+borrowings,True,BS,dart_ShortTermBorrowings,차입금 외,1,0,2015,2015
+borrowings,True,BS,dart_ShortTermBorrowings,차입금(단기),1,0,2015,2015
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,차입금(비유동),1,0,2025,2025
+borrowings,True,BS,ifrs-full_Borrowings,차입금(사채 포함),1,0,2024,2024
+borrowings,True,BS,ifrs_CurrentPortionOfLongtermBorrowings,차입금등,1,0,2018,2018
+borrowings,True,BS,dart_CurrentPortionOfBonds,차입금및사채,1,0,2017,2017
+borrowings,True,BS,ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived,차입부채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived,차입부채,1,0,2025,2025
+borrowings,True,BS,ifrs-full_CurrentContractLiabilities,초과청구공사채무,1,0,2025,2025
+borrowings,True,BS,ifrs-full_LongtermBorrowings,총 비유동차입금의 비유동성 부분,1,0,2023,2023
+borrowings,True,BS,dart_ConvertibleBonds,회사채,1,0,2018,2018
+borrowings,True,BS,dart_CurrentPortionOfConvertibleBonds,회사채,1,0,2018,2018
+borrowings,True,BS,ifrs-full_BondsIssued,회사채,1,1,2023,2024
+borrowings,True,BS,-표준계정코드 미사용-,단기차입금.,0,1,2017,2017
+borrowings,True,BS,dart_BondsIssuedNominalValue,비유동사채,0,1,2023,2023
+borrowings,True,BS,dart_ConvertibleBonds,비유동전환사채,0,4,2019,2022
+borrowings,True,BS,-표준계정코드 미사용-,비유동차입금(사채 포함)의 유동성 대체 부분,0,1,2025,2025
+borrowings,True,BS,ifrs-full_NoncurrentFinancialLiabilitiesAtAmortisedCost,사채,0,1,2023,2023
+borrowings,True,BS,-표준계정코드 미사용-,유동 사채,0,1,2023,2023
+borrowings,True,BS,dart_ShortTermBorrowings,유동금융부채,0,1,2015,2015
+borrowings,True,BS,ifrs-full_ShorttermBorrowings,유동성 장기차입금,0,1,2023,2023
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,유동성사채,0,1,2025,2025
+borrowings,True,BS,dart_ConvertibleBonds,장기전환사채,0,1,2022,2022
+borrowings,True,BS,ifrs-full_CurrentPortionOfLongtermBorrowings,장기차입금,0,1,2021,2021
+borrowings,True,BS,ifrs-full_OtherNoncurrentLiabilities,장기차입금,0,1,2023,2023
+borrowings,False,BS,-표준계정코드 미사용-,사채할인발행차금,22,1,2015,2023
+borrowings,False,BS,dart_ShortTermDueFromCustomersForContractWork,미청구공사채권,16,0,2017,2025
+borrowings,False,BS,-표준계정코드 미사용-,사채상환할증금,13,0,2016,2023
+borrowings,False,BS,-표준계정코드 미사용-,채권할인차입금,13,0,2017,2024
+borrowings,False,BS,dart_PresentValueDiscountsLongTermBorrowingsGross,현재가치할인차금,10,0,2015,2021
+borrowings,False,BS,dart_DiscountOnBondsIssued,사채할인발행차금,8,0,2016,2021
+borrowings,False,BS,dart_CurrentPortionOfConvertibleBonds,유동성리스부채,5,0,2019,2023
+borrowings,False,BS,-표준계정코드 미사용-,미청구공사채권,4,0,2015,2016
+borrowings,False,BS,-표준계정코드 미사용-,전환사채상환할증금,4,1,2018,2023
+borrowings,False,BS,dart_RedemptionPremiumOnConvertibleBonds,전환사채상환할증금,4,1,2017,2021
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)사채할인발행차금,3,0,2019,2021
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)장기차입금할증금,3,0,2019,2021
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)장기차입금현재가치할인차금,3,0,2019,2021
+borrowings,False,BS,dart_RedemptionPremiumOnConvertibleBonds,사채상환할증금,3,0,2019,2021
+borrowings,False,BS,-표준계정코드 미사용-,신주인수권부사채할인발행차금,3,1,2021,2023
+borrowings,False,BS,-표준계정코드 미사용-,전환사채할인발행차금,3,6,2018,2023
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)사채 상환할증금,2,1,2019,2021
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)사채상환할증금,2,0,2019,2020
+borrowings,False,BS,-표준계정코드 미사용-,(유동성사채할인발행차금),2,0,2017,2018
+borrowings,False,BS,-표준계정코드 미사용-,교환사채상환할증금,2,2,2020,2023
+borrowings,False,BS,dart_ConvertibleBonds,리스부채사채,2,0,2019,2020
+borrowings,False,BS,-표준계정코드 미사용-,신주인수권부사채상환할증금,2,0,2022,2023
+borrowings,False,BS,dart_DiscountOnConvertibleBonds,전환사채할인발행차금,2,3,2017,2020
+borrowings,False,BS,ifrs-full_OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings,채권할인차입금,2,0,2025,2025
+borrowings,False,BS,ifrs_OtherCurrentFinancialLiabilities,채권할인차입금,2,0,2015,2016
+borrowings,False,BS,-표준계정코드 미사용-,현재가치할인차금(유동성장기차입금),2,0,2017,2018
+borrowings,False,BS,-표준계정코드 미사용-,(교환사채할인발행차금),1,0,2021,2021
+borrowings,False,BS,-표준계정코드 미사용-,(사채할인발행차금),1,0,2021,2021
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)사채 할인발행차금,1,1,2019,2020
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)장기차입금 현재가치할인차금,1,1,2019,2020
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)장기차입금(할증금),1,0,2019,2019
+borrowings,False,BS,ifrs-full_CurrentContractAssets,미청구공사채권,1,0,2025,2025
+borrowings,False,BS,-표준계정코드 미사용-,사채상환 할증금,1,0,2016,2016
+borrowings,False,BS,-표준계정코드 미사용-,사채상환할증금(유동),1,0,2017,2017
+borrowings,False,BS,dart_RedemptionPremiumOnBondWithWarrant,신주인수권부사채상환할증금,1,0,2019,2019
+borrowings,False,BS,-표준계정코드 미사용-,유동성신주인수권부사채상환할증금,1,0,2019,2019
+borrowings,False,BS,dart_CurrentPortionOfConvertibleRedeemablePreferredStockLiabilities,유동성신주인수권부사채상환할증금,1,0,2018,2018
+borrowings,False,BS,-표준계정코드 미사용-,전환사채할인발행차,1,0,2019,2019
+borrowings,False,BS,dart_ShortTermBorrowings,차입금 및 금융리스부채,1,1,2015,2016
+borrowings,False,BS,-표준계정코드 미사용-,(유동성)장기차입금상환할증금,0,1,2020,2020
+borrowings,False,BS,dart_RedemptionPremiumOnBondsIssued,사채상환할증금,0,1,2017,2017
+borrowings,False,BS,-표준계정코드 미사용-,유동성사채할인발행차금,0,1,2015,2015
+borrowings,False,BS,dart_LongTermBorrowingsGross,차입금 및 금융리스부채,0,1,2015,2015
+borrowings,False,BS,ifrs_ShorttermBorrowings,차입금 및 금융리스부채,0,1,2017,2017

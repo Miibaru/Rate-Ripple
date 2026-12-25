@@ -1,0 +1,214 @@
+﻿sj_div,ord,account_id,account_nm,thstrm_amount
+BS,1,ifrs_CurrentAssets,유동자산,3327988658034
+BS,2,ifrs_CashAndCashEquivalents,현금및현금성자산,1089927366772
+BS,13,ifrs_OtherCurrentFinancialAssets,단기금융상품,176913528267
+BS,21,-표준계정코드 미사용-,유동성금융리스채권,18697924338
+BS,22,ifrs_TradeAndOtherCurrentReceivables,매출채권및기타채권,726912778589
+BS,36,-표준계정코드 미사용-,미청구공사,195389095514
+BS,37,-표준계정코드 미사용-,유동성만기보유금융자산,128575000
+BS,38,ifrs_Inventories,재고자산,564705037039
+BS,55,ifrs_CurrentTaxAssets,당기법인세자산,5576237092
+BS,56,-표준계정코드 미사용-,기타유동자산,549738115423
+BS,62,ifrs_NoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleOrAsHeldForDistributionToOwners,매각예정자산,
+BS,65,ifrs_NoncurrentAssets,비유동자산,20628546235817
+BS,66,-표준계정코드 미사용-,장기금융상품,45951391892
+BS,81,-표준계정코드 미사용-,장기매출채권및기타채권,239169081
+BS,82,-표준계정코드 미사용-,매도가능금융자산,219456307268
+BS,83,-표준계정코드 미사용-,만기보유금융자산,1000960000
+BS,84,-표준계정코드 미사용-,금융리스채권,49720870845
+BS,85,ifrs_InvestmentAccountedForUsingEquityMethod,관계기업및공동기업투자,24386722913
+BS,86,ifrs_PropertyPlantAndEquipment,유형자산,17873281888136
+BS,126,ifrs_InvestmentProperty,투자부동산,324881159815
+BS,127,ifrs_IntangibleAssetsOtherThanGoodwill,무형자산,405030238705
+BS,146,-표준계정코드 미사용-,파생상품자산,26782942
+BS,147,-표준계정코드 미사용-,기타금융자산,329751206331
+BS,148,ifrs_DeferredTaxAssets,이연법인세자산,1107328642460
+BS,149,ifrs_OtherNoncurrentNonfinancialAssets,기타비유동자산,247490895429
+BS,166,ifrs_Assets,자산총계,23956534893851
+BS,168,ifrs_CurrentLiabilities,유동부채,9131118134895
+BS,169,ifrs_TradeAndOtherCurrentPayables,매입채무및기타채무,846151982880
+BS,177,dart_ShortTermBorrowings,단기차입금,1167972249755
+BS,178,-표준계정코드 미사용-,단기사채,336230052427
+BS,179,ifrs_CurrentPortionOfLongtermBorrowings,유동성장기부채,3460677215765
+BS,180,-표준계정코드 미사용-,유동성금융리스부채,1714469739067
+BS,181,-표준계정코드 미사용-,유동성파생상품부채,
+BS,182,ifrs_CurrentProvisions,유동성충당부채,5431251600
+BS,191,-표준계정코드 미사용-,초과청구공사,24695606705
+BS,192,ifrs_CurrentTaxLiabilities,당기법인세부채,3747417659
+BS,193,ifrs_OtherCurrentFinancialLiabilities,기타유동부채,1571742619037
+BS,197,ifrs_NoncurrentLiabilities,비유동부채,12951066676988
+BS,198,dart_LongTermTradeAndOtherNonCurrentPayables,장기매입채무및기타채무,30272856071
+BS,209,dart_LongTermBorrowingsGross,장기차입금,1016089495561
+BS,210,-표준계정코드 미사용-,사채,83168536576
+BS,211,-표준계정코드 미사용-,자산유동화차입금,1731951710739
+BS,212,-표준계정코드 미사용-,채무인수장기차입금,
+BS,213,-표준계정코드 미사용-,금융리스부채,6774325561446
+BS,214,dart_PostemploymentBenefitObligations,순확정급여부채,1126332053694
+BS,217,ifrs_NoncurrentProvisions,충당부채,178674004088
+BS,226,-표준계정코드 미사용-,이연수익,1868288042684
+BS,227,-표준계정코드 미사용-,파생상품부채,39725206005
+BS,228,ifrs_DeferredTaxLiabilities,이연법인세부채,25748114299
+BS,229,ifrs_OtherNoncurrentNonfinancialLiabilities,기타비유동부채,76491095825
+BS,233,ifrs_Liabilities,부채총계,22082184811883
+BS,235,dart_ContributedEquity,납입자본,369752690000
+BS,236,ifrs_IssuedCapital,자본금,369752690000
+BS,237,dart_IssuedCapitalOfCommonStock,보통주자본금,364198720000
+BS,238,dart_IssuedCapitalOfPreferredStock,우선주자본금,5553970000
+BS,240,-표준계정코드 미사용-,기타불입자본,1198373945664
+BS,241,-표준계정코드 미사용-,기타자본구성요소,385435898433
+BS,242,ifrs_RetainedEarnings,이익잉여금(결손금),-192876880806
+BS,251,-표준계정코드 미사용-,매각예정자산과 관련하여 자본으로 직접 인식된 금액,
+BS,253,ifrs_NoncontrollingInterests,비지배지분,113664428677
+BS,254,ifrs_Equity,자본총계,1874350081968
+BS,255,ifrs_EquityAndLiabilities,부채및자본총계,23956534893851
+CF,0,ifrs_CashFlowsFromUsedInOperatingActivities,영업활동으로 인한 현금흐름,2806255596801
+CF,146,-표준계정코드 미사용-,영업활동에서 창출된 현금흐름,2795093838559
+CF,147,-표준계정코드 미사용-,당기순손실,-556844430587
+CF,148,-표준계정코드 미사용-,현금의 유출이 없는 비용 등의 가산,3901220065714
+CF,149,-표준계정코드 미사용-,임차기정비충당부채전입액,33211953956
+CF,150,-표준계정코드 미사용-,퇴직급여,153301778441
+CF,151,-표준계정코드 미사용-,감가상각비,1698252161145
+CF,152,-표준계정코드 미사용-,무형자산상각비,53256614004
+CF,153,-표준계정코드 미사용-,대손상각비,1887405580
+CF,154,-표준계정코드 미사용-,이자비용,406823205088
+CF,155,-표준계정코드 미사용-,파생상품평가손실,59760856456
+CF,156,-표준계정코드 미사용-,지분법손실,112267348951
+CF,157,-표준계정코드 미사용-,외화환산손실,375854242834
+CF,158,-표준계정코드 미사용-,외환차손,53536876991
+CF,159,-표준계정코드 미사용-,기타의 대손상각비,15914971314
+CF,160,-표준계정코드 미사용-,유형자산처분손실,214504161948
+CF,161,-표준계정코드 미사용-,무형자산처분손실,1081233770
+CF,162,-표준계정코드 미사용-,무형자산손상차손,7992411980
+CF,163,-표준계정코드 미사용-,매각예정자산처분손실,26836122700
+CF,164,-표준계정코드 미사용-,유형자산손상차손,72885540867
+CF,165,-표준계정코드 미사용-,유형자산재평가손실,1715337
+CF,166,-표준계정코드 미사용-,매도가능금융자산처분손실,109036150
+CF,167,-표준계정코드 미사용-,매도가능금융자산손상차손,255245600966
+CF,168,-표준계정코드 미사용-,관계기업투자처분손실,8504520186
+CF,169,-표준계정코드 미사용-,관계기업투자손상차손,333797733185
+CF,170,-표준계정코드 미사용-,순공정가치평가손실,
+CF,171,-표준계정코드 미사용-,기타비용,16194573865
+CF,172,-표준계정코드 미사용-,현금의 유입이 없는 수익 등의 차감,-452056301318
+CF,173,-표준계정코드 미사용-,이자수익,-28787452220
+CF,174,-표준계정코드 미사용-,배당금수익,-3865139008
+CF,175,-표준계정코드 미사용-,파생상품평가이익,-26782942
+CF,176,-표준계정코드 미사용-,지분법이익,
+CF,177,-표준계정코드 미사용-,외화환산이익,-158277900847
+CF,178,-표준계정코드 미사용-,대손충당금환입,
+CF,179,-표준계정코드 미사용-,기타의 대손충당금환입,-617514735
+CF,180,-표준계정코드 미사용-,유형자산처분이익,-26877573457
+CF,181,-표준계정코드 미사용-,매각예정자산처분이익,-954835474
+CF,182,-표준계정코드 미사용-,무형자산처분이익,-101350184
+CF,183,-표준계정코드 미사용-,매도가능금융자산처분이익,-1229548789
+CF,184,-표준계정코드 미사용-,관계기업투자손상차손환입,
+CF,185,-표준계정코드 미사용-,염가매수차익,
+CF,186,-표준계정코드 미사용-,법인세수익,-160555543917
+CF,187,-표준계정코드 미사용-,기타,-70762659745
+CF,188,-표준계정코드 미사용-,순운전자본의변동,-97225495250
+CF,189,-표준계정코드 미사용-,매출채권의 감소(증가),-25081847901
+CF,190,-표준계정코드 미사용-,기타채권의 감소(증가),15340464324
+CF,191,-표준계정코드 미사용-,미청구공사 감소(증가),-38802768593
+CF,192,-표준계정코드 미사용-,재고자산의 감소(증가),-73390708026
+CF,193,-표준계정코드 미사용-,파생상품자산의 감소,
+CF,194,-표준계정코드 미사용-,선급금의 증가,-26989707120
+CF,195,-표준계정코드 미사용-,선급비용의 감소(증가),32739725356
+CF,196,-표준계정코드 미사용-,장기선급금의 감소(증가),
+CF,197,-표준계정코드 미사용-,장기선급비용의 감소,
+CF,198,-표준계정코드 미사용-,매입채무의 증가(감소),-441109855
+CF,199,-표준계정코드 미사용-,미지급금의 증가(감소),-58484884209
+CF,200,-표준계정코드 미사용-,미지급비용의 증가(감소),3895106897
+CF,201,-표준계정코드 미사용-,선수금의 증가(감소),149739579040
+CF,202,-표준계정코드 미사용-,선수수익의 증가,48805689646
+CF,203,-표준계정코드 미사용-,초과청구공사의 증가(감소),-69606318992
+CF,204,-표준계정코드 미사용-,파생상품부채의 감소,-90592120837
+CF,205,-표준계정코드 미사용-,기타유동부채의 증가,
+CF,206,-표준계정코드 미사용-,사외적립자산의 감소(증가),-6517543494
+CF,207,-표준계정코드 미사용-,퇴직금의 지급,-99092011776
+CF,208,-표준계정코드 미사용-,확정급여부채의 승계,694741985
+CF,209,-표준계정코드 미사용-,충당부채의 감소,-44469686364
+CF,210,-표준계정코드 미사용-,이연수익의 증가,169960501301
+CF,211,-표준계정코드 미사용-,기타비유동부채의 증가,1210341319
+CF,212,-표준계정코드 미사용-,기타,13857062049
+CF,213,ifrs_InterestReceivedClassifiedAsOperatingActivities,이자의 수취,17932033223
+CF,214,ifrs_DividendsReceivedClassifiedAsOperatingActivities,배당금의 수취,3598398258
+CF,215,ifrs_IncomeTaxesPaidRefundClassifiedAsOperatingActivities,법인세의 납부,10368673239
+CF,218,ifrs_CashFlowsFromUsedInInvestingActivities,투자활동으로 인한 현금흐름,-873500480753
+CF,222,dart_ProceedsFromSalesOfShortTermFinancialInstruments,단기금융상품의 순증감,9047768523
+CF,226,-표준계정코드 미사용-,금융리스채권의 회수,17623821319
+CF,227,-표준계정코드 미사용-,유동성매도가능금융자산의 감소,
+CF,228,-표준계정코드 미사용-,유동성만기보유금융자산의 감소,-2008307089
+CF,229,dart_ProceedsFromSalesOfLongTermFinancialInstruments,장기금융상품의 순증감,-803878785
+CF,230,dart_PurchaseOfAvailableForSaleFinancialAssets,매도가능금융자산의 취득,91742484680
+CF,231,dart_ProceedsFromSalesOfAvailableForSaleFinancialAssets,매도가능금융자산의 처분,1839011264
+CF,232,dart_PurchaseOfFinancialAssetsHeldToMaturity,만기보유금융자산의 취득,25105000
+CF,233,-표준계정코드 미사용-,종속기업투자의 처분,
+CF,234,dart_ProceedsFromSalesOfShortTermLoansAndReceivables,단기대여금의 순증감,-26132679
+CF,235,dart_ProceedsFromSalesOfLongTermLoansAndReceivables,장기대여금의 순증감,-9661400
+CF,236,-표준계정코드 미사용-,유형자산 및 투자부동산의 처분,271928773541
+CF,237,-표준계정코드 미사용-,유형자산 및 투자부동산의 취득,1145144671487
+CF,238,-표준계정코드 미사용-,매각예정자산의 처분,49473982300
+CF,239,ifrs_ProceedsFromSalesOfIntangibleAssetsClassifiedAsInvestingActivities,무형자산의 처분,2256251259
+CF,240,ifrs_PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities,무형자산의 취득,1094768090
+CF,241,-표준계정코드 미사용-,만기보유금융자산의 감소,
+CF,242,dart_ProceedsFromSalesOfInvestmentsInAssociates,관계기업투자의 처분,
+CF,243,dart_DecreaseInGuaranteeDeposits,보증금의 감소,203918363178
+CF,244,dart_IncreaseInGuaranteeDeposits,보증금의 증가,168799700938
+CF,245,-표준계정코드 미사용-,영업양수도로 인한 현금 유입(유출)액,20227601481
+CF,246,dart_PurchaseOfInvestmentsInAssociates,관계기업투자의 취득,
+CF,247,dart_PurchaseOfInvestmentsInSubsidiaries,종속기업투자의 취득,
+CF,303,-표준계정코드 미사용-,기타투자활동으로 인한 현금유입(유출)액,293859492
+CF,363,ifrs_CashFlowsFromUsedInFinancingActivities,재무활동으로 인한 현금흐름,-1829310977942
+CF,365,dart_ProceedsFromShortTermBorrowings,단기차입금의 순증감,266428624101
+CF,367,-표준계정코드 미사용-,단기사채의 발행,338365040521
+CF,368,-표준계정코드 미사용-,유동성장기부채의 상환,3238848401904
+CF,369,-표준계정코드 미사용-,유동성리스부채의 상환,1299626659384
+CF,370,dart_RepaymentsOfLongTermBorrowings,장기차입금의 상환,3960250000
+CF,371,dart_ProceedsFromLongTermBorrowings,장기차입금의 차입,606128700000
+CF,372,-표준계정코드 미사용-,사채의 발행,538298260982
+CF,373,-표준계정코드 미사용-,자산유동화차입금의 차입,1385008727006
+CF,374,-표준계정코드 미사용-,신종자본증권 발행,
+CF,375,ifrs_ProceedsFromIssuingShares,유상증자,3513800970
+CF,376,-표준계정코드 미사용-,채무인수장기차입금의 상환,913481012
+CF,377,ifrs_DividendsPaidClassifiedAsFinancingActivities,배당금의지급,990542062
+CF,378,-표준계정코드 미사용-,신종자본증권의 배당금 지급,22344375000
+CF,379,ifrs_InterestPaidClassifiedAsFinancingActivities,이자의 지급,400349616702
+CF,380,ifrs_OtherInflowsOutflowsOfCashClassifiedAsFinancingActivities,기타 재무활동으로 인한 순현금유출입,-20805458
+CF,394,ifrs_IncreaseDecreaseInCashAndCashEquivalentsBeforeEffectOfExchangeRateChanges,현금및현금성자산의 순증감,103444138106
+CF,396,dart_CashAndCashEquivalentsAtBeginningOfPeriodCf,기초 현금및현금성자산,967481407720
+CF,397,ifrs_EffectOfExchangeRateChangesOnCashAndCashEquivalents,외화표시 현금및현금성자산의 환율변동효과,19001820946
+CF,398,-표준계정코드 미사용-,연결범위변동으로 인한 현금및현금성자산의 증감,
+CF,399,dart_CashAndCashEquivalentsAtEndOfPeriodCf,기말 현금및현금성자산,1089927366772
+CIS,0,ifrs_Revenue,매출,11731852588629
+CIS,8,ifrs_CostOfSales,매출원가,9435221360181
+CIS,16,ifrs_GrossProfit,매출총이익,2296631228448
+CIS,17,dart_TotalSellingGeneralAdministrativeExpenses,판매비와관리비,1175822057924
+CIS,42,dart_OperatingIncomeLoss,영업이익,1120809170524
+CIS,43,ifrs_FinanceIncome,금융수익,51443446042
+CIS,46,ifrs_FinanceCosts,금융비용,558649498188
+CIS,48,ifrs_ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod,지분법이익(손실),-112267348951
+CIS,49,dart_OtherGains,기타영업외수익,510958243203
+CIS,63,dart_OtherLosses,기타영업외비용,1729693987134
+CIS,83,ifrs_ProfitLossBeforeTax,법인세비용차감전순손실,-717399974504
+CIS,84,ifrs_IncomeTaxExpenseContinuingOperations,법인세수익,-160555543917
+CIS,85,ifrs_ProfitLossFromContinuingOperations,계속영업이익(손실),-556844430587
+CIS,86,ifrs_ProfitLossFromDiscontinuedOperations,중단영업이익(손실),
+CIS,87,ifrs_ProfitLoss,당기순손실,-556844430587
+CIS,88,ifrs_OtherComprehensiveIncome,기타포괄손익,-58477586896
+CIS,89,dart_OtherComprehensiveIncomeThatWillNotBeReclassifiedToProfitOrLossNetOfTax,1. 후속적으로 당기손익으로 재분류되지 않는 항목,-39279038483
+CIS,90,dart_OtherComprehensiveIncomeNetOfTaxGainsLossesOnRemeasurementsOfDefinedBenefitPlans,순확정급여부채 재측정요소,-37938740548
+CIS,92,-표준계정코드 미사용-,지분법이익잉여금,-6173178
+CIS,93,-표준계정코드 미사용-,자산재평가잉여금,-1334124757
+CIS,99,dart_OtherComprehensiveIncomeThatWillBeReclassifiedToProfitOrLossNetOfTax,2. 후속적으로 당기손익으로 재분류될 수 있는 항목,-19198548413
+CIS,100,ifrs_OtherComprehensiveIncomeNetOfTaxAvailableforsaleFinancialAssets,매도가능금융자산평가손실,-6791438084
+CIS,103,-표준계정코드 미사용-,(부의)지분법자본변동,-42064380024
+CIS,104,ifrs_OtherComprehensiveIncomeNetOfTaxCashFlowHedges,파생상품평가이익(손실),
+CIS,108,ifrs_OtherComprehensiveIncomeNetOfTaxExchangeDifferencesOnTranslation,해외사업환산이익(손실),29657269695
+CIS,115,ifrs_ComprehensiveIncome,총포괄손익,-615322017483
+CIS,117,ifrs_ProfitLossAttributableToOwnersOfParent,지배기업의 소유주,-564881980538
+CIS,118,ifrs_ProfitLossAttributableToNoncontrollingInterests,비지배지분,8037549951
+CIS,120,ifrs_ComprehensiveIncomeAttributableToOwnersOfParent,지배기업의 소유주,-622009458253
+CIS,121,ifrs_ComprehensiveIncomeAttributableToNoncontrollingInterests,비지배지분,6687440770
+CIS,124,ifrs_BasicEarningsLossPerShareFromContinuingOperations,보통주 기본및희석주당순손실,-7639
+CIS,126,-표준계정코드 미사용-,우선주 기본및희석주당순손실,-7589
+CIS,131,-표준계정코드 미사용-,보통주 기본및희석주당순손실,-7639
+CIS,132,-표준계정코드 미사용-,우선주 기본및희석주당순손실,-7589
