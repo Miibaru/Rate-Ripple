@@ -24,6 +24,7 @@ FINANCIAL_ITEMS_PATH = PROCESSED / "dart_review" / "financial_items.csv"
 TIMING_PATH = PROCESSED / "transmission_timing.csv"
 SHARE_PATH = PROCESSED / "firm_risk_share.csv"
 EXCLUDED_PATH = PROCESSED / "firm_risk_excluded.csv"
+PROFILE_PATH = PROCESSED / "firm_risk_profile.csv"
 
 SHOCKS_PP = (0, 1, 2)  # 금리 상승 폭 (%p)
 YEARS_IN_ROW = 3
@@ -156,6 +157,40 @@ def run_variants(firm_year: pd.DataFrame, financial: pd.DataFrame, holding_codes
     return pd.concat(frames, ignore_index=True)[cols]
 
 
+def profile_marginal(df: pd.DataFrame) -> pd.DataFrame:
+    """기준 결과의 한계기업이 해마다 어떤 기업인지 센다 (해석용).
+
+    n_stayed·n_entered·n_left 는 전년과 비교해 남은·들어온·빠진 기업(첫해는 빈칸), n_loss_3y 는 3년 모두 영업손실인 기업이다.
+    n_added_1pp 는 금리 +1%p 에서 새로 한계기업이 되는 기업, n_added_near 는 그중 3년 가운데 한 해만 1 이상이던 기업이다.
+    """
+    keys = pd.MultiIndex.from_frame(df[["corp_code", "year"]])
+    now, up = (judge_reports(df, shock / 100).set_index(keys) for shock in (0, 1))
+    loss = pd.Series((df["op_income"] < 0).to_numpy(), index=keys)
+
+    def count_3y(flags: pd.Series, codes: set[str], year: int) -> pd.Series:
+        """기업마다 최근 3년 중 flags 가 참인 해를 센다."""
+        return pd.Series({c: sum(bool(flags[(c, year - k)]) for k in range(YEARS_IN_ROW)) for c in codes}, dtype="int64")
+
+    def marginal_codes(table: pd.DataFrame, year: int) -> set[str]:
+        return set(table.loc[table["marginal"] & (table["year"] == year), "corp_code"])
+
+    rows = []
+    for year in sorted(now.loc[now["has_3y"], "year"].unique()):
+        codes, before = marginal_codes(now, year), marginal_codes(now, year - 1)
+        added = marginal_codes(up, year) - codes
+        rows.append({
+            "year": year, "n_marginal": len(codes), "n_stayed": len(codes & before),
+            "n_entered": len(codes - before), "n_left": len(before - codes),
+            "n_loss_3y": int((count_3y(loss, codes, year) == YEARS_IN_ROW).sum()),
+            "n_added_1pp": len(added),
+            "n_added_near": int((count_3y(now["below"], added, year) == YEARS_IN_ROW - 1).sum()),
+        })
+    out = pd.DataFrame(rows)
+    moves = ["n_stayed", "n_entered", "n_left"]
+    out[moves] = out[moves].astype("Int64").where(out["year"] > out["year"].min())
+    return out
+
+
 def print_results(shares: pd.DataFrame) -> None:
     """기준 결과의 연도별 비중과, 비교 6가지의 마지막 해·기간 평균 비중을 출력한다."""
     main_rows = shares[shares["variant"] == "main"]
@@ -190,7 +225,13 @@ def main() -> None:
     financial.to_csv(EXCLUDED_PATH, index=False, encoding="utf-8-sig")
     shares.to_csv(SHARE_PATH, index=False, encoding="utf-8-sig")
     print_results(shares)
-    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}")
+
+    base, _ = apply_variant(firm_year, "main", financial, holding_codes, pass_through)
+    profile = profile_marginal(base)
+    profile.to_csv(PROFILE_PATH, index=False, encoding="utf-8-sig")
+    print("\n=== 기준: 한계기업의 구성 (개) ===")
+    print(profile.to_string(index=False))
+    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}, {PROFILE_PATH}")
 
 
 if __name__ == "__main__":
