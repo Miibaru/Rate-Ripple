@@ -85,4 +85,6 @@ year
   차입금이 음수: 3건
   추정 차입금에 상한을 적용함: 60건
 
-저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_firm_year.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_review.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_checks.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/borrowings_review.csv
+금융업 항목이 있는 보고서 (financial_items.csv): 147건, 29개 기업
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_firm_year.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_review.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_checks.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/borrowings_review.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/financial_items.csv
