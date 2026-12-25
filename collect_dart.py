@@ -137,6 +137,7 @@ DEBT_ADJUSTMENT_PATTERN = "할인|할증|조정|차금"  # 차입금·사채 금
 NO_DEBT = "NO_DEBT"  # 차입금도 이자도 없어 이자를 0으로 둠
 # 차입금 출처: 차입금·사채 줄 / '금융부채'로 적은 줄 / 줄도 이자도 없어 0으로 둠. 찾지 못하면 NONE 이다.
 DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE = "DEBT", "FIN_LIAB", "ZERO", "NONE"
+DEBT_ESTIMATED = "EST"  # 줄은 없는데 이자가 있어, 이자 ÷ 그해 중앙값 이자율로 어림함
 # 이자 ÷ 차입금이 이 범위를 벗어나면 확인한다 (점검용 기준이며 값을 바꾸지는 않는다)
 INTEREST_RATE_RANGE = (0.005, 0.2)
 BLANK_AMOUNTS = ("", "-")
@@ -2337,6 +2338,23 @@ def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def estimate_borrowings(firm_year: pd.DataFrame) -> pd.DataFrame:
+    """이자는 있는데 차입금 줄이 없는 보고서의 차입금을 어림한다 (사용자 확정, 2026-12-25).
+
+    추정 차입금 = 이자 ÷ 그해 중앙값 이자율. 중앙값은 차입금과 이자가 모두 있는 보고서로 구한다.
+    사채는 어림할 수 없어 bonds 는 비워 둔다.
+    """
+    out = firm_year.copy()
+    interest, debt = out["interest_used"].astype("Float64"), out["borrowings"].astype("Float64")
+    known = ((interest > 0) & (debt > 0)).fillna(False)
+    median_rate = (interest / debt)[known].groupby(out.loc[known, "year"]).median()
+    estimated = interest / out["year"].map(median_rate).astype("Float64")
+    missing = (out["borrowings_source"] == DEBT_NONE) & estimated.notna() & (interest > 0).fillna(False)
+    out.loc[missing, "borrowings"] = estimated[missing].round().astype("Int64")
+    out.loc[missing, "borrowings_source"] = DEBT_ESTIMATED
+    return out
+
+
 def export_borrowings_review(
     firm_year: pd.DataFrame, reasons: dict[str, pd.Index], rows: pd.DataFrame, out_path: Path | None = None,
 ) -> pd.DataFrame:
@@ -2356,7 +2374,7 @@ def export_borrowings_review(
 
     reasons = {
         "차입금은 있는데 이자가 없거나 0": where((debt > 0) & (interest == 0)),
-        "이자는 있는데 차입금 줄이 없음": where(debt.isna() & (interest > 0)),
+        "이자는 있는데 차입금 줄이 없음": where(d["borrowings_source"].isin([DEBT_NONE, DEBT_ESTIMATED])),
         "차입금은 0인데 이자가 있음": where((debt == 0) & (interest > 0)),
         "줄도 이자도 없어 0으로 둠": where(d["borrowings_source"] == DEBT_ZERO),
         "차입금이 부채총계보다 큼": where(debt > d["liabilities"].astype("Float64")),
@@ -2365,7 +2383,7 @@ def export_borrowings_review(
         **reasons,
     }
     # 차입금 줄이 없거나 이자에 비해 차입금이 적으면, 다른 부채 줄에 차입금이 섞였는지 볼 수 있게 함께 적는다
-    unsure = where(debt.isna() | (d["borrowings_source"] == DEBT_ZERO) | (d["interest_rate"] > high))
+    unsure = where(~d["borrowings_source"].isin([DEBT_LINES, DEBT_FIN_LIABILITIES]) | (d["interest_rate"] > high))
     d = d.join(describe_debt_lines(rows, unsure))
     cols = ["reason", "year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used",
             "interest_source", "borrowings", "borrowings_source", "interest_rate", "liabilities", "lines", "other_lines"]
@@ -2379,10 +2397,11 @@ def _print_borrowings(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
     """차입금 출처, 이자 ÷ 차입금 분포, 확인할 보고서 수를 출력한다."""
     source = firm_year["borrowings_source"]
     print("\n=== 연도별 차입금 출처 ===")
-    print("DEBT 차입금·사채 줄 / FIN_LIAB '금융부채' 줄 / ZERO 줄도 이자도 없어 0 / NONE 이자는 있는데 줄이 없음")
+    print("DEBT 차입금·사채 줄 / FIN_LIAB '금융부채' 줄 / ZERO 줄도 이자도 없어 0 / "
+          "EST 줄은 없고 이자만 있어 추정 / NONE 없음")
     by_year = pd.DataFrame({
         "year": firm_year["year"], "reports": 1,
-        **{name: source == name for name in (DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE)},
+        **{name: source == name for name in (DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_ESTIMATED, DEBT_NONE)},
         "no_debt": (firm_year["borrowings"] == 0).fillna(False),
         "mixed": firm_year["debt_mixed"],
     }).groupby("year").sum()
@@ -2390,8 +2409,9 @@ def _print_borrowings(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
     print(by_year.reset_index().to_string(index=False))
 
     both = (firm_year["borrowings"] > 0).fillna(False) & (firm_year["interest_used"] > 0).fillna(False)
+    both &= source != DEBT_ESTIMATED
     rate = firm_year.loc[both, "interest_used"].astype(float) / firm_year.loc[both, "borrowings"].astype(float) * 100
-    print("\n=== 이자 ÷ 연말 차입금 (%) ===")
+    print("\n=== 이자 ÷ 연말 차입금 (%), 추정한 보고서 제외. 50% 열이 추정에 쓴 중앙값 이자율 ===")
     if not rate.empty:
         table = rate.groupby(firm_year.loc[both, "year"]).describe(percentiles=[0.1, 0.25, 0.5, 0.75, 0.9])
         print(table[["count", "10%", "25%", "50%", "75%", "90%"]].round(2).to_string())
@@ -2472,10 +2492,10 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
         extracted, review = build_firm_year(reports, matched)
         # 점검은 정정하기 전 값으로 해서, 정정한 보고서가 점검에 걸리는지도 함께 확인한다
         suspects = find_suspects(extracted, collect_check_amounts(accounts, matched, reports.index))
-        firm_year, corrections = apply_corrections(extracted, load_corrections())
         debt_rows = load_debt_rows(accounts)
         borrowings, reasons = build_borrowings(debt_rows, reports.index)
-        firm_year = fill_no_debt(firm_year.join(borrowings))
+        firm_year, corrections = apply_corrections(extracted.join(borrowings), load_corrections())
+        firm_year = estimate_borrowings(fill_no_debt(firm_year))
 
         currency = pd.read_sql_query(
             "SELECT corp_code, bsns_year AS year, fs_div, currency FROM dart_fetch_log WHERE status = '000'", con
