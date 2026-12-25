@@ -22,11 +22,23 @@ year  reports  op_income  IS  CF_ADJ  CF_PAID  NONE  both
   차이가 10% 이내 58.2%, 절반 미만만 지급 9.4%
 
 연도에 따라 이자 기준(비용/현금)이 바뀌는 기업: 145/815개
-이자가 0으로 적힌 보고서: 78건
+이자가 0으로 적힌 보고서: 77건
 확인할 보고서 (extract_review.csv):
   금액이 여러 개 — interest_expense_cf: 1건
   금액이 여러 개 — interest_paid: 56건
   금액이 여러 개 — op_income: 1건
   영업손실인데 금액이 양수 — op_income: 3건
 
-저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_firm_year.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_review.csv
+=== 원문 오류 정정 (dart_corrections.csv) ===
+  5건 중 5건 적용
+
+=== 원문 오류 점검: 보고서 8035건 (extract_checks.csv) ===
+  이자 지급은 음수가 아닌데 이자·배당 수취가 음수: 41건 (정정표에 있는 것 0건)
+  이자가 없거나 0인데 차입·발행이 음수: 3건 (정정표에 있는 것 1건)
+  이자가 금융비용보다 훨씬 큼: 51건 (정정표에 있는 것 1건)
+  이자가 금융비용보다 훨씬 작음: 172건 (정정표에 있는 것 2건)
+  영업이익 부호가 계산한 값과 반대: 1건 (정정표에 있는 것 1건)
+  영업이익과 계산한 값의 부호가 다름 (금액도 다름): 30건 (정정표에 있는 것 0건)
+  겹치는 것을 빼면 297건, 이 중 정정표에 없는 것 292건
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_firm_year.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_review.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/extract_checks.csv
