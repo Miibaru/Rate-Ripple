@@ -1,0 +1,204 @@
+
+--- (주)대한항공 2016 연결재무제표 (계정 213행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20170331004822
+[영업이익]
+  CIS 영업이익 | dart_OperatingIncomeLoss | 1,120,809,170,524
+  CIS 계속영업이익(손실) | ifrs_ProfitLossFromContinuingOperations | -556,844,430,587 (이름 때문에 후보에서 제외)
+  CIS 중단영업이익(손실) | ifrs_ProfitLossFromDiscontinuedOperations | (빈칸) (이름 때문에 후보에서 제외)
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의 지급 | ifrs_InterestPaidClassifiedAsFinancingActivities | 400,349,616,702
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 | -표준계정코드 미사용- | 406,823,205,088
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융비용 | ifrs_FinanceCosts | 558,649,498,188
+[차입금·사채]
+  BS 단기차입금 | dart_ShortTermBorrowings | 1,167,972,249,755
+  BS 단기사채 | -표준계정코드 미사용- | 336,230,052,427
+  BS 유동성장기부채 | ifrs_CurrentPortionOfLongtermBorrowings | 3,460,677,215,765
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 1,016,089,495,561
+  BS 사채 | -표준계정코드 미사용- | 83,168,536,576
+  BS 자산유동화차입금 | -표준계정코드 미사용- | 1,731,951,710,739
+  BS 채무인수장기차입금 | -표준계정코드 미사용- | (빈칸)
+
+--- (주)대한항공 2024 연결재무제표 (계정 209행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250318001334
+[영업이익]
+  CIS 영업이익(손실) | dart_OperatingIncomeLoss | 2,110,200,077,994
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의 지급 | ifrs-full_InterestPaidClassifiedAsFinancingActivities | 545,256,660,511
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 | dart_AdjustmentsForInterestExpenses | 514,159,242,273
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융비용 | ifrs-full_FinanceCosts | 596,800,896,688
+[차입금·사채]
+  BS 단기차입금 | -표준계정코드 미사용- | 2,517,021,740,000
+  BS 유동성장기부채 | ifrs-full_LongtermBorrowings | 2,541,418,556,700
+  BS 장기차입금 | -표준계정코드 미사용- | 1,819,300,917,987
+  BS 자산유동화차입금 | -표준계정코드 미사용- | 158,439,252,418
+  BS 사채 | ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued | 1,463,107,639,009
+
+--- 영진약품(주) 2016 개별재무제표 (계정 86행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20170529000120
+[영업이익]
+  CIS 영업이익(손실) | dart_OperatingIncomeLoss | 5,454,133,545
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자지급 | ifrs_InterestPaidClassifiedAsFinancingActivities | 792,030,897
+[참고: 현금흐름표 조정 항목의 이자비용] 관련 계정 없음
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융원가 | ifrs_FinanceCosts | 787,473,345
+[차입금·사채]
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 12,458,333,338
+  BS 단기차입금 | dart_ShortTermBorrowings | 9,500,000,000
+  BS 유동성장기차입금 | ifrs_CurrentPortionOfLongtermBorrowings | 616,766,662
+
+--- 영진약품(주) 2024 개별재무제표 (계정 86행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814000584
+[영업이익]
+  CIS 영업이익(손실) | dart_OperatingIncomeLoss | 8,721,997,142
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의 지급 | ifrs-full_InterestPaidClassifiedAsFinancingActivities | 1,086,315,356
+[참고: 현금흐름표 조정 항목의 이자비용] 관련 계정 없음
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융원가 | ifrs-full_FinanceCosts | 5,271,475,021
+[차입금·사채]
+  BS 유동성전환사채 | dart_CurrentPortionOfConvertibleBonds | 27,388,251,019
+  BS 단기차입금 | ifrs-full_Borrowings | (빈칸)
+  BS 유동성장기차입금 | ifrs-full_CurrentPortionOfLongtermBorrowings | 32,500,000,000
+  BS 전환사채 | dart_ConvertibleBonds | (빈칸)
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 4,500,000,000
+
+--- (주)LG 2016 연결재무제표 (계정 209행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20170331004986
+[영업이익]
+  IS 영업이익(손실) | dart_OperatingIncomeLoss | 1,344,692,000,000
+  IS 계속영업이익 | ifrs_ProfitLossFromContinuingOperations | 1,092,486,000,000 (이름 때문에 후보에서 제외)
+  IS 중단영업손익 | ifrs_ProfitLossFromDiscontinuedOperations | -1,228,000,000 (이름 때문에 후보에서 제외)
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자비용 지급 | -표준계정코드 미사용- | 56,695,000,000
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 | -표준계정코드 미사용- | 74,856,000,000
+  CF 이자비용 지급 | -표준계정코드 미사용- | 56,695,000,000 (이름 때문에 후보에서 제외)
+[참고: 금융비용(이자 외 항목 포함)]
+  IS 금융비용 | -표준계정코드 미사용- | 99,046,000,000
+[차입금·사채]
+  BS 단기차입금 | dart_ShortTermBorrowings | 190,795,000,000
+  BS 유동성장기차입금 | ifrs_CurrentPortionOfLongtermBorrowings | 506,975,000,000
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 1,179,800,000,000
+
+--- (주)LG 2024 연결재무제표 (계정 202행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250318001070
+[영업이익]
+  IS 영업이익 | dart_OperatingIncomeLoss | 966,842,000,000
+  IS 법인세비용차감전계속영업이익 | ifrs-full_ProfitLossBeforeTax | 1,007,098,000,000 (이름 때문에 후보에서 제외)
+  IS 계속영업이익 | ifrs-full_ProfitLossFromContinuingOperations | 790,478,000,000 (이름 때문에 후보에서 제외)
+  IS 중단영업손익 | ifrs-full_ProfitLossFromDiscontinuedOperations | (빈칸) (이름 때문에 후보에서 제외)
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자비용 지급 | ifrs-full_InterestPaidClassifiedAsOperatingActivities | 26,578,000,000
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 | dart_AdjustmentsForInterestExpenses | 26,996,000,000
+  CF 이자비용 지급 | ifrs-full_InterestPaidClassifiedAsOperatingActivities | 26,578,000,000 (이름 때문에 후보에서 제외)
+[참고: 금융비용(이자 외 항목 포함)]
+  IS 금융비용 | ifrs-full_FinanceCosts | 33,791,000,000
+[차입금·사채]
+  BS 유동성장기차입금 | ifrs-full_CurrentPortionOfLongtermBorrowings | 160,315,000,000
+  BS 단기차입금 | ifrs-full_ShorttermBorrowings | 5,515,000,000
+  BS 장기차입금 | ifrs-full_LongtermBorrowings | 389,693,000,000
+
+--- 삼성전자(주) 2016 연결재무제표 (계정 121행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20170331004518
+[영업이익]
+  IS 영업이익(손실) | dart_OperatingIncomeLoss | 29,240,672,000,000
+  IS 계속영업이익(손실) | ifrs_ProfitLossFromContinuingOperations | 22,726,092,000,000 (이름 때문에 후보에서 제외)
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의 지급 | ifrs_InterestPaidClassifiedAsOperatingActivities | 443,838,000,000
+[참고: 현금흐름표 조정 항목의 이자비용] 관련 계정 없음
+[참고: 금융비용(이자 외 항목 포함)]
+  IS 금융비용 | ifrs_FinanceCosts | 10,706,613,000,000
+[차입금·사채]
+  BS 단기차입금 | dart_ShortTermBorrowings | 12,746,789,000,000
+  BS 유동성장기부채 | ifrs_CurrentPortionOfLongtermBorrowings | 1,232,817,000,000
+  BS 사채 | -표준계정코드 미사용- | 58,542,000,000
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 1,244,238,000,000
+
+--- 삼성전자(주) 2024 연결재무제표 (계정 122행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250311001085
+[영업이익]
+  IS 영업이익 | dart_OperatingIncomeLoss | 32,725,961,000,000
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의 지급 | ifrs-full_InterestPaidClassifiedAsOperatingActivities | 675,049,000,000
+[참고: 현금흐름표 조정 항목의 이자비용] 관련 계정 없음
+[참고: 금융비용(이자 외 항목 포함)]
+  IS 금융비용 | ifrs-full_FinanceCosts | 12,985,684,000,000
+[차입금·사채]
+  BS 단기차입금 | -표준계정코드 미사용- | 13,172,504,000,000
+  BS 유동성장기부채 | ifrs-full_CurrentPortionOfLongtermBorrowings | 2,207,290,000,000
+  BS 사채 | ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued | 14,530,000,000
+  BS 장기차입금 | ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived | 3,935,860,000,000
+
+--- (주)쌍방울 2016 연결재무제표 (계정 132행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20170331003501
+[영업이익]
+  CIS 영업이익 | dart_OperatingIncomeLoss | -15,089,039,857
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자의지급 | ifrs_InterestPaidClassifiedAsOperatingActivities | 1,659,689,523
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 | dart_AdjustmentsForInterestExpenses | 1,652,955,186
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융비용 | -표준계정코드 미사용- | 6,331,860,209
+[차입금·사채]
+  BS 단기차입금 | dart_ShortTermBorrowings | 16,499,825,135
+  BS 유동성장기차입금 | ifrs_CurrentPortionOfLongtermBorrowings | (빈칸)
+  BS 장기차입금 | dart_LongTermBorrowingsGross | 10,485,002,344
+
+--- (주)쌍방울 2024 연결재무제표 (계정 158행) ---
+DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250814002553
+[영업이익]
+  CIS 영업이익(손실) | dart_OperatingIncomeLoss | -2,290,327,604
+[손익계산서 이자비용] 관련 계정 없음
+[현금흐름표 이자의 지급]
+  CF 이자지급(영업) | ifrs-full_InterestPaidClassifiedAsOperatingActivities | 499,155,242
+[참고: 현금흐름표 조정 항목의 이자비용]
+  CF 이자비용 조정 | dart_AdjustmentsForInterestExpenses | 1,082,260,224
+[참고: 금융비용(이자 외 항목 포함)]
+  CIS 금융비용 | ifrs-full_FinanceCosts | 4,547,678,965
+[차입금·사채]
+  BS 유동성 사채 | -표준계정코드 미사용- | 0
+  BS 유동성장기차입금 | -표준계정코드 미사용- | 0
+  BS 단기차입금 | -표준계정코드 미사용- | 5,115,908,585
+  BS 장기차입금(사채 포함), 총액 | dart_LongTermBorrowingsGross | 3,320,955,000
+
+=== 전체 집계: 재무제표 8035건 (후보 계정에 금액이 있는 보고서 수) ===
+  영업이익: 8033건 (100.0%) — 연결 6863 / 개별 1170, 서로 다른 금액이 2개 이상 5건
+  손익계산서 이자비용: 454건 (5.7%) — 연결 368 / 개별 86, 서로 다른 금액이 2개 이상 0건
+  현금흐름표 이자의 지급: 7809건 (97.2%) — 연결 6723 / 개별 1086, 서로 다른 금액이 2개 이상 184건
+  참고: 현금흐름표 조정 항목의 이자비용: 2155건 (26.8%) — 연결 1736 / 개별 419, 서로 다른 금액이 2개 이상 4건
+  참고: 금융비용(이자 외 항목 포함): 7976건 (99.3%) — 연결 6816 / 개별 1160, 서로 다른 금액이 2개 이상 191건
+  차입금·사채: 7172건 (89.3%) — 연결 6221 / 개별 951, 서로 다른 금액이 2개 이상 6179건
+
+=== 연도별 이자 출처 (손익계산서 이자비용 우선, 없으면 현금흐름표 이자의 지급) ===
+op_income 영업이익 있음 / interest_IS·CF·NA 이자 출처 / both 영업이익과 이자가 모두 있음
+ year  reports  op_income  interest_IS  interest_CF  interest_NA  both
+ 2015      684        684           53          609           22   662
+ 2016      687        687           50          613           24   663
+ 2017      704        704           61          619           24   680
+ 2018      717        717           51          637           29   688
+ 2019      729        729           48          663           18   711
+ 2020      729        728           41          674           14   714
+ 2021      742        742           37          688           17   725
+ 2022      745        745           34          695           16   729
+ 2023      761        761           30          714           17   744
+ 2024      770        769           26          726           18   752
+ 2025      767        767           23          726           18   749
+합계: 이자 출처 {'CF': 7364, 'IS': 454, 'NA': 217}, 영업이익과 이자가 모두 있음 7817/8035건
+참고: 손익계산서에 이자비용이 없는 7581건 중 현금흐름표 조정 항목에 이자비용이 있는 보고서 1865건
+
+저장 완료: dump_00113526_2016.csv, dump_00113526_2024.csv, dump_00141149_2016.csv, dump_00141149_2024.csv, dump_00120021_2016.csv, dump_00120021_2024.csv, dump_00126380_2016.csv, dump_00126380_2024.csv, dump_00681142_2016.csv, dump_00681142_2024.csv, account_candidates.csv, account_missing.csv

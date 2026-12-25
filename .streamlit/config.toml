@@ -1,0 +1,11 @@
+[theme]
+primaryColor = "#1B4F72"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#1E293B"
+# 화면 제목(h2)과 절 제목(h3)의 크기 차이를 분명하게 둔다
+headingFontSizes = ["2.25rem", "2rem", "1.25rem", "1.125rem", "1rem", "1rem"]
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+
+[client]
+toolbarMode = "viewer"

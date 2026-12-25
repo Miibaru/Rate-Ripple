@@ -1,0 +1,41 @@
+5단계: 재무제표 수집 시작 — 기업 820개, 대상 8054건 (동시 요청 4건, 시간 상한 120분)
+
+[연결재무제표] 대상 8054건 (이미 받음 8054건, 예상 호출 0건 / 일일 한도 20000건)
+
+[개별재무제표] 대상 1189건 (이미 받음 0건, 예상 호출 1189건 / 일일 한도 20000건)
+  응답 항목: ['account_detail', 'account_id', 'account_nm', 'bfefrmtrm_amount', 'bfefrmtrm_nm', 'bsns_year', 'corp_code', 'currency', 'frmtrm_amount', 'frmtrm_nm', 'ord', 'rcept_no', 'reprt_code', 'sj_div', 'sj_nm', 'thstrm_amount', 'thstrm_nm']
+  진행: 200/1189건 (3.3분)
+  진행: 400/1189건 (6.5분)
+  진행: 600/1189건 (9.8분)
+  진행: 800/1189건 (13.3분)
+  진행: 1000/1189건 (16.7분)
+
+=== 5단계 수집 요약: 개별재무제표 ===
+  요청 1189건: 정상 1170건, 데이터 없음(013) 19건, 오류 0건
+  소요 19.6분 (전체 시간을 건수로 나누면 1건당 0.99초)
+  요청 1건의 응답 시간: 중앙값 3.8초, 평균 3.9초, 상위 10% 5.4초, 최대 9.4초
+  재요청: 0건에서 모두 0회
+
+=== 연도별 진행 상황 (전체 대상 기준, fs_progress.csv) ===
+cfs_ok 연결 / ofs_ok 개별로 보완 / none_013 둘 다 없음 / error 오류 / not_requested 남음
+ year  targets  cfs_ok  ofs_ok  none_013  error  not_requested
+ 2015      686     559     125         2      0              0
+ 2016      694     573     114         7      0              0
+ 2017      706     587     117         2      0              0
+ 2018      719     603     114         2      0              0
+ 2019      729     623     106         0      0              0
+ 2020      729     627     102         0      0              0
+ 2021      745     642     100         3      0              0
+ 2022      746     651      94         1      0              0
+ 2023      762     661     100         1      0              0
+ 2024      770     667     103         0      0              0
+ 2025      768     672      95         1      0              0
+
+저장된 계정 행: 1048844행 | DB 231.3MB
+  연결재무제표: {'BS': 329987, 'CF': 375084, 'CIS': 185943, 'IS': 24230}
+  개별재무제표: {'BS': 49890, 'CF': 55034, 'CIS': 26823, 'IS': 1853}
+통화별 건수: {'KRW': 8025, 'USD': 10}
+  ! 원화(KRW)가 아닌 보고서: 아남전자(주) USD 2019~2025 7건
+  ! 원화(KRW)가 아닌 보고서: 두산밥캣 주식회사 USD 2023~2025 3건
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/fs_progress.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/fs_no_cfs.csv

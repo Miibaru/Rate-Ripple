@@ -1,0 +1,33 @@
+3단계: OpenDART corpCode.xml 다운로드 및 종목코드 매핑 시작...
+  corpCode.xml 종목코드 보유 법인: 4032건 | S2 고유 종목 1074개 → 매핑 성공 938개 (폐지 91개), 매핑 실패 136개 (끝자리 0: 0개, 비보통주 등: 136개, 폐지: 0개)
+
+4단계: company.json 업종 조회 시작 — 대상 130개 (기존 dart_corp 건너뜀 808개, 예상 총 호출 131건 / 일일 한도 20000건)
+
+=== 4단계 업종 필터 요약 ===
+  company.json 조회: 130건 (013 데이터 없음: 0건)
+  금융·보험업(64·65·66) 제외: 70건
+  리츠·선박투자회사 제외: 45건 {'리츠': 24, '선박투자회사': 21}
+  비금융 저장(dart_corp 누적): 823건 (지주회사 코드 60건 포함)
+  폐지 기업 company.json 업종 보유: 18/18건
+  induty_code 결측(비금융 유지): 0건
+  결산월이 12월이 아닌 기업(참고): 8건
+
+=== 표본에 남은 특수 종목 후보 (special_stocks.csv) ===
+  외국기업/DR: 3건
+  합계: 3건
+
+=== 연도별 기업 수 흐름 (현재 dart_corp 기준) ===
+ year  kospi_total  mapped_dart  non_financial_dart_corp
+ 2015          887          770                      688
+ 2016          896          779                      696
+ 2017          887          774                      707
+ 2018          901          788                      720
+ 2019          916          799                      730
+ 2020          917          800                      730
+ 2021          943          824                      747
+ 2022          943          826                      748
+ 2023          953          839                      764
+ 2024          961          848                      772
+ 2025          958          847                      770
+
+저장 완료: /home/runner/work/Rate-Ripple/Rate-Ripple/data/data.db, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_corp.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/corp_map_fail.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/corps_excluded_financial.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/corps_excluded_special.csv, /home/runner/work/Rate-Ripple/Rate-Ripple/data/processed/dart_review/special_stocks.csv

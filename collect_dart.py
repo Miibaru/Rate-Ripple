@@ -23,9 +23,10 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterable, TypeVar
+from typing import Callable, Iterable, NamedTuple, TypeVar
 
 import pandas as pd
 import requests
@@ -43,7 +44,18 @@ CROSSCHECK_MISMATCH_CSV = REVIEW_DIR / "crosscheck_mismatch.csv"
 DART_CORP_CSV = PROCESSED_DIR / "dart_corp.csv"
 CORP_MAP_FAIL_CSV = REVIEW_DIR / "corp_map_fail.csv"
 CORP_EXCLUDED_FIN_CSV = REVIEW_DIR / "corps_excluded_financial.csv"
+CORP_EXCLUDED_SPECIAL_CSV = REVIEW_DIR / "corps_excluded_special.csv"
 SPECIAL_STOCKS_CSV = REVIEW_DIR / "special_stocks.csv"
+FS_PROGRESS_CSV = REVIEW_DIR / "fs_progress.csv"
+FS_NO_CFS_CSV = REVIEW_DIR / "fs_no_cfs.csv"
+ACCOUNT_CANDIDATES_CSV = REVIEW_DIR / "account_candidates.csv"
+ACCOUNT_MISSING_CSV = REVIEW_DIR / "account_missing.csv"
+FIRM_YEAR_CSV = PROCESSED_DIR / "dart_firm_year.csv"
+EXTRACT_REVIEW_CSV = REVIEW_DIR / "extract_review.csv"
+CORRECTIONS_CSV = PROCESSED_DIR / "dart_corrections.csv"  # 원문의 잘못을 사람이 확인해 고친 값 (손으로 관리)
+EXTRACT_CHECKS_CSV = REVIEW_DIR / "extract_checks.csv"
+BORROWINGS_REVIEW_CSV = REVIEW_DIR / "borrowings_review.csv"
+FINANCIAL_ITEMS_CSV = REVIEW_DIR / "financial_items.csv"
 
 DEFAULT_YEARS = "2015-2025"
 DEFAULT_MAX_MINUTES = 120
@@ -52,7 +64,110 @@ KOSPI_INDEX_CODE = "1001"
 DART_BASE_URL = "https://opendart.fss.or.kr/api"
 DART_DAILY_LIMIT = 20000
 DART_SLEEP_SEC = 0.15
+ANNUAL_REPORT_CODE = "11011"  # 사업보고서
+CFS = "CFS"  # 연결재무제표 (C1)
+OFS = "OFS"  # 개별재무제표 — 연결재무제표가 없는 (기업, 연도)만 보완 (사용자 확정, 2026-12-25)
+FS_DIV_NAMES = {CFS: "연결재무제표", OFS: "개별재무제표"}
+NO_DATA_STATUS = "013"
+SKIPPED_SJ_DIV = ("SCE",)  # 자본변동표는 쓰지 않아 저장하지 않음 (사용자 확정, 2026-12-24)
+FETCH_DONE_STATUS = ("000", "013")  # 다시 요청하지 않는 상태 (정상 / 데이터 없음)
+FETCH_ERROR_STATUS = "ERR"  # 다음 실행에서 다시 요청하는 상태
+MAX_CONSECUTIVE_ERRORS = 5
+FS_WORKERS = 4  # 재무제표 동시 요청 수 (사용자 확정, 2026-12-24)
 FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
+
+# 사용자 확정(02-10, 2026-12-24): 비금융 지주회사는 표본에 두고, 리츠·선박투자회사는 뺀다
+# 사용자 확정(2026-12-25): 외국기업도 뺀다
+# 지주회사 코드는 금융·비금융 지주를 구분하지 않아 회사명의 "금융지주" 로 나눈다
+HOLDING_INDUTY_CODES = ("649", "64992", "64999")
+FINANCIAL_HOLDING_KEYWORD = "금융지주"
+# 회사명에 들어 있는 법정 명칭 → 제외 분류
+EXCLUDED_SPECIAL_KEYWORDS = {"부동산투자회사": "리츠", "선박투자회사": "선박투자회사"}
+FOREIGN_STOCK_PREFIX = "9"  # 외국기업·DR 종목코드는 9로 시작한다
+
+# 사용자 확정(2026-12-25): 계정 이름을 확인할 대표 기업 5곳(종목코드)과 2개 연도
+DUMP_STOCK_CODES = ("005930", "003550", "003490", "102280", "003520")  # 삼성전자·LG·대한항공·쌍방울·영진약품
+DUMP_YEARS = (2016, 2024)
+
+
+class AccountRule(NamedTuple):
+    """계정을 찾는 규칙.
+
+    태그나 이름이 맞으면 관련 계정이고, 그중 이름이 맞고 제외 낱말이 없는 것만 후보(추출 대상)다.
+    태그는 '이자의 지급' 태그가 붙은 '수입보증금의 증가'처럼 잘못 붙은 경우가 있어 이름을 기준으로 삼는다.
+    """
+
+    variable: str
+    label: str
+    sj_divs: tuple[str, ...]
+    id_pattern: str
+    name_pattern: str
+    exclude_pattern: str
+
+
+# 사용자 확정(2026-12-25): 이자비용은 손익계산서 → 현금흐름표 조정 항목 → 이자의 지급 순서로 찾는다.
+# 신종자본증권·금융업 이자, 자산 취득 관련 이자, 이름과 태그가 맞지 않는 계정은 뺀다.
+# 리스 이자가 따로 적힌 줄은 빼고, "이자비용(리스부채 포함)" 처럼 합쳐 적은 줄은 쓴다.
+SEPARATE_LEASE = r"리스(?!부채포함)"
+ACCOUNT_RULES = (
+    AccountRule("op_income", "영업이익", ("IS", "CIS"),
+                r"^dart_OperatingIncomeLoss$", r"영업(?:이익|손실|손익)", r"계속|중단|영업외|조정|기타|주당|매출총이익"),
+    AccountRule("interest_expense", "손익계산서 이자비용", ("IS", "CIS"),
+                r"_InterestExpense", r"이자비용|지급이자", rf"{SEPARATE_LEASE}|수익|순이자"),
+    AccountRule("interest_expense_cf", "현금흐름표 조정 항목의 이자비용", ("CF",),
+                r"_AdjustmentsFor\w*InterestExpense", r"이자비용",
+                rf"{SEPARATE_LEASE}|지급|납부|지출|지금액|수익|순이자|취득|신종자본증권|할인발행차금"),
+    AccountRule("interest_paid", "현금흐름표 이자의 지급", ("CF",),
+                r"_InterestPaid", r"이자.*(?:지급|납부|지출|지금액)|지급이자|이지의지급",  # '이지의 지급'은 두산건설 원문의 오타
+                rf"{SEPARATE_LEASE}|미지급|배당|수취|수익|수입|취득|신종자본증권|금융업"),
+    AccountRule("finance_cost", "참고: 금융비용(이자 외 항목 포함)", ("IS", "CIS"),
+                r"_FinanceCosts$", r"금융(?:비용|원가)", r"이자비용|순금융|수익"),
+    AccountRule("borrowings", "차입금·사채", ("BS",),
+                r"Borrowings|Bonds|Debentures",
+                r"차입금|차입부채|차입채무|사채|유동성?장기(?:부채|채무|금융부채)|유동화(?:채무|부채)",
+                r"할인발행|할인차금|할증금|발행차|사채권|공사채|대여|신종자본|^[^가-힣]*(?:유동성?|비유동성?|단기|장기|금융)*리스"),
+    AccountRule("fin_liabilities", "금융부채 (차입금·사채 줄이 없을 때만 차입금으로 봄)", ("BS",),
+                r"^$", r"^[^가-힣]*(?:단기|장기|당기|유동성?|비유동성?)?금융(?:상품)?부채(?:\((?:비?유동|주[^가-힣]*)\))?$", r"^$"),
+)
+OP_INCOME_TAG = "dart_OperatingIncomeLoss"
+# 이자 출처를 찾는 순서: (출처 이름, 변수)
+INTEREST_SOURCES = (("IS", "interest_expense"), ("CF_ADJ", "interest_expense_cf"), ("CF_PAID", "interest_paid"))
+NO_INTEREST = "NONE"  # 이자를 찾지 못함 ("NA" 는 CSV 를 읽을 때 빈칸으로 바뀌어 쓰지 않는다)
+MAX_DEBT_DETAILS = 12  # 합계 한 줄에 딸린 세부 줄은 많아도 이만큼만 더해 본다
+DEBT_ADJUSTMENT_PATTERN = "할인|할증|조정|차금"  # 차입금·사채 금액을 조정하는 줄 (사채할인발행차금, 전환권조정 등)
+NO_DEBT = "NO_DEBT"  # 차입금도 이자도 없어 이자를 0으로 둠
+# 차입금 출처: 차입금·사채 줄 / '금융부채'로 적은 줄 / 줄도 이자도 없어 0으로 둠. 찾지 못하면 NONE 이다.
+DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NONE = "DEBT", "FIN_LIAB", "ZERO", "NONE"
+DEBT_ESTIMATED = "EST"  # 줄은 없는데 이자가 있어, 이자 ÷ 그해 중앙값 이자율로 어림함
+DEBT_NOTE = "NOTE"  # 재무상태표에 줄이 없어 주석에서 확인한 금액을 정정표로 넣음
+# 금융 자회사가 있는 보고서를 찾는 줄 이름 (공백 제거 후 비교). 확인 목록을 넓게 뽑는 용도다
+FINANCIAL_ITEM_PATTERNS = {
+    "예금": "예수부채|고객예수|고객예탁|투자자예수|투자자예탁|발행어음|종금계정",
+    "금융업": "(?<!비)금융업|금융사업|금융부문|금융서비스",
+    "보험": "보험계약부채|보험계약자산|책임준비금|투자계약부채|보험료수익",
+    "대출·카드": "대출채권|대출금|신용공여|카드자산|카드채권|할부금융",
+    "증권": "콜머니|환매조건부채권매도|환매조건부매도|매도유가증권|증권업",
+}
+# 차입금이 섞여 있을 수 있는 줄 (기타금융부채, 매입채무및기타채무 등). 추정 차입금의 상한을 구할 때 쓴다
+MIXED_DEBT_PATTERN = "금융부채|금융상품부채|채무"
+NOT_MIXED_DEBT_PATTERN = (
+    r"리스|파생|보증|비금융|급여|계약|공사|충당|^[^가-힣]*(?:단기|장기성?|비?유동)*매입채무[^가-힣]*$"
+)
+# 이자 ÷ 차입금이 이 범위를 벗어나면 확인한다 (점검용 기준이며 값을 바꾸지는 않는다)
+INTEREST_RATE_RANGE = (0.005, 0.2)
+BLANK_AMOUNTS = ("", "-")
+# 원문의 줄 이름·부호가 잘못됐는지 점검할 때 함께 보는 계정: 변수 → (재무제표, 이름 규칙, 제외 규칙)
+CHECK_ACCOUNTS = {
+    "dividends_received": (("CF",), r"배당금?의?(?:수취|수입|수령)", r"지급|이자|법인세"),
+    "interest_received": (("CF",), r"이자의?(?:수취|수입|수령)", r"지급|납부|배당|법인세"),
+    "tax_paid": (("CF",), r"법인세.*(?:납부|지급|환급)", r"이자|배당"),
+    "gross_profit": (("IS", "CIS"), r"매출총(?:이익|손실|손익)", r"금융업|률"),
+    "sga": (("IS", "CIS"), r"판매비[와및]?일?반?관리비", r"기타"),
+    "revenue": (("IS", "CIS"), r"^[^가-힣]*(?:영업수익|매출액|매출|수익\(매출액\))(?:\(.*\))?$", r"원가|총"),
+    "operating_cost": (("IS", "CIS"), r"^[^가-힣]*영업비용(?:\(.*\))?$", r"기타"),
+}
+# 이자가 금융비용의 이 배수보다 크거나 작으면 확인한다 (점검용 기준이며 값을 바꾸지는 않는다)
+INTEREST_TO_COST_RANGE = (0.01, 3)
 
 # 사용자 확정(02-6, 2026-11-21): 폐지사유 문자열 → 3분류 (부실 / 합병·지주전환 / 자진·기타)
 # 참고: '해산 사유 발생' 30건에는 합병 외 파산(117930 한진해운)·펀드/리츠 해산이 일부 혼재하며 보고서 한계로 명시
@@ -221,18 +336,28 @@ CREATE TABLE IF NOT EXISTS dart_fetch_log (
     status TEXT,
     message TEXT,
     fetched_at TEXT,
+    rcept_no TEXT,
+    currency TEXT,
+    elapsed_sec REAL,
+    retries INTEGER,
     PRIMARY KEY (corp_code, bsns_year, fs_div)
 );
 
 CREATE TABLE IF NOT EXISTS dart_firm_year (
     corp_code TEXT,
     year INTEGER,
+    fs_div TEXT,
+    currency TEXT,
     op_income INTEGER,
     interest_expense INTEGER,
+    interest_expense_cf INTEGER,
     interest_paid INTEGER,
     interest_used INTEGER,
     interest_source TEXT,
     borrowings INTEGER,
+    bonds INTEGER,
+    debt_mixed INTEGER,
+    borrowings_source TEXT,
     PRIMARY KEY (corp_code, year)
 );
 """
@@ -249,6 +374,11 @@ def connect_db(db_path: Path = DB_PATH) -> sqlite3.Connection:
 def init_db(con: sqlite3.Connection) -> None:
     """지시서 02 의 6개 테이블을 생성한다."""
     con.executescript(SCHEMA_SQL)
+    # 예전에 만든 DB 에는 없는 열(접수번호·통화·소요 시간·재요청 횟수)을 추가한다
+    log_cols = {r[1] for r in con.execute("PRAGMA table_info(dart_fetch_log)").fetchall()}
+    for col, col_type in (("rcept_no", "TEXT"), ("currency", "TEXT"), ("elapsed_sec", "REAL"), ("retries", "INTEGER")):
+        if col not in log_cols:
+            con.execute(f"ALTER TABLE dart_fetch_log ADD COLUMN {col} {col_type}")
     con.commit()
 
 
@@ -773,8 +903,12 @@ def dart_request_json(
     endpoint: str,
     api_key: str,
     params: dict[str, object] | None = None,
+    retry_log: list[int] | None = None,
 ) -> dict[str, object]:
-    """OpenDART JSON 응답을 받아온다. status 000·013 반환, 020 은 DartQuotaError."""
+    """OpenDART JSON 응답을 받아온다. status 000·013 반환, 020 은 DartQuotaError.
+
+    retry_log 를 넘기면 재요청할 때마다 시도 번호를 덧붙인다 (속도 진단용).
+    """
     url = f"{DART_BASE_URL}/{endpoint}"
     full_params = {"crtfc_key": api_key, **(params or {})}
     for attempt in range(3):
@@ -786,6 +920,8 @@ def dart_request_json(
         except (requests.RequestException, ValueError) as exc:
             if attempt == 2:
                 raise DartCollectError(f"OpenDART 요청 실패: {mask_secrets(exc, (api_key,))}") from None
+            if retry_log is not None:
+                retry_log.append(attempt + 1)
             time.sleep(2 ** attempt)
 
     status = str(body.get("status", "")).strip()
@@ -933,6 +1069,27 @@ def is_financial_induty(induty_code: str) -> bool:
     return len(code) >= 2 and code[:2] in FINANCIAL_INDUTY_PREFIXES
 
 
+def is_nonfinancial_holding(induty_code: str, corp_name: str) -> bool:
+    """지주회사 코드(649·64992·64999)이면서 회사명에 '금융지주' 가 없는 비금융 지주회사인지 판별한다."""
+    code = str(induty_code or "").strip()
+    return code in HOLDING_INDUTY_CODES and FINANCIAL_HOLDING_KEYWORD not in str(corp_name)
+
+
+def excluded_special_category(corp_name: str, stock_code: str) -> str:
+    """표본에서 뺄 리츠·선박투자회사·외국기업이면 분류 이름을, 아니면 빈 문자열을 반환한다."""
+    for keyword, category in EXCLUDED_SPECIAL_KEYWORDS.items():
+        if keyword in str(corp_name):
+            return category
+    if str(stock_code).startswith(FOREIGN_STOCK_PREFIX):
+        return "외국기업"
+    return ""
+
+
+def excluded_special_categories(corp_df: pd.DataFrame) -> list[str]:
+    """기업 표의 행마다 excluded_special_category 를 구한다."""
+    return [excluded_special_category(n, c) for n, c in zip(corp_df["corp_name"], corp_df["stock_code"])]
+
+
 def fetch_company_info(corp_code: str, api_key: str) -> dict[str, str]:
     """OpenDART company.json 으로 기업 개황·업종코드를 조회한다."""
     body = dart_request_json("company.json", api_key, {"corp_code": corp_code})
@@ -1011,7 +1168,7 @@ def detect_special_stocks(
         induty = str(r["induty_code"]).strip()
         tags: list[str] = []
 
-        if code.startswith("9"):
+        if code.startswith(FOREIGN_STOCK_PREFIX):
             tags.append("외국기업/DR")
         if spac_pat.search(name):
             tags.append("스팩(SPAC)")
@@ -1037,6 +1194,23 @@ def detect_special_stocks(
     return pd.DataFrame(rows, columns=cols).sort_values(["category", "stock_code"]).reset_index(drop=True)
 
 
+def remove_excluded_special(con: sqlite3.Connection, kind_df: pd.DataFrame) -> pd.DataFrame:
+    """dart_corp 에서 리츠·선박투자회사·외국기업을 지우고, 지운 기업 목록을 반환한다."""
+    df = pd.read_sql_query(
+        "SELECT corp_code, stock_code, corp_name, corp_cls, induty_code FROM dart_corp ORDER BY stock_code",
+        con,
+        dtype=str,
+    )
+    df.insert(0, "category", excluded_special_categories(df))
+    removed = df[df["category"] != ""].reset_index(drop=True)
+    delist_dates = {} if kind_df.empty else dict(zip(kind_df["stock_code"], kind_df["delist_date"]))
+    removed["is_delisted"] = removed["stock_code"].isin(delist_dates)
+    removed["delist_date"] = removed["stock_code"].map(delist_dates).fillna("")
+    con.executemany("DELETE FROM dart_corp WHERE corp_code = ?", [(c,) for c in removed["corp_code"]])
+    con.commit()
+    return removed.sort_values(["category", "stock_code"]).reset_index(drop=True)
+
+
 def _export_corps_review_outputs(
     con: sqlite3.Connection,
     kind_df: pd.DataFrame,
@@ -1044,10 +1218,16 @@ def _export_corps_review_outputs(
     dart_corp_csv: Path | None = None,
     excluded_csv: Path | None = None,
     special_csv: Path | None = None,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    excluded_special_csv: Path | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     dart_corp_csv = dart_corp_csv or DART_CORP_CSV
     excluded_csv = excluded_csv or CORP_EXCLUDED_FIN_CSV
     special_csv = special_csv or SPECIAL_STOCKS_CSV
+    excluded_special_csv = excluded_special_csv or CORP_EXCLUDED_SPECIAL_CSV
+
+    removed_df = remove_excluded_special(con, kind_df)
+    excluded_special_csv.parent.mkdir(parents=True, exist_ok=True)
+    removed_df.to_csv(excluded_special_csv, index=False, encoding="utf-8-sig")
 
     corp_df = export_dart_corp_csv(con, dart_corp_csv)
 
@@ -1071,7 +1251,7 @@ def _export_corps_review_outputs(
     special_df = detect_special_stocks(corp_df, kind_df)
     special_csv.parent.mkdir(parents=True, exist_ok=True)
     special_df.to_csv(special_csv, index=False, encoding="utf-8-sig")
-    return corp_df, fin_df, special_df
+    return corp_df, fin_df, special_df, removed_df
 
 
 def cmd_corps(
@@ -1079,7 +1259,7 @@ def cmd_corps(
     db_path: Path = DB_PATH,
     sleep_sec: float = DART_SLEEP_SEC,
 ) -> None:
-    """3·4단계: OpenDART corpCode.xml 매핑 + company.json 금융업(64·65·66) 제외 및 특수 종목 집계."""
+    """3·4단계: corpCode.xml 매핑 + company.json 업종 필터(금융업·리츠·선박투자회사 제외, 비금융 지주 포함)."""
     if limit is not None and limit <= 0:
         raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
 
@@ -1183,7 +1363,7 @@ def cmd_corps(
                         "acc_mt": info["acc_mt"],
                     })
 
-                if is_financial_induty(induty_code):
+                if is_financial_induty(induty_code) and not is_nonfinancial_holding(induty_code, corp_name):
                     excluded_fin.append({
                         "corp_code": row["corp_code"],
                         "stock_code": stock_code,
@@ -1224,12 +1404,15 @@ def cmd_corps(
             print(f"  받은 데까지 저장했습니다 (조회 {queried}건, 남은 {remaining}건). 내일 다시 실행하면 이어서 진행합니다.")
             sys.exit(1)
 
-        corp_df, fin_df, special_df = _export_corps_review_outputs(con, kind_df, excluded_fin)
+        corp_df, fin_df, special_df, removed_df = _export_corps_review_outputs(con, kind_df, excluded_fin)
 
     print("\n=== 4단계 업종 필터 요약 ===")
     print(f"  company.json 조회: {queried}건 (013 데이터 없음: {len(status_013)}건)")
     print(f"  금융·보험업(64·65·66) 제외: {len(fin_df)}건")
-    print(f"  비금융 저장(dart_corp 누적): {len(corp_df)}건")
+    removed_counts = {cat: int(cnt) for cat, cnt in removed_df["category"].value_counts().items()}
+    print(f"  리츠·선박투자회사·외국기업 제외: {len(removed_df)}건 {removed_counts}")
+    holding_cnt = sum(is_nonfinancial_holding(c, n) for c, n in zip(corp_df["induty_code"], corp_df["corp_name"]))
+    print(f"  비금융 저장(dart_corp 누적): {len(corp_df)}건 (지주회사 코드 {holding_cnt}건 포함)")
     print(f"  폐지 기업 company.json 업종 보유: {delisted_with_induty}/{delisted_checked}건")
     print(f"  induty_code 결측(비금융 유지): {len(missing_induty)}건")
     print(f"  결산월이 12월이 아닌 기업(참고): {len(non_dec_acc)}건")
@@ -1238,7 +1421,7 @@ def cmd_corps(
     if missing_induty:
         print("  ! induty_code 결측 목록:", missing_induty[:10])
 
-    print("\n=== 특수 종목 후보 집계 (special_stocks.csv, 임의 제외 없음) ===")
+    print("\n=== 표본에 남은 특수 종목 후보 (special_stocks.csv) ===")
     if special_df.empty:
         print("  (후보 없음)")
     else:
@@ -1263,25 +1446,1166 @@ def cmd_corps(
 
     print(
         f"\n저장 완료: {db_path}, {DART_CORP_CSV}, "
-        f"{CORP_MAP_FAIL_CSV}, {CORP_EXCLUDED_FIN_CSV}, {SPECIAL_STOCKS_CSV}"
+        f"{CORP_MAP_FAIL_CSV}, {CORP_EXCLUDED_FIN_CSV}, {CORP_EXCLUDED_SPECIAL_CSV}, {SPECIAL_STOCKS_CSV}"
     )
 
 
-# ── 5~6단계: 순차 구현 예정 ──────────────────────────────────────
-def _not_implemented(command: str) -> None:
-    sys.exit(f"'{command}' 명령은 아직 구현 전입니다 (다음 단계에서 순차 구현 예정).")
+# ── 5단계: 재무제표 원자료 (OpenDART fnlttSinglAcntAll) ──────────
+def load_dart_corp(con: sqlite3.Connection, csv_path: Path | None = None) -> pd.DataFrame:
+    """DB 의 dart_corp 를 읽고(비어 있으면 커밋된 dart_corp.csv 로 채움), 표본에서 뺄 기업은 거른다.
+
+    제외 규칙이 바뀌어도 corps 를 다시 실행하지 않도록 읽을 때 한 번 더 거른다.
+    """
+    csv_path = csv_path or DART_CORP_CSV
+    cols = ["corp_code", "corp_name", "stock_code", "corp_cls", "induty_code", "fetched_at"]
+    sql = f"SELECT {', '.join(cols)} FROM dart_corp ORDER BY stock_code"
+    df = pd.read_sql_query(sql, con, dtype=str)
+    if df.empty:
+        if not csv_path.exists():
+            raise DartCollectError(f"dart_corp 가 비어 있고 {csv_path} 도 없습니다. 먼저 corps 를 실행하세요.")
+        csv_df = pd.read_csv(csv_path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+        for row in csv_df[cols].to_dict("records"):
+            save_dart_corp_row(con, row)
+        print(f"참고: DB 의 dart_corp 가 비어 있어 {csv_path} ({len(csv_df)}행)을 적재했습니다.")
+        df = pd.read_sql_query(sql, con, dtype=str)
+    keep = [category == "" for category in excluded_special_categories(df)]
+    return df[keep].reset_index(drop=True)
 
 
-def cmd_fs(years: list[int], limit: int | None, max_minutes: int) -> None:
-    _not_implemented("fs")
+def build_fs_targets(members_df: pd.DataFrame, corp_df: pd.DataFrame) -> pd.DataFrame:
+    """t년 말에 상장돼 있던 (기업, t년) 조합만 만든다 (R1). 종목코드·연도 순으로 정렬한다."""
+    return (
+        members_df[["year", "stock_code"]]
+        .merge(corp_df[["corp_code", "stock_code", "corp_name"]], on="stock_code", how="inner")
+        .sort_values(["stock_code", "year"])
+        .reset_index(drop=True)
+    )
 
 
-def cmd_dump(corp_code: str, year: int) -> None:
-    _not_implemented("dump")
+def attach_fetch_status(con: sqlite3.Connection, targets: pd.DataFrame) -> pd.DataFrame:
+    """대상마다 연결(CFS)·개별(OFS) 요청의 응답 상태를 붙인다 (요청한 적 없으면 빈 문자열)."""
+    rows = con.execute("SELECT corp_code, bsns_year, fs_div, status FROM dart_fetch_log").fetchall()
+    done = {(r[0], int(r[1]), r[2]): r[3] for r in rows}
+    out = targets.copy()
+    for fs_div in (CFS, OFS):
+        out[fs_div] = [done.get((c, int(y), fs_div), "") for c, y in zip(targets["corp_code"], targets["year"])]
+    return out
 
 
-def cmd_extract() -> None:
-    _not_implemented("extract")
+def select_fs_candidates(status_df: pd.DataFrame, fs_div: str) -> pd.DataFrame:
+    """fs_div 로 요청할 대상을 고른다. 개별재무제표는 연결재무제표가 없는 (기업, 연도)만 해당한다."""
+    if fs_div == OFS:
+        return status_df[status_df[CFS] == NO_DATA_STATUS]
+    return status_df
+
+
+def fetch_fs(
+    corp_code: str, year: int, fs_div: str, api_key: str, retry_log: list[int] | None = None
+) -> dict[str, object]:
+    """사업보고서 재무제표(연결 또는 개별) 전체 계정을 조회한다."""
+    return dart_request_json(
+        "fnlttSinglAcntAll.json",
+        api_key,
+        {"corp_code": corp_code, "bsns_year": year, "reprt_code": ANNUAL_REPORT_CODE, "fs_div": fs_div},
+        retry_log,
+    )
+
+
+def timed_fetch_fs(
+    corp_code: str, year: int, fs_div: str, api_key: str
+) -> tuple[dict[str, object], DartCollectError | None, float, int]:
+    """fetch_fs 를 실행하고 (응답, 오류, 걸린 초, 재요청 횟수)를 반환한다 (작업 스레드에서 실행)."""
+    retry_log: list[int] = []
+    started = time.monotonic()
+    body: dict[str, object] = {}
+    error = None
+    try:
+        body = fetch_fs(corp_code, year, fs_div, api_key, retry_log)
+    except DartCollectError as exc:
+        error = exc
+    return body, error, time.monotonic() - started, len(retry_log)
+
+
+def _join_unique(items: list[dict[str, object]], key: str) -> str:
+    """항목들의 값을 중복 없이 쉼표로 잇는다 (접수번호·통화는 보고서마다 하나여야 정상)."""
+    return ",".join(sorted({str(it.get(key) or "").strip() for it in items} - {""}))
+
+
+def save_fs_result(
+    con: sqlite3.Connection,
+    corp_code: str,
+    year: int,
+    fs_div: str,
+    status: str,
+    message: str,
+    items: list[dict[str, object]],
+    elapsed_sec: float = 0.0,
+    retries: int = 0,
+) -> tuple[int, int]:
+    """(기업, 연도) 1건의 계정과 요청 기록을 함께 저장하고 (저장 행 수, 키가 겹친 행 수)를 반환한다."""
+    rows = [
+        (
+            corp_code,
+            year,
+            fs_div,
+            str(it.get("sj_div") or "").strip(),
+            str(it.get("account_id") or "").strip(),
+            str(it.get("account_nm") or "").strip(),
+            str(it.get("thstrm_amount") or "").strip(),
+            int(str(it.get("ord") or "0").strip() or 0),
+        )
+        for it in items
+        if str(it.get("sj_div") or "").strip() not in SKIPPED_SJ_DIV
+    ]
+    unique_keys = {(r[3], r[4], r[5], r[7]) for r in rows}
+    with con:  # 계정과 기록이 따로 저장되지 않도록 한 번에 커밋
+        con.execute(
+            "DELETE FROM dart_fs_raw WHERE corp_code = ? AND bsns_year = ? AND fs_div = ?",
+            (corp_code, year, fs_div),
+        )
+        con.executemany(
+            "INSERT OR REPLACE INTO dart_fs_raw "
+            "(corp_code, bsns_year, fs_div, sj_div, account_id, account_nm, thstrm_amount, ord) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+        con.execute(
+            "INSERT OR REPLACE INTO dart_fetch_log "
+            "(corp_code, bsns_year, fs_div, status, message, fetched_at, rcept_no, currency, elapsed_sec, retries) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                corp_code,
+                year,
+                fs_div,
+                status,
+                message,
+                _utc_now_iso(),
+                _join_unique(items, "rcept_no"),
+                _join_unique(items, "currency"),
+                round(elapsed_sec, 2),
+                retries,
+            ),
+        )
+    return len(unique_keys), len(rows) - len(unique_keys)
+
+
+def export_fs_progress(con: sqlite3.Connection, all_targets: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """전체 대상을 연도별로 연결 / 개별로 보완 / 둘 다 없음 / 오류 / 남음 으로 나눠 CSV 로 내보낸다."""
+    out_path = out_path or FS_PROGRESS_CSV
+    df = attach_fetch_status(con, all_targets)
+    # 연결재무제표가 없으면 개별재무제표의 상태가 그 (기업, 연도)의 상태다
+    no_cfs = df[CFS] == NO_DATA_STATUS
+    final = df[CFS].where(~no_cfs, df[OFS])
+    progress = (
+        pd.DataFrame({
+            "year": df["year"].astype(int),
+            "targets": 1,
+            "cfs_ok": (~no_cfs & (final == "000")).astype(int),
+            "ofs_ok": (no_cfs & (final == "000")).astype(int),
+            "none_013": (final == NO_DATA_STATUS).astype(int),
+            "error": (final == FETCH_ERROR_STATUS).astype(int),
+            "not_requested": (final == "").astype(int),
+        })
+        .groupby("year", as_index=False)
+        .sum()
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    progress.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return progress
+
+
+def export_fs_no_cfs(con: sqlite3.Connection, all_targets: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """연결재무제표가 없는 (기업, 연도) 목록과 개별재무제표 유무를 CSV 로 내보낸다."""
+    out_path = out_path or FS_NO_CFS_CSV
+    df = select_fs_candidates(attach_fetch_status(con, all_targets), OFS)
+    labels = {"000": "있음", NO_DATA_STATUS: "없음", FETCH_ERROR_STATUS: "오류", "": "요청 전"}
+    df = df.assign(ofs_result=df[OFS].map(labels))[["year", "stock_code", "corp_code", "corp_name", "ofs_result"]]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return df
+
+
+def _print_fs_summary(con: sqlite3.Connection, all_targets: pd.DataFrame, db_path: Path) -> None:
+    """표본에 있는 기업만 대상으로 진행 상황·계정 행 수·통화를 출력한다."""
+    progress = export_fs_progress(con, all_targets)
+    print("\n=== 연도별 진행 상황 (전체 대상 기준, fs_progress.csv) ===")
+    print("cfs_ok 연결 / ofs_ok 개별로 보완 / none_013 둘 다 없음 / error 오류 / not_requested 남음")
+    print(progress.to_string(index=False))
+    export_fs_no_cfs(con, all_targets)
+
+    names = dict(zip(all_targets["corp_code"], all_targets["corp_name"]))
+    rows = pd.read_sql_query(
+        "SELECT corp_code, fs_div, sj_div, COUNT(*) AS n FROM dart_fs_raw GROUP BY corp_code, fs_div, sj_div", con
+    )
+    rows = rows[rows["corp_code"].isin(names)]
+    print(f"\n저장된 계정 행: {int(rows['n'].sum())}행 | DB {db_path.stat().st_size / 1e6:.1f}MB")
+    for fs_div, grp in rows.groupby("fs_div"):
+        print(f"  {FS_DIV_NAMES.get(fs_div, fs_div)}: {grp.groupby('sj_div')['n'].sum().to_dict()}")
+
+    log = pd.read_sql_query(
+        "SELECT corp_code, bsns_year, COALESCE(currency, '') AS currency FROM dart_fetch_log WHERE status = '000'", con
+    )
+    log = log[log["corp_code"].isin(names)]
+    print(f"통화별 건수: {log['currency'].value_counts().to_dict()}")
+    for (corp_code, cur), grp in log[log["currency"] != "KRW"].groupby(["corp_code", "currency"]):
+        years = grp["bsns_year"]
+        print(
+            f"  ! 원화(KRW)가 아닌 보고서: {names[corp_code]} {cur or '(통화 없음)'} "
+            f"{years.min()}~{years.max()} {len(grp)}건"
+        )
+
+
+def _print_response_fields(items: list[dict[str, object]]) -> None:
+    fields = sorted(items[0])
+    print(f"  응답 항목: {fields}")
+    expected = ("rcept_no", "currency", "sj_div", "account_id", "account_nm", "thstrm_amount", "ord")
+    missing = [k for k in expected if k not in fields]
+    if missing:
+        print(f"  ! 경고: 예상한 항목이 응답에 없습니다: {missing}")
+
+
+def collect_fs(
+    con: sqlite3.Connection,
+    pending: pd.DataFrame,
+    fs_div: str,
+    api_key: str,
+    deadline: float,
+    sleep_sec: float,
+) -> dict[str, object]:
+    """대기 중인 (기업, 연도)를 최대 FS_WORKERS 건씩 동시에 요청하고, 저장은 이 함수에서 차례로 한다.
+
+    멈출 때는 새 요청만 끊고 이미 보낸 요청의 결과는 받아서 저장한다.
+    """
+    run: dict[str, object] = {
+        "counts": {"000": 0, "013": 0, FETCH_ERROR_STATUS: 0},
+        "seconds": [], "retries": [], "dup_rows": 0,
+        "stop_reason": "", "timed_out": False, "failed": False,
+    }
+    counts = run["counts"]
+    consecutive_errors = 0
+    fields_shown = False
+    began = time.monotonic()
+    queue = pending.itertuples(index=False)
+    in_flight: dict[Future, object] = {}
+    accepting = True
+
+    with ThreadPoolExecutor(max_workers=FS_WORKERS) as pool:
+        while True:
+            while accepting and len(in_flight) < FS_WORKERS:
+                row = next(queue, None)
+                if row is None:
+                    accepting = False
+                elif time.monotonic() >= deadline:
+                    accepting, run["timed_out"] = False, True
+                else:
+                    in_flight[pool.submit(timed_fetch_fs, str(row.corp_code), int(row.year), fs_div, api_key)] = row
+                    if sleep_sec > 0:
+                        time.sleep(sleep_sec)
+            if not in_flight:
+                return run
+
+            finished, _ = wait(in_flight, return_when=FIRST_COMPLETED)
+            for future in finished:
+                row = in_flight.pop(future)
+                body, error, seconds, retries = future.result()
+                if isinstance(error, DartQuotaError):
+                    accepting, run["failed"] = False, True
+                    run["stop_reason"] = f"{error} 내일 다시 실행하세요."
+                    continue
+
+                run["seconds"].append(seconds)
+                run["retries"].append(retries)
+                corp_code, year = str(row.corp_code), int(row.year)
+                if error is not None:
+                    # 일시 오류는 기록만 하고 넘어간다 (다음 실행에서 다시 요청)
+                    save_fs_result(con, corp_code, year, fs_div, FETCH_ERROR_STATUS, str(error), [], seconds, retries)
+                    counts[FETCH_ERROR_STATUS] += 1
+                    consecutive_errors += 1
+                    print(f"  ! {row.corp_name} {year}: {error}")
+                    if consecutive_errors >= MAX_CONSECUTIVE_ERRORS and not run["failed"]:
+                        accepting, run["failed"] = False, True
+                        run["stop_reason"] = f"{MAX_CONSECUTIVE_ERRORS}건 연속으로 실패해 멈췄습니다."
+                    continue
+
+                consecutive_errors = 0
+                items = list(body.get("list") or [])
+                if items and not fields_shown:
+                    _print_response_fields(items)
+                    fields_shown = True
+                status = str(body.get("status", "")).strip()
+                message = str(body.get("message", "")).strip()
+                _, dup = save_fs_result(con, corp_code, year, fs_div, status, message, items, seconds, retries)
+                run["dup_rows"] += dup
+                counts[status] += 1
+                requested = sum(counts.values())
+                if requested % 200 == 0:
+                    print(f"  진행: {requested}/{len(pending)}건 ({(time.monotonic() - began) / 60:.1f}분)")
+
+
+def _print_fs_run(run: dict[str, object], fs_div: str, pending_cnt: int, elapsed: float) -> None:
+    """이번 실행의 건수·속도·멈춘 이유를 출력한다."""
+    counts = run["counts"]
+    requested = sum(counts.values())
+    remaining = pending_cnt - counts["000"] - counts["013"]
+    print(f"\n=== 5단계 수집 요약: {FS_DIV_NAMES[fs_div]} ===")
+    print(
+        f"  요청 {requested}건: 정상 {counts['000']}건, 데이터 없음(013) {counts['013']}건, "
+        f"오류 {counts[FETCH_ERROR_STATUS]}건"
+    )
+    if requested:
+        sec, retries = pd.Series(run["seconds"]), pd.Series(run["retries"])
+        print(f"  소요 {elapsed / 60:.1f}분 (전체 시간을 건수로 나누면 1건당 {elapsed / requested:.2f}초)")
+        print(
+            f"  요청 1건의 응답 시간: 중앙값 {sec.median():.1f}초, 평균 {sec.mean():.1f}초, "
+            f"상위 10% {sec.quantile(0.9):.1f}초, 최대 {sec.max():.1f}초"
+        )
+        print(f"  재요청: {int((retries > 0).sum())}건에서 모두 {int(retries.sum())}회")
+    if run["dup_rows"]:
+        print(f"  ! 경고: 기본키가 겹쳐 합쳐진 계정 행 {run['dup_rows']}개")
+    if run["stop_reason"]:
+        print(f"  ! {run['stop_reason']}")
+    if remaining:
+        print(f"  받은 데까지 저장했습니다. 남은 {remaining}건은 같은 설정으로 다시 실행하면 이어서 받습니다.")
+
+
+def _collect_fs_div(
+    con: sqlite3.Connection,
+    selected: pd.DataFrame,
+    fs_div: str,
+    api_key: str,
+    started: float,
+    max_minutes: int,
+    sleep_sec: float,
+) -> dict[str, object]:
+    """연결 또는 개별재무제표 한 종류를 받고 요약을 출력한다."""
+    candidates = select_fs_candidates(attach_fetch_status(con, selected), fs_div)
+    pending = candidates[~candidates[fs_div].isin(FETCH_DONE_STATUS)].reset_index(drop=True)
+    print(
+        f"\n[{FS_DIV_NAMES[fs_div]}] 대상 {len(candidates)}건 (이미 받음 {len(candidates) - len(pending)}건, "
+        f"예상 호출 {len(pending)}건 / 일일 한도 {DART_DAILY_LIMIT}건)"
+    )
+    if len(pending) > DART_DAILY_LIMIT:
+        print("  ! 경고: 예상 호출 수가 일일 한도를 넘습니다. --years 나 --limit 로 나눠 실행하세요.")
+
+    began = time.monotonic()
+    run = collect_fs(con, pending, fs_div, api_key, started + max_minutes * 60, sleep_sec)
+    if run["timed_out"]:
+        run["stop_reason"] = f"시간 상한 {max_minutes}분에 도달해 멈췄습니다."
+    if not pending.empty:
+        _print_fs_run(run, fs_div, len(pending), time.monotonic() - began)
+    return run
+
+
+def cmd_fs(
+    years: list[int],
+    limit: int | None,
+    max_minutes: int,
+    db_path: Path = DB_PATH,
+    sleep_sec: float = DART_SLEEP_SEC,
+) -> None:
+    """5단계: (기업, 연도)별 사업보고서 재무제표 원자료를 받아 저장한다 (재개 가능).
+
+    연결재무제표를 먼저 받고, 없다고 나온 (기업, 연도)만 개별재무제표를 이어서 받는다.
+    """
+    if limit is not None and limit <= 0:
+        raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
+    if max_minutes <= 0:
+        raise ValueError("--max-minutes 는 1 이상의 정수여야 합니다.")
+
+    api_key = load_secrets("DART_API_KEY")["DART_API_KEY"]
+    started = time.monotonic()
+
+    with connect_db(db_path) as con:
+        members_df = load_kospi_members_for_crosscheck(con)
+        corp_df = load_dart_corp(con)
+        all_targets = build_fs_targets(members_df, corp_df)
+
+        selected = all_targets[all_targets["year"].isin(years)]
+        if limit is not None:
+            selected = selected[selected["corp_code"].isin(corp_df["corp_code"].head(limit))]
+        print(
+            f"5단계: 재무제표 수집 시작 — 기업 {selected['corp_code'].nunique()}개, 대상 {len(selected)}건 "
+            f"(동시 요청 {FS_WORKERS}건, 시간 상한 {max_minutes}분)"
+        )
+        for fs_div in (CFS, OFS):
+            run = _collect_fs_div(con, selected, fs_div, api_key, started, max_minutes, sleep_sec)
+            if run["failed"] or run["timed_out"]:
+                break
+        _print_fs_summary(con, all_targets, db_path)
+
+    if run["failed"]:
+        sys.exit(1)
+    print(f"\n저장 완료: {db_path}, {FS_PROGRESS_CSV}, {FS_NO_CFS_CSV}")
+
+
+# ── 계정 매핑 확인: 대표 기업 출력과 전체 집계 (DB 만 읽고 OpenDART 요청 없음) ──
+def load_fs_reports(con: sqlite3.Connection) -> pd.DataFrame:
+    """표본에서 재무제표를 받은 (기업, 연도) 목록과, 연결·개별 중 어느 쪽인지를 반환한다."""
+    targets = build_fs_targets(load_kospi_members_for_crosscheck(con), load_dart_corp(con))
+    status = attach_fetch_status(con, targets)
+    reports = pd.concat([
+        status[status[CFS] == "000"].assign(fs_div=CFS),
+        status[(status[CFS] == NO_DATA_STATUS) & (status[OFS] == "000")].assign(fs_div=OFS),
+    ])
+    if reports.empty:
+        raise DartCollectError("저장된 재무제표가 없습니다. 먼저 fs 를 실행하세요.")
+    cols = ["year", "stock_code", "corp_code", "corp_name", "fs_div"]
+    return reports[cols].sort_values(["stock_code", "year"]).reset_index(drop=True)
+
+
+def load_fs_accounts(con: sqlite3.Connection, reports: pd.DataFrame) -> pd.DataFrame:
+    """reports 에 있는 보고서의 계정 행을 모두 읽는다. report 는 보고서 번호(reports 의 행 번호)다."""
+    accounts = pd.read_sql_query(
+        "SELECT corp_code, bsns_year AS year, fs_div, sj_div, ord, account_id, account_nm, thstrm_amount "
+        "FROM dart_fs_raw",
+        con,
+    )
+    keys = reports[["corp_code", "year", "fs_div"]].assign(report=reports.index)
+    return accounts.merge(keys, on=["corp_code", "year", "fs_div"], how="inner")
+
+
+def match_accounts(accounts: pd.DataFrame) -> pd.DataFrame:
+    """ACCOUNT_RULES 와 관련 있는 계정 행을 찾아 변수 이름과 후보 여부를 붙인다."""
+    names = accounts["account_nm"].str.replace(r"\s+", "", regex=True)
+    found = []
+    for rule in ACCOUNT_RULES:
+        related = accounts["sj_div"].isin(rule.sj_divs) & (
+            accounts["account_id"].str.contains(rule.id_pattern) | names.str.contains(rule.name_pattern)
+        )
+        rows = accounts[related]
+        found.append(rows.assign(
+            variable=rule.variable,
+            is_candidate=names[related].str.contains(rule.name_pattern)
+            & ~names[related].str.contains(rule.exclude_pattern),
+            has_amount=~rows["thstrm_amount"].isin(BLANK_AMOUNTS),
+        ))
+    return pd.concat(found, ignore_index=True)
+
+
+def export_account_candidates(matched: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """계정 이름·태그마다 몇 개 보고서에 쓰였는지 세어 CSV 로 내보낸다."""
+    out_path = out_path or ACCOUNT_CANDIDATES_CSV
+    keys = ["variable", "is_candidate", "sj_div", "account_id", "account_nm"]
+    per_report = matched.groupby([*keys, "report", "year"], as_index=False)["has_amount"].any()
+    table = per_report.groupby(keys, as_index=False).agg(
+        reports=("has_amount", "sum"),
+        blank_reports=("has_amount", lambda x: int((~x).sum())),
+        first_year=("year", "min"),
+        last_year=("year", "max"),
+    )
+    order = {rule.variable: i for i, rule in enumerate(ACCOUNT_RULES)}
+    table = (
+        table.assign(rank=table["variable"].map(order))
+        .sort_values(["rank", "is_candidate", "reports", "account_nm"], ascending=[True, False, False, True])
+        .drop(columns="rank")
+        .reset_index(drop=True)
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def reports_with(matched: pd.DataFrame, variable: str) -> set[int]:
+    """variable 후보 계정에 금액이 있는 보고서 번호를 반환한다."""
+    rows = matched[(matched["variable"] == variable) & matched["is_candidate"] & matched["has_amount"]]
+    return set(rows["report"])
+
+
+def export_account_missing(firm_year: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """영업이익이나 이자를 찾지 못한 보고서 목록을 CSV 로 내보낸다."""
+    out_path = out_path or ACCOUNT_MISSING_CSV
+    no_op, no_interest = firm_year["op_income"].isna(), firm_year["interest_source"] == NO_INTEREST
+    cols = ["year", "stock_code", "corp_code", "corp_name", "fs_div"]
+    missing = firm_year.loc[no_op | no_interest, cols].assign(no_op_income=no_op, no_interest=no_interest)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    missing.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return missing
+
+
+def _print_account_coverage(reports: pd.DataFrame, matched: pd.DataFrame) -> None:
+    """변수마다 후보 계정이 있는 보고서 수를 출력한다."""
+    total = len(reports)
+    print(f"\n=== 전체 집계: 재무제표 {total}건 (후보 계정에 금액이 있는 보고서 수) ===")
+    for rule in ACCOUNT_RULES:
+        found = reports_with(matched, rule.variable)
+        by_div = reports[reports.index.isin(found)]["fs_div"].value_counts().to_dict()
+        rows = matched[(matched["variable"] == rule.variable) & matched["is_candidate"] & matched["has_amount"]]
+        several = int((rows.groupby("report")["thstrm_amount"].nunique() > 1).sum())
+        print(
+            f"  {rule.label}: {len(found)}건 ({len(found) / total * 100:.1f}%) "
+            f"— 연결 {by_div.get(CFS, 0)} / 개별 {by_div.get(OFS, 0)}, 서로 다른 금액이 2개 이상 {several}건"
+        )
+
+
+def _format_amount(value: str) -> str:
+    """정수로 읽히면 천 단위 쉼표를 넣고, 아니면 원문 그대로 보여준다."""
+    try:
+        return f"{int(value.replace(',', '')):,}"
+    except ValueError:
+        return value or "(빈칸)"
+
+
+def dump_report(
+    con: sqlite3.Connection, report: int, reports: pd.DataFrame, accounts: pd.DataFrame, matched: pd.DataFrame
+) -> Path:
+    """보고서 1건의 전체 계정을 CSV 로 내보내고, 매핑 후보와 관련 있는 줄만 출력한다."""
+    info = reports.loc[report]
+    rcept_no = con.execute(
+        "SELECT rcept_no FROM dart_fetch_log WHERE corp_code = ? AND bsns_year = ? AND fs_div = ?",
+        (info["corp_code"], int(info["year"]), info["fs_div"]),
+    ).fetchone()[0]
+    cols = ["sj_div", "ord", "account_id", "account_nm", "thstrm_amount"]
+    rows = accounts[accounts["report"] == report].sort_values(["sj_div", "ord"])
+    out_path = REVIEW_DIR / f"dump_{info['corp_code']}_{info['year']}.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    rows[cols].to_csv(out_path, index=False, encoding="utf-8-sig")
+
+    print(f"\n--- {info['corp_name']} {info['year']} {FS_DIV_NAMES[info['fs_div']]} (계정 {len(rows)}행) ---")
+    print(f"DART 원문: https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcept_no}")
+    related = matched[matched["report"] == report].sort_values(["sj_div", "ord"])
+    for rule in ACCOUNT_RULES:
+        picked = related[related["variable"] == rule.variable]
+        print(f"[{rule.label}]" + (" 관련 계정 없음" if picked.empty else ""))
+        for r in picked.itertuples(index=False):
+            mark = "" if r.is_candidate else " (이름이 맞지 않아 후보에서 제외)"
+            print(f"  {r.sj_div} {r.account_nm} | {r.account_id} | {_format_amount(r.thstrm_amount)}{mark}")
+    return out_path
+
+
+def cmd_dump(corp_code: str | None = None, year: int | None = None, db_path: Path = DB_PATH) -> None:
+    """계정 매핑을 정하기 위한 확인용 출력.
+
+    인자가 없으면 대표 기업 5곳×2개 연도와 전체 집계를, 있으면 그 보고서 1건만 출력한다.
+    """
+    if (corp_code is None) != (year is None):
+        raise ValueError("dump 는 인자 없이 실행하거나, corp_code 와 연도를 함께 넣어야 합니다.")
+
+    with connect_db(db_path) as con:
+        reports = load_fs_reports(con)
+        if corp_code is not None:
+            picked = reports[(reports["corp_code"] == corp_code) & (reports["year"] == year)]
+            if picked.empty:
+                raise DartCollectError(f"표본에 {corp_code} {year}년 재무제표가 없습니다.")
+        else:
+            picked = reports[reports["stock_code"].isin(DUMP_STOCK_CODES) & reports["year"].isin(DUMP_YEARS)]
+            expected = len(DUMP_STOCK_CODES) * len(DUMP_YEARS)
+            if len(picked) < expected:
+                print(f"  ! 경고: 대표 기업 보고서 {expected}건 중 {len(picked)}건만 저장돼 있습니다.")
+
+        accounts = load_fs_accounts(con, reports if corp_code is None else picked)
+        matched = match_accounts(accounts)
+        saved = [dump_report(con, report, reports, accounts, matched) for report in picked.index]
+
+    if corp_code is None:
+        firm_year, _ = build_firm_year(reports, matched)
+        export_account_candidates(matched)
+        export_account_missing(firm_year)
+        _print_account_coverage(reports, matched)
+        _print_firm_year_by_year(firm_year)
+        saved += [ACCOUNT_CANDIDATES_CSV, ACCOUNT_MISSING_CSV]
+    print("\n저장 완료: " + ", ".join(path.name for path in saved))
+
+
+# ── 6단계: 계정 추출 → dart_firm_year ────────────────────────────
+def parse_amount(value: str) -> int | None:
+    """금액 문자열을 정수로 바꾼다. 괄호는 음수로 보고, 빈칸이나 숫자가 아닌 값은 None 이다."""
+    text = str(value).replace(",", "").strip()
+    negative = text.startswith("(") and text.endswith(")")
+    text = text.strip("()")
+    try:
+        number = int(text)
+    except ValueError:
+        try:
+            number = round(float(text))
+        except (ValueError, OverflowError):
+            return None
+    return -number if negative else number
+
+
+def pick_op_income(rows: pd.DataFrame) -> pd.DataFrame:
+    """보고서마다 영업이익 1줄을 고른다. 영업이익 태그가 붙은 줄이 먼저고, 여러 줄이면 앞에 나온 줄을 쓴다."""
+    ranked = rows.assign(no_tag=rows["account_id"] != OP_INCOME_TAG).sort_values(["report", "no_tag", "ord"])
+    return ranked.drop_duplicates("report").drop(columns="no_tag")
+
+
+def pick_interest(rows: pd.DataFrame) -> pd.DataFrame:
+    """합칠 이자 줄을 고른다. 부호는 회사마다 달라 절댓값으로 바꾸고, 같은 금액이 반복되면 한 번만 쓴다.
+
+    투자활동 태그의 이자는 자산 취득에 든 이자일 수 있어, 다른 이자 지급 줄이 있으면 뺀다.
+    """
+    investing = rows["account_id"].str.contains("InvestingActivities")
+    has_other = rows["report"].isin(rows.loc[~investing, "report"])
+    picked = rows[~(investing & has_other)]
+    return picked.assign(amount=picked["amount"].abs()).drop_duplicates(["report", "amount"])
+
+
+def select_interest_used(firm_year: pd.DataFrame) -> pd.DataFrame:
+    """INTEREST_SOURCES 순서로 0보다 큰 첫 금액을 쓴다. 모두 0이면 0, 금액이 없으면 빈칸(NONE)이다."""
+    out = firm_year.assign(interest_used=pd.array([pd.NA] * len(firm_year), dtype="Int64"), interest_source=NO_INTEREST)
+    for only_positive in (True, False):
+        for source, variable in INTEREST_SOURCES:
+            amount = out[variable]
+            usable = amount.notna() & ((amount > 0).fillna(False) | (not only_positive))
+            fill = (out["interest_source"] == NO_INTEREST) & usable
+            out.loc[fill, "interest_used"] = amount[fill]
+            out.loc[fill, "interest_source"] = source
+    return out
+
+
+def build_firm_year(reports: pd.DataFrame, matched: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """보고서마다 영업이익과 이자를 뽑는다. (기업·연도 표, 사람이 확인할 계정 줄)을 반환한다."""
+    rows = matched[matched["is_candidate"]].copy()
+    rows["amount"] = pd.array([parse_amount(v) for v in rows["thstrm_amount"]], dtype="Int64")
+    rows = rows[rows["amount"].notna()]
+
+    out = reports.copy()
+    review = []
+    for variable in ("op_income", *(v for _, v in INTEREST_SOURCES)):
+        found = rows[rows["variable"] == variable]
+        picked = pick_op_income(found) if variable == "op_income" else pick_interest(found)
+        out[variable] = picked.groupby("report")["amount"].sum().reindex(out.index).astype("Int64")
+        several = found.assign(size=found["amount"].abs()).groupby("report")["size"].nunique() > 1
+        review.append(found[found["report"].isin(several[several].index)].assign(
+            reason="금액이 여러 개", used=lambda d, keep=picked.index: d.index.isin(keep)
+        ))
+    op_rows = rows[rows["variable"] == "op_income"]
+    loss_name = op_rows["account_nm"].str.replace(r"\s+", "", regex=True).str.contains(r"영업손실$")
+    review.append(op_rows[loss_name & (op_rows["amount"] > 0)].assign(reason="영업손실인데 금액이 양수", used=True))
+    return select_interest_used(out), pd.concat(review, ignore_index=True)
+
+
+def load_corrections(path: Path | None = None) -> pd.DataFrame:
+    """원문의 잘못을 확인해 고친 값(정정표)을 읽는다."""
+    dtype = {"corp_code": str, "rcept_no": str, "original": "Int64", "corrected": "Int64"}
+    return pd.read_csv(path or CORRECTIONS_CSV, encoding="utf-8-sig", dtype=dtype)
+
+
+def apply_corrections(firm_year: pd.DataFrame, corrections: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """정정표의 값으로 바꾸고 이자를 다시 고른다. 원래 값이 추출값과 다르면 바꾸지 않는다.
+
+    정정표의 원래 값이 빈칸이면 추출값도 빈칸일 때만 채운다. 이렇게 채운 차입금은 출처를 NOTE 로 적는다.
+    (고친 표, applied 열을 붙인 정정표)를 반환한다.
+    """
+    out = firm_year.copy()
+    applied = []
+    for c in corrections.itertuples():
+        value = out[c.variable]
+        blank = pd.isna(c.original)
+        same = (out["corp_code"] == c.corp_code) & (out["year"] == c.year)
+        same &= value.isna() if blank else (value == c.original).fillna(False)
+        out.loc[same, c.variable] = c.corrected
+        if blank and c.variable == "borrowings":
+            out.loc[same, "borrowings_source"] = DEBT_NOTE
+        applied.append(bool(same.any()))
+    return select_interest_used(out), corrections.assign(applied=applied)
+
+
+def collect_check_amounts(accounts: pd.DataFrame, matched: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
+    """보고서마다 점검에 쓸 금액을 부호까지 그대로 모은다. 같은 계정이 여러 줄이면 앞에 나온 줄을 쓴다."""
+    names = accounts["account_nm"].str.replace(r"\s+", "", regex=True)
+    found = {
+        variable: accounts[accounts["sj_div"].isin(sj_divs) & names.str.contains(name) & ~names.str.contains(exclude)]
+        for variable, (sj_divs, name, exclude) in CHECK_ACCOUNTS.items()
+    }
+    usable = matched[matched["is_candidate"]]
+    for variable in ("interest_paid", "finance_cost"):
+        found[f"{variable}_raw"] = usable[usable["variable"] == variable]
+
+    out = pd.DataFrame(index=index)
+    for variable, rows in found.items():
+        rows = rows.assign(amount=pd.array([parse_amount(v) for v in rows["thstrm_amount"]], dtype="Int64"))
+        rows = rows[rows["amount"].notna()].sort_values(["report", "ord"])
+        out[variable] = rows.drop_duplicates("report").set_index("report")["amount"].reindex(index)
+
+    # 차입·발행처럼 돈이 들어오는 줄인데 금액이 음수인 것 (이자가 다른 이름으로 적혔을 수 있다)
+    inflow = accounts[
+        (accounts["sj_div"] == "CF")
+        & names.str.contains(r"(?:차입|사채).*(?:증가|차입|발행)$")
+        & ~names.str.contains(r"감소|상환|순|비용")
+    ]
+    amount = pd.array([parse_amount(v) for v in inflow["thstrm_amount"]], dtype="Int64")
+    negative = inflow.assign(amount=amount)[lambda d: (d["amount"] < 0).fillna(False)]
+    text = negative["account_nm"].str.strip() + " " + negative["amount"].astype(str)
+    out["negative_inflow"] = text.groupby(negative["report"]).agg("; ".join).reindex(index)
+    out["negative_inflow_amount"] = negative.groupby("report")["amount"].min().reindex(index)
+    return out
+
+
+def find_suspects(firm_year: pd.DataFrame, amounts: pd.DataFrame) -> pd.DataFrame:
+    """원문의 줄 이름이나 부호가 잘못된 것으로 의심되는 보고서를 찾는다. 값을 바꾸지는 않는다.
+
+    OpenDART 는 '이자의 지급'도 보통 양수로 주고, 줄 이름과 돈의 방향이 반대일 때 음수로 준다.
+    그래서 '수취'가 음수면 이자의 지급과 이름이 바뀌었을 수 있다.
+    changes_result 는 의심되는 금액으로 바꿨을 때 이자보상배율 1 미만 판정이 달라지는지다.
+    """
+    d = firm_year.join(amounts)
+
+    def yes(condition: pd.Series) -> pd.Series:
+        return condition.fillna(False).astype(bool)
+
+    interest = d["interest_used"].fillna(0)
+    finance_cost = d["finance_cost_raw"].abs()
+    ratio = interest.astype(float) / finance_cost.astype(float).replace(0, float("nan"))
+    low, high = INTEREST_TO_COST_RANGE
+    received = d[["dividends_received", "interest_received"]].min(axis=1)
+    # 비용 기준 이자를 쓴 보고서는 '이자의 지급' 이름이 바뀌어도 영향이 없다
+    from_cash = (d["interest_source"] == "CF_PAID") | (interest == 0)
+    swapped = from_cash & yes(received < 0) & (yes(d["interest_paid_raw"] < 0) | yes(received.abs() > interest))
+
+    by_gross = d["gross_profit"] - d["sga"].abs()
+    computed = by_gross.fillna(d["revenue"] - d["operating_cost"].abs())
+    opposite = yes((d["op_income"] > 0) & (computed < 0)) | yes((d["op_income"] < 0) & (computed > 0))
+    mirrored = opposite & yes((d["op_income"] + computed).abs() <= computed.abs() * 0.01)
+
+    # 점검 이름 → (해당 보고서, 바꿔 볼 이자, 바꿔 볼 영업이익)
+    checks = {
+        "이자·배당 수취가 음수 (이자 지급과 이름이 바뀜?)": (swapped, received.abs(), d["op_income"]),
+        "이자가 없거나 0인데 차입·발행이 음수": (
+            (interest == 0) & d["negative_inflow"].notna(), d["negative_inflow_amount"].abs(), d["op_income"]),
+        "이자가 금융비용보다 훨씬 큼": (yes(ratio > high), finance_cost, d["op_income"]),
+        "이자가 금융비용보다 훨씬 작음": (yes(ratio < low) & (interest > 0), finance_cost, d["op_income"]),
+        "영업이익 부호가 계산한 값과 반대": (mirrored, interest, computed),
+        "영업이익과 계산한 값의 부호가 다름 (금액도 다름)": (opposite & ~mirrored, interest, computed),
+    }
+    below_one = yes(d["op_income"] < interest)
+    d = d.assign(interest_to_cost=ratio.round(4), op_computed=computed)
+    return pd.concat([
+        d[flag].assign(check=name, changes_result=(yes(other_op < other_interest) != below_one)[flag])
+        for name, (flag, other_interest, other_op) in checks.items()
+    ], ignore_index=True)
+
+
+def export_extract_checks(suspects: pd.DataFrame, corrections: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """의심 보고서를 CSV 로 내보내고, 이미 정정표에 있는 보고서인지 표시한다."""
+    out_path = out_path or EXTRACT_CHECKS_CSV
+    known = set(zip(corrections["corp_code"], corrections["year"]))
+    cols = ["check", "changes_result", "in_corrections", "year", "stock_code", "corp_code", "corp_name", "fs_div",
+            "op_income", "op_computed", "interest_used", "interest_source", "finance_cost_raw", "interest_to_cost",
+            "interest_paid_raw", "dividends_received", "interest_received", "tax_paid", "negative_inflow"]
+    table = suspects.assign(in_corrections=[key in known for key in zip(suspects["corp_code"], suspects["year"])])[cols]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def _print_suspects(table: pd.DataFrame, corrections: pd.DataFrame, reports: int) -> None:
+    """정정 결과와 의심 보고서 수를 출력한다."""
+    print(f"\n=== 원문 오류 정정 (dart_corrections.csv) ===\n  {len(corrections)}건 중 {int(corrections['applied'].sum())}건 적용")
+    for c in corrections[~corrections["applied"]].itertuples():
+        print(f"  ! 경고: {c.corp_name} {c.year} {c.variable} — 정정표의 원래 값과 추출값이 달라 고치지 않았습니다.")
+    print(f"\n=== 원문 오류 점검: 보고서 {reports}건 (extract_checks.csv) ===")
+    for check, grp in table.groupby("check", sort=False):
+        print(f"  {check}: {len(grp)}건 (정정표에 있는 것 {int(grp['in_corrections'].sum())}건, "
+              f"1 미만 판정이 바뀔 수 있는 것 {int(grp['changes_result'].sum())}건)")
+    unique = table.drop_duplicates(["corp_code", "year"])
+    print(f"  겹치는 것을 빼면 {len(unique)}건, 이 중 정정표에 없는 것 {int((~unique['in_corrections']).sum())}건")
+
+
+def _debt_kinds(name: str) -> set[str]:
+    """차입금 줄의 종류. '차입부채'처럼 둘 다 담을 수 있는 이름은 둘 다 반환한다."""
+    body = re.sub(r"\(?사채제외\)?", "", name)
+    kinds = {kind for kind, pattern in (("차입금", "차입|유동화"), ("사채", "사채")) if re.search(pattern, body)}
+    return {"차입금", "사채"} if not kinds or re.search("부채|채무", body) else kinds
+
+
+def _debt_term(name: str) -> str:
+    """차입금 줄의 만기 구분. 유동 항목 전체를 뜻하는 이름과 구분이 없는 이름은 빈 문자열이다."""
+    if "대체부분" in name:
+        return "" if "및" in name else "유동성장기"
+    for term, pattern in (("유동성장기", r"유동성\)?장기"), ("단기", "단기"), ("장기", "장기|비유동")):
+        if re.search(pattern, name):
+            return term
+    return ""
+
+
+def is_same_debt(total: str, detail: str) -> bool:
+    """금액이 같은 두 줄이 합계와 세부 관계인지 이름으로 판단한다 (예: 유동성장기차입금 아래 유동성장기부채)."""
+    total, detail = (re.sub(r"[()\[\]]", "", n) for n in (total, detail))
+    if total == detail:
+        return True
+    if not _debt_kinds(total) & _debt_kinds(detail) or _debt_term(total) not in ("", _debt_term(detail)):
+        return False
+    special = [set(re.findall("전환|교환|신주인수권|유동화", n)) for n in (total, detail)]
+    return special[0] == special[1] or ("대체부분" in total and not special[0])
+
+
+def find_debt_details(names: list[str], amounts: list[int], is_debt: list[bool]) -> tuple[set[int], bool]:
+    """합계 줄에 이미 들어 있는 세부 차입금 줄의 위치를 찾는다. (세부 줄 위치, 애매한 줄이 있는지)를 반환한다.
+
+    재무상태표의 모든 줄을 차례로 더해 보므로 할인발행차금·전환권조정이 사이에 있어도 합이 맞는다.
+    우연히 합이 맞는 일을 막으려고 차입금도 그 조정 줄도 아닌 줄이 나오면 멈춘다.
+    할인차금을 양수로 준 보고서가 있어, 적힌 부호로 안 맞으면 할인·조정은 빼고 할증은 더해서 한 번 더 본다.
+    안쪽 합계부터 처리하려고 아래에서 위로 본다. 세부가 한 줄뿐이면 이름까지 맞을 때만 세부로 본다.
+    """
+    signed = [
+        a if debt or not re.search(DEBT_ADJUSTMENT_PATTERN, n) else abs(a) if "할증" in n else -abs(a)
+        for n, a, debt in zip(names, amounts, is_debt)
+    ]
+    details: set[int] = set()
+    unclear = False
+    for i in reversed(range(len(amounts))):
+        if not is_debt[i] or amounts[i] <= 0:
+            continue
+        # 세부 줄은 보통 합계 아래에 있지만 위에 있는 보고서도 있다
+        for step, values in ((1, amounts), (1, signed), (-1, amounts), (-1, signed)):
+            added, picked, j = 0, [], i + step
+            while 0 <= j < len(amounts) and len(picked) < MAX_DEBT_DETAILS and i not in details:
+                if amounts[j] and j not in details:
+                    if not is_debt[j] and not re.search(DEBT_ADJUSTMENT_PATTERN, names[j]):
+                        break
+                    added += values[j]
+                    picked.append(j)
+                    if added == amounts[i]:
+                        found = [k for k in picked if is_debt[k]]
+                        same = [k for k in found if is_same_debt(names[i], names[k])]
+                        if len(picked) == 1:
+                            details.update(same if step == 1 else [])
+                            unclear |= step == 1 and bool(found) and not same
+                        elif same or (found and all(_debt_kinds(names[i]) & _debt_kinds(names[k]) for k in found)):
+                            details.update(picked)  # 조정 줄도 바깥 합계에서 다시 더하지 않게 함께 뺀다
+                        break
+                j += step
+    return {k for k in details if is_debt[k]}, unclear
+
+
+def load_debt_rows(accounts: pd.DataFrame) -> pd.DataFrame:
+    """재무상태표의 모든 줄에 금액과 차입금 여부를 붙인다.
+
+    is_debt 는 차입금·사채 줄이다. 그런 줄이 하나도 없는 보고서에서는 '금융부채' 줄이고 is_fin 도 True 다.
+    """
+    rules = {rule.variable: rule for rule in ACCOUNT_RULES}
+    rows = accounts.loc[accounts["sj_div"] == "BS", ["report", "ord", "account_nm", "thstrm_amount"]]
+    rows = rows.sort_values(["report", "ord"]).reset_index(drop=True)
+    names = rows["account_nm"].str.replace(r"\s+", "", regex=True)
+    borrowings, fin = (
+        names.str.contains(rules[v].name_pattern) & ~names.str.contains(rules[v].exclude_pattern)
+        for v in ("borrowings", "fin_liabilities")
+    )
+    fin &= ~rows["report"].isin(rows.loc[borrowings, "report"])
+    # 줄은 있는데 금액이 빈칸이면 올해 남은 차입금이 없다는 뜻이라 0으로 본다
+    amount = [parse_amount(v) or 0 for v in rows["thstrm_amount"]]
+    return rows.assign(name=names, amount=amount, is_debt=borrowings | fin, is_fin=fin)
+
+
+def build_borrowings(rows: pd.DataFrame, index: pd.Index) -> tuple[pd.DataFrame, dict[str, pd.Index]]:
+    """보고서마다 차입금을 더한다. (차입금 표, 확인할 이유 → 보고서 번호)를 반환한다.
+
+    bonds 는 사채만 적힌 줄의 합, debt_mixed 는 차입금과 사채가 한 줄에 섞인 보고서인지다.
+    """
+    debt = rows[rows["is_debt"]]
+    details, overlapped, unclear = [], [], []
+    for report, grp in rows[rows["report"].isin(debt["report"])].groupby("report", sort=False):
+        found, is_unclear = find_debt_details(grp["name"].tolist(), grp["amount"].tolist(), grp["is_debt"].tolist())
+        details.extend(grp.index[sorted(found)])
+        if found:
+            overlapped.append(report)
+        if is_unclear:
+            unclear.append(report)
+    used = debt[(debt["amount"] > 0) & ~debt.index.isin(details)]
+    kinds = [_debt_kinds(name) for name in used["name"]]
+    is_bond = pd.Series([k == {"사채"} for k in kinds], index=used.index, dtype=bool)
+    is_mixed = pd.Series([len(k) == 2 for k in kinds], index=used.index, dtype=bool)
+
+    with_line = pd.Index(debt["report"].unique())
+    fin = pd.Index(debt.loc[debt["is_fin"], "report"].unique())
+
+    def total(lines: pd.DataFrame) -> pd.Series:
+        added = lines.groupby("report")["amount"].sum()
+        return added.reindex(with_line, fill_value=0).reindex(index).astype("Int64")
+
+    out = pd.DataFrame({"borrowings": total(used), "bonds": total(used[is_bond])}, index=index)
+    out["debt_mixed"] = index.isin(used.loc[is_mixed, "report"])
+    out["borrowings_source"] = DEBT_NONE
+    out.loc[with_line, "borrowings_source"] = DEBT_LINES
+    out.loc[fin, "borrowings_source"] = DEBT_FIN_LIABILITIES
+    reasons = {
+        "금융부채를 차입금으로 씀": fin,
+        "합계와 세부가 겹쳐 합계만 씀": pd.Index(overlapped),
+        "붙어 있는 두 줄의 금액이 같음": pd.Index(unclear),
+        "차입금이 음수": pd.Index(debt.loc[debt["amount"] < 0, "report"].unique()),
+    }
+    return out, reasons
+
+
+def describe_debt_lines(rows: pd.DataFrame, with_others: pd.Index) -> pd.DataFrame:
+    """확인 목록에 적을 줄 이름과 금액(억 원). lines 는 차입금 줄, other_lines 는 with_others 보고서의 큰 부채 줄 6개다."""
+    debt = rows[rows["is_debt"] & (rows["thstrm_amount"].map(lambda v: v not in BLANK_AMOUNTS))]
+    is_liability = rows["name"].str.contains("부채|채무|미지급|차입") & ~rows["name"].str.contains(
+        r"총계|합계|총부채|자본|이연법인세|충당|^[^가-힣]*비?유동성?부채$"
+    )
+    others = rows[is_liability & (rows["amount"] > 0) & ~rows["is_debt"] & rows["report"].isin(with_others)]
+    others = others.sort_values(["report", "amount"], ascending=[True, False])
+    others = others[others.groupby("report").cumcount() < 6]
+
+    def join(lines: pd.DataFrame) -> pd.Series:
+        text = lines["account_nm"].str.strip() + " " + (lines["amount"] / 1e8).map("{:,.1f}".format)
+        return text.groupby(lines["report"]).agg("; ".join)
+
+    return pd.DataFrame({"lines": join(debt), "other_lines": join(others)})
+
+
+def find_financial_items(accounts: pd.DataFrame) -> pd.DataFrame:
+    """재무제표 전체에서 금융업 항목으로 보이는 줄을 찾아 종류(kind)와 금액을 붙인다."""
+    raw = accounts["account_nm"]
+    unique = pd.Series(raw.unique())
+    names = unique.str.replace(r"\s+", "", regex=True)
+    kind = pd.Series(None, index=unique.index, dtype=object)
+    for label, pattern in FINANCIAL_ITEM_PATTERNS.items():
+        kind = kind.where(kind.notna() | ~names.str.contains(pattern), label)
+    kinds = raw.map(dict(zip(unique, kind)))
+    rows = accounts.loc[kinds.notna(), ["report", "sj_div", "ord", "account_nm", "thstrm_amount"]]
+    rows = rows.assign(kind=kinds[kinds.notna()], amount=[parse_amount(v) or 0 for v in rows["thstrm_amount"]])
+    return rows[rows["amount"] != 0].sort_values(["report", "sj_div", "ord"])
+
+
+def export_financial_items(
+    firm_year: pd.DataFrame, accounts: pd.DataFrame, out_path: Path | None = None,
+) -> pd.DataFrame:
+    """금융업 항목이 있는 보고서를 CSV 로 내보낸다.
+
+    bs_largest 는 재무상태표의 금융업 줄 중 가장 큰 금액이다. 대출채권은 외상값과 합쳐 적은 줄이 많아 뺀다.
+    """
+    out_path = out_path or FINANCIAL_ITEMS_CSV
+    items = find_financial_items(accounts)
+    by_report = items.groupby("report")
+    text = items["sj_div"] + " " + items["account_nm"].str.strip() + " " + (items["amount"] / 1e8).map("{:,.1f}".format)
+    balance = accounts[accounts["sj_div"] == "BS"]
+    names = balance["account_nm"].str.replace(r"\s+", "", regex=True)
+    totals = balance[names.str.contains(r"^[^가-힣]*(?:자산총계|총자산|자산합계)")]
+    totals = pd.Series([parse_amount(v) or 0 for v in totals["thstrm_amount"]], index=totals["report"], dtype="float64")
+    found = pd.DataFrame({
+        "kinds": by_report["kind"].agg(lambda k: ", ".join(dict.fromkeys(k))),
+        "bs_largest": items[(items["sj_div"] == "BS") & (items["kind"] != "대출·카드")].groupby("report")["amount"].max(),
+        "lines": text.groupby(items["report"]).agg("; ".join),
+    })
+    found["assets"] = totals.groupby(level=0).max()
+    found["share"] = (found["bs_largest"] / found["assets"].where(found["assets"] > 0)).round(4)
+    cols = ["year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used", "interest_source",
+            "borrowings", "kinds", "bs_largest", "assets", "share", "lines"]
+    table = found.join(firm_year)[cols].sort_values(["stock_code", "year"])
+    for name in ("bs_largest", "assets"):
+        table[name] = table[name].astype("Int64")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
+    """빚이 없는 보고서를 0으로 채운다 (사용자 확정, 2026-12-25).
+
+    차입금 줄이 없고 이자도 없거나 0이면 차입금과 이자를 0으로 둔다. 이자가 있으면 차입금을 비워 둔다.
+    """
+    out = firm_year.copy()
+    no_interest = out["interest_used"].isna() | (out["interest_used"] == 0).fillna(False)
+    zero = (out["borrowings_source"] == DEBT_NONE) & no_interest
+    out.loc[zero, ["borrowings", "bonds"]] = 0
+    out.loc[zero, "borrowings_source"] = DEBT_ZERO
+    no_debt = out["interest_used"].isna() & (out["borrowings"] == 0).fillna(False)
+    out.loc[no_debt, "interest_used"] = 0
+    out.loc[no_debt, "interest_source"] = NO_DEBT
+    return out
+
+
+def find_debt_ceiling(rows: pd.DataFrame, index: pd.Index) -> pd.Series:
+    """보고서마다 차입금이 섞여 있을 수 있는 줄의 합을 구한다. 그런 줄이 없으면 0이다."""
+    mixed = rows["name"].str.contains(MIXED_DEBT_PATTERN) & ~rows["name"].str.contains(NOT_MIXED_DEBT_PATTERN)
+    return rows[mixed & (rows["amount"] > 0)].groupby("report")["amount"].sum().reindex(index, fill_value=0)
+
+
+def estimate_borrowings(firm_year: pd.DataFrame, ceiling: pd.Series) -> tuple[pd.DataFrame, pd.Index]:
+    """이자는 있는데 차입금 줄이 없는 보고서의 차입금을 어림한다 (사용자 확정, 2026-12-25).
+
+    추정 차입금 = 이자 ÷ 그해 중앙값 이자율. 중앙값은 차입금과 이자가 모두 있는 보고서로 구한다.
+    이자에 리스 이자가 섞이면 너무 커지므로, 차입금이 섞여 있을 수 있는 줄의 합(ceiling)을 넘지 않게 한다.
+    사채는 어림할 수 없어 bonds 는 비워 둔다. (채운 표, 상한을 적용한 보고서 번호)를 반환한다.
+    """
+    out = firm_year.copy()
+    interest, debt = out["interest_used"].astype("Float64"), out["borrowings"].astype("Float64")
+    known = ((interest > 0) & (debt > 0)).fillna(False)
+    median_rate = (interest / debt)[known].groupby(out.loc[known, "year"]).median()
+    estimated = interest / out["year"].map(median_rate).astype("Float64")
+    missing = (out["borrowings_source"] == DEBT_NONE) & estimated.notna() & (interest > 0).fillna(False)
+    limit = ceiling.reindex(out.index).astype("Float64")
+    out.loc[missing, "borrowings"] = estimated.where(estimated <= limit, limit)[missing].round().astype("Int64")
+    out.loc[missing, "borrowings_source"] = DEBT_ESTIMATED
+    return out, out.index[missing & (estimated > limit).fillna(False)]
+
+
+def export_borrowings_review(
+    firm_year: pd.DataFrame, reasons: dict[str, pd.Index], rows: pd.DataFrame, out_path: Path | None = None,
+) -> pd.DataFrame:
+    """차입금에서 사람이 확인할 보고서를 CSV 로 내보낸다. lines·other_lines 는 재무상태표 줄의 이름과 금액(억 원)이다."""
+    out_path = out_path or BORROWINGS_REVIEW_CSV
+    d = firm_year.copy()
+    total = rows[rows["name"].str.contains(r"^[^가-힣]*(?:부채총계|총부채|부채합계)")]
+    d["liabilities"] = total.groupby("report")["amount"].max().reindex(d.index).astype("Int64")
+
+    interest = d["interest_used"].fillna(0).astype(float)
+    debt = d["borrowings"].astype("Float64")
+    d["interest_rate"] = (interest / debt.where(debt > 0)).round(4)
+    low, high = INTEREST_RATE_RANGE
+
+    def where(condition: pd.Series) -> pd.Index:
+        return d.index[condition.fillna(False).astype(bool)]
+
+    reasons = {
+        "차입금은 있는데 이자가 없거나 0": where((debt > 0) & (interest == 0)),
+        "이자는 있는데 차입금 줄이 없음": where(d["borrowings_source"].isin([DEBT_NONE, DEBT_ESTIMATED])),
+        "차입금은 0인데 이자가 있음": where((debt == 0) & (interest > 0)),
+        "줄도 이자도 없어 0으로 둠": where(d["borrowings_source"] == DEBT_ZERO),
+        "차입금이 부채총계보다 큼": where(debt > d["liabilities"].astype("Float64")),
+        "이자가 차입금에 비해 큼": where(d["interest_rate"] > high),
+        "이자가 차입금에 비해 작음": where((d["interest_rate"] < low) & (interest > 0)),
+        **reasons,
+    }
+    # 차입금 줄이 없거나 이자에 비해 차입금이 적으면, 다른 부채 줄에 차입금이 섞였는지 볼 수 있게 함께 적는다
+    unsure = where(~d["borrowings_source"].isin([DEBT_LINES, DEBT_FIN_LIABILITIES]) | (d["interest_rate"] > high))
+    d = d.join(describe_debt_lines(rows, unsure))
+    cols = ["reason", "year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used",
+            "interest_source", "borrowings", "borrowings_source", "interest_rate", "liabilities", "lines", "other_lines"]
+    table = pd.concat([d.loc[idx].assign(reason=reason) for reason, idx in reasons.items()], ignore_index=True)[cols]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def _print_borrowings(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
+    """차입금 출처, 이자 ÷ 차입금 분포, 확인할 보고서 수를 출력한다."""
+    source = firm_year["borrowings_source"]
+    print("\n=== 연도별 차입금 출처 ===")
+    print("DEBT 차입금·사채 줄 / FIN_LIAB '금융부채' 줄 / ZERO 줄도 이자도 없어 0 / "
+          "NOTE 주석에서 확인 / EST 줄은 없고 이자만 있어 추정 / NONE 없음")
+    by_year = pd.DataFrame({
+        "year": firm_year["year"], "reports": 1,
+        **{name: source == name for name in (DEBT_LINES, DEBT_FIN_LIABILITIES, DEBT_ZERO, DEBT_NOTE, DEBT_ESTIMATED, DEBT_NONE)},
+        "no_debt": (firm_year["borrowings"] == 0).fillna(False),
+        "mixed": firm_year["debt_mixed"],
+    }).groupby("year").sum()
+    by_year.loc["합계"] = by_year.sum()
+    print(by_year.reset_index().to_string(index=False))
+
+    both = (firm_year["borrowings"] > 0).fillna(False) & (firm_year["interest_used"] > 0).fillna(False)
+    both &= source != DEBT_ESTIMATED
+    rate = firm_year.loc[both, "interest_used"].astype(float) / firm_year.loc[both, "borrowings"].astype(float) * 100
+    print("\n=== 이자 ÷ 연말 차입금 (%), 추정한 보고서 제외. 50% 열이 추정에 쓴 중앙값 이자율 ===")
+    if not rate.empty:
+        table = rate.groupby(firm_year.loc[both, "year"]).describe(percentiles=[0.1, 0.25, 0.5, 0.75, 0.9])
+        print(table[["count", "10%", "25%", "50%", "75%", "90%"]].round(2).to_string())
+    print("\n확인할 보고서 (borrowings_review.csv):")
+    for reason, grp in review.groupby("reason", sort=False):
+        print(f"  {reason}: {len(grp)}건")
+
+
+def export_extract_review(reports: pd.DataFrame, review: pd.DataFrame, out_path: Path | None = None) -> pd.DataFrame:
+    """추출한 뒤 사람이 확인할 계정 줄을 CSV 로 내보낸다. used 는 실제로 쓴 줄인지다."""
+    out_path = out_path or EXTRACT_REVIEW_CSV
+    names = reports[["stock_code", "corp_name"]]
+    cols = ["reason", "variable", "year", "stock_code", "corp_code", "corp_name", "fs_div",
+            "sj_div", "account_id", "account_nm", "amount", "used"]
+    table = review.join(names, on="report")[cols].sort_values(["reason", "variable", "stock_code", "year"])
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out_path, index=False, encoding="utf-8-sig")
+    return table
+
+
+def save_firm_year(con: sqlite3.Connection, firm_year: pd.DataFrame) -> None:
+    """dart_firm_year 를 새로 만들어 저장한다 (dart_fs_raw 에서 언제든 다시 만들 수 있는 표)."""
+    cols = ["corp_code", "year", "fs_div", "currency", "op_income", "interest_expense", "interest_expense_cf",
+            "interest_paid", "interest_used", "interest_source", "borrowings", "bonds", "debt_mixed", "borrowings_source"]
+    rows = firm_year[cols].astype(object)
+    rows = rows.where(rows.notna(), None)
+    con.execute("DROP TABLE IF EXISTS dart_firm_year")
+    con.executescript(SCHEMA_SQL)
+    con.executemany(
+        f"INSERT INTO dart_firm_year ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+        rows.itertuples(index=False, name=None),
+    )
+    con.commit()
+
+
+def _print_firm_year_by_year(firm_year: pd.DataFrame) -> None:
+    """연도별로 영업이익 유무와 이자 출처를 출력한다."""
+    source, has_op = firm_year["interest_source"], firm_year["op_income"].notna()
+    by_year = pd.DataFrame({
+        "year": firm_year["year"], "reports": 1, "op_income": has_op,
+        **{name: source == name for name in (*(s for s, _ in INTEREST_SOURCES), NO_DEBT, NO_INTEREST)},
+        "both": has_op & (source != NO_INTEREST),
+    }).groupby("year").sum()
+    by_year.loc["합계"] = by_year.sum()
+    print("\n=== 연도별 영업이익과 이자 출처 ===")
+    print("IS 손익계산서 이자비용 / CF_ADJ 현금흐름표 조정 항목의 이자비용 / CF_PAID 이자의 지급 / NO_DEBT 빚이 없어 0 / NONE 없음")
+    print("both 는 영업이익과 이자가 모두 있는 보고서")
+    print(by_year.reset_index().to_string(index=False))
+
+
+def _print_extract_checks(firm_year: pd.DataFrame, review: pd.DataFrame) -> None:
+    """현금으로 낸 이자가 비용으로 잡은 이자와 얼마나 비슷한지, 확인할 줄이 몇 건인지 출력한다."""
+    expense = firm_year["interest_expense"].fillna(firm_year["interest_expense_cf"])
+    both = (expense > 0).fillna(False) & firm_year["interest_paid"].notna()
+    ratio = (firm_year.loc[both, "interest_paid"] / expense[both]).astype(float)
+    print("\n=== 이자의 지급 ÷ 이자비용 (두 금액이 모두 있는 보고서) ===")
+    if not ratio.empty:
+        q = ratio.quantile([0.1, 0.25, 0.5, 0.75, 0.9])
+        print(f"  {len(ratio)}건: 중앙값 {q[0.5]:.2f}, 가운데 50% {q[0.25]:.2f}~{q[0.75]:.2f}, 가운데 80% {q[0.1]:.2f}~{q[0.9]:.2f}")
+        print(f"  차이가 10% 이내 {(abs(ratio - 1) <= 0.1).mean() * 100:.1f}%, 절반 미만만 지급 {(ratio < 0.5).mean() * 100:.1f}%")
+
+    used = firm_year[~firm_year["interest_source"].isin([NO_INTEREST, NO_DEBT])]
+    is_cash = used["interest_source"] == "CF_PAID"
+    kinds = is_cash.groupby(used["corp_code"]).nunique()
+    print(f"\n연도에 따라 이자 기준(비용/현금)이 바뀌는 기업: {int((kinds > 1).sum())}/{len(kinds)}개")
+    print(f"이자가 0으로 적힌 보고서: {int((used['interest_used'] == 0).sum())}건")
+    print("확인할 보고서 (extract_review.csv):")
+    for (reason, variable), grp in review.groupby(["reason", "variable"]):
+        print(f"  {reason} — {variable}: {grp['report'].nunique()}건")
+
+
+def cmd_extract(db_path: Path = DB_PATH) -> None:
+    """6단계: dart_fs_raw 에서 영업이익·이자·차입금을 뽑아 dart_firm_year 와 CSV 로 저장한다."""
+    with connect_db(db_path) as con:
+        reports = load_fs_reports(con)
+        accounts = load_fs_accounts(con, reports)
+        matched = match_accounts(accounts)
+        extracted, review = build_firm_year(reports, matched)
+        # 점검은 정정하기 전 값으로 해서, 정정한 보고서가 점검에 걸리는지도 함께 확인한다
+        suspects = find_suspects(extracted, collect_check_amounts(accounts, matched, reports.index))
+        debt_rows = load_debt_rows(accounts)
+        borrowings, reasons = build_borrowings(debt_rows, reports.index)
+        firm_year, corrections = apply_corrections(extracted.join(borrowings), load_corrections())
+        firm_year, capped = estimate_borrowings(fill_no_debt(firm_year), find_debt_ceiling(debt_rows, reports.index))
+        reasons["추정 차입금에 상한을 적용함"] = capped
+
+        currency = pd.read_sql_query(
+            "SELECT corp_code, bsns_year AS year, fs_div, currency FROM dart_fetch_log WHERE status = '000'", con
+        )
+        targets = build_fs_targets(load_kospi_members_for_crosscheck(con), load_dart_corp(con))
+        keys = ["year", "stock_code", "corp_code", "corp_name"]
+        table = (
+            targets[keys]
+            .merge(firm_year, on=keys, how="left")
+            .merge(currency, on=["corp_code", "year", "fs_div"], how="left")
+            .fillna({"interest_source": NO_INTEREST, "borrowings_source": DEBT_NONE})
+        )
+        save_firm_year(con, table)
+
+    cols = [*keys, "fs_div", "currency", "op_income", "interest_expense", "interest_expense_cf",
+            "interest_paid", "interest_used", "interest_source", "borrowings", "bonds", "debt_mixed", "borrowings_source"]
+    FIRM_YEAR_CSV.parent.mkdir(parents=True, exist_ok=True)
+    table[cols].to_csv(FIRM_YEAR_CSV, index=False, encoding="utf-8-sig")
+    export_extract_review(reports, review)
+    checks = export_extract_checks(suspects, corrections)
+    debt_review = export_borrowings_review(firm_year, reasons, debt_rows)
+    financial = export_financial_items(firm_year, accounts)
+
+    print(f"6단계: 계정 추출 — 대상 {len(table)}건, 재무제표 있음 {len(reports)}건, 없음 {len(table) - len(reports)}건(빈칸)")
+    unreadable = matched[matched["is_candidate"] & matched["has_amount"]]["thstrm_amount"].map(parse_amount).isna()
+    if unreadable.any():
+        print(f"  ! 경고: 숫자로 읽지 못한 금액 {int(unreadable.sum())}개")
+    _print_firm_year_by_year(firm_year)
+    _print_extract_checks(firm_year, review)
+    _print_suspects(checks, corrections, len(reports))
+    _print_borrowings(firm_year, debt_review)
+    print(f"\n금융업 항목이 있는 보고서 (financial_items.csv): {len(financial)}건, {financial['corp_code'].nunique()}개 기업")
+    print(f"\n저장 완료: {db_path}, {FIRM_YEAR_CSV}, {EXTRACT_REVIEW_CSV}, {EXTRACT_CHECKS_CSV}, {BORROWINGS_REVIEW_CSV}, {FINANCIAL_ITEMS_CSV}")
 
 
 # ── CLI 진입점 ───────────────────────────────────────────────────
@@ -1317,11 +2641,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"실행 시간 상한(분, 기본 {DEFAULT_MAX_MINUTES})",
     )
 
-    p_dump = sub.add_parser("dump", help="계정 매핑 확인용 원자료 출력")
-    p_dump.add_argument("corp_code", help="DART 고유번호 8자리")
-    p_dump.add_argument("year", type=int, help="사업연도 YYYY")
+    p_dump = sub.add_parser("dump", help="계정 매핑 확인용 출력 (인자가 없으면 대표 기업 5곳과 전체 집계)")
+    p_dump.add_argument("corp_code", nargs="?", default=None, help="DART 고유번호 8자리")
+    p_dump.add_argument("year", nargs="?", type=int, default=None, help="사업연도 YYYY")
 
-    sub.add_parser("extract", help="6단계: dart_fs_raw → dart_firm_year")
+    sub.add_parser("extract", help="6단계: 영업이익·이자·차입금 추출 → dart_firm_year")
     return parser
 
 
