@@ -126,7 +126,7 @@ ACCOUNT_RULES = (
                 r"차입금|차입부채|차입채무|사채|유동성?장기(?:부채|채무|금융부채)|유동화(?:채무|부채)",
                 r"할인발행|할인차금|할증금|발행차|사채권|공사채|대여|신종자본|^[^가-힣]*(?:유동성?|비유동성?|단기|장기|금융)*리스"),
     AccountRule("fin_liabilities", "금융부채 (차입금·사채 줄이 없을 때만 차입금으로 봄)", ("BS",),
-                r"^$", r"^[^가-힣]*(?:단기|장기|유동성?|비유동성?)?금융(?:상품)?부채(?:\((?:비?유동|주[^가-힣]*)\))?$", r"^$"),
+                r"^$", r"^[^가-힣]*(?:단기|장기|당기|유동성?|비유동성?)?금융(?:상품)?부채(?:\((?:비?유동|주[^가-힣]*)\))?$", r"^$"),
 )
 OP_INCOME_TAG = "dart_OperatingIncomeLoss"
 # 이자 출처를 찾는 순서: (출처 이름, 변수)
@@ -2211,20 +2211,26 @@ def find_debt_details(names: list[str], amounts: list[int], is_debt: list[bool])
 
     재무상태표의 모든 줄을 차례로 더해 보므로 할인발행차금·전환권조정이 사이에 있어도 합이 맞는다.
     우연히 합이 맞는 일을 막으려고 차입금도 그 조정 줄도 아닌 줄이 나오면 멈춘다.
+    할인차금을 양수로 준 보고서가 있어, 적힌 부호로 안 맞으면 할인·조정은 빼고 할증은 더해서 한 번 더 본다.
     안쪽 합계부터 처리하려고 아래에서 위로 본다. 세부가 한 줄뿐이면 이름까지 맞을 때만 세부로 본다.
     """
+    signed = [
+        a if debt or not re.search(DEBT_ADJUSTMENT_PATTERN, n) else abs(a) if "할증" in n else -abs(a)
+        for n, a, debt in zip(names, amounts, is_debt)
+    ]
     details: set[int] = set()
     unclear = False
     for i in reversed(range(len(amounts))):
         if not is_debt[i] or amounts[i] <= 0:
             continue
-        for step in (1, -1):  # 세부 줄은 보통 합계 아래에 있지만 위에 있는 보고서도 있다
+        # 세부 줄은 보통 합계 아래에 있지만 위에 있는 보고서도 있다
+        for step, values in ((1, amounts), (1, signed), (-1, amounts), (-1, signed)):
             added, picked, j = 0, [], i + step
             while 0 <= j < len(amounts) and len(picked) < MAX_DEBT_DETAILS and i not in details:
                 if amounts[j] and j not in details:
                     if not is_debt[j] and not re.search(DEBT_ADJUSTMENT_PATTERN, names[j]):
                         break
-                    added += amounts[j]
+                    added += values[j]
                     picked.append(j)
                     if added == amounts[i]:
                         found = [k for k in picked if is_debt[k]]
@@ -2298,18 +2304,21 @@ def build_borrowings(rows: pd.DataFrame, index: pd.Index) -> tuple[pd.DataFrame,
     return out, reasons
 
 
-def describe_debt_lines(rows: pd.DataFrame) -> pd.Series:
-    """확인 목록에 적을 줄 이름과 금액(억 원). 차입금 줄이 없는 보고서는 금액이 큰 부채 줄 6개를 적는다."""
+def describe_debt_lines(rows: pd.DataFrame, with_others: pd.Index) -> pd.DataFrame:
+    """확인 목록에 적을 줄 이름과 금액(억 원). lines 는 차입금 줄, other_lines 는 with_others 보고서의 큰 부채 줄 6개다."""
     debt = rows[rows["is_debt"] & (rows["thstrm_amount"].map(lambda v: v not in BLANK_AMOUNTS))]
     is_liability = rows["name"].str.contains("부채|채무|미지급|차입") & ~rows["name"].str.contains(
         r"총계|합계|총부채|자본|이연법인세|충당|^[^가-힣]*비?유동성?부채$"
     )
-    others = rows[is_liability & (rows["amount"] > 0) & ~rows["report"].isin(rows.loc[rows["is_debt"], "report"])]
+    others = rows[is_liability & (rows["amount"] > 0) & ~rows["is_debt"] & rows["report"].isin(with_others)]
     others = others.sort_values(["report", "amount"], ascending=[True, False])
     others = others[others.groupby("report").cumcount() < 6]
-    lines = pd.concat([debt, others])
-    text = lines["account_nm"].str.strip() + " " + (lines["amount"] / 1e8).map("{:,.1f}".format)
-    return text.groupby(lines["report"]).agg("; ".join)
+
+    def join(lines: pd.DataFrame) -> pd.Series:
+        text = lines["account_nm"].str.strip() + " " + (lines["amount"] / 1e8).map("{:,.1f}".format)
+        return text.groupby(lines["report"]).agg("; ".join)
+
+    return pd.DataFrame({"lines": join(debt), "other_lines": join(others)})
 
 
 def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
@@ -2331,12 +2340,11 @@ def fill_no_debt(firm_year: pd.DataFrame) -> pd.DataFrame:
 def export_borrowings_review(
     firm_year: pd.DataFrame, reasons: dict[str, pd.Index], rows: pd.DataFrame, out_path: Path | None = None,
 ) -> pd.DataFrame:
-    """차입금에서 사람이 확인할 보고서를 CSV 로 내보낸다. lines 는 재무상태표 줄의 이름과 금액(억 원)이다."""
+    """차입금에서 사람이 확인할 보고서를 CSV 로 내보낸다. lines·other_lines 는 재무상태표 줄의 이름과 금액(억 원)이다."""
     out_path = out_path or BORROWINGS_REVIEW_CSV
     d = firm_year.copy()
     total = rows[rows["name"].str.contains(r"^[^가-힣]*(?:부채총계|총부채|부채합계)")]
     d["liabilities"] = total.groupby("report")["amount"].max().reindex(d.index).astype("Int64")
-    d["lines"] = describe_debt_lines(rows).reindex(d.index)
 
     interest = d["interest_used"].fillna(0).astype(float)
     debt = d["borrowings"].astype("Float64")
@@ -2356,8 +2364,11 @@ def export_borrowings_review(
         "이자가 차입금에 비해 작음": where((d["interest_rate"] < low) & (interest > 0)),
         **reasons,
     }
+    # 차입금 줄이 없거나 이자에 비해 차입금이 적으면, 다른 부채 줄에 차입금이 섞였는지 볼 수 있게 함께 적는다
+    unsure = where(debt.isna() | (d["borrowings_source"] == DEBT_ZERO) | (d["interest_rate"] > high))
+    d = d.join(describe_debt_lines(rows, unsure))
     cols = ["reason", "year", "stock_code", "corp_code", "corp_name", "fs_div", "op_income", "interest_used",
-            "interest_source", "borrowings", "borrowings_source", "interest_rate", "liabilities", "lines"]
+            "interest_source", "borrowings", "borrowings_source", "interest_rate", "liabilities", "lines", "other_lines"]
     table = pd.concat([d.loc[idx].assign(reason=reason) for reason, idx in reasons.items()], ignore_index=True)[cols]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(out_path, index=False, encoding="utf-8-sig")
