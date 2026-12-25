@@ -1,8 +1,10 @@
 """
-분석 ①: 한국은행 기준금리 → 예금은행 신규취급액 대출금리(대출평균) 전달 분석
+분석 ①: 한국은행 기준금리 → 예금은행 신규취급액 대출금리 전달 분석
+
+주 결과는 대출평균 금리로 낸다. 분석 ②의 비교에 쓰는 전달률은 기업대출 금리로 따로 추정한다(corporate).
 
 추정식 (월별 차분 분포시차 회귀, 단위 %p):
-    Δ loan_rate_avg_t = α + Σ_{k=0..K} β_k · Δ base_rate_{t-k} + ε_t
+    Δ loan_rate_t = α + Σ_{k=0..K} β_k · Δ base_rate_{t-k} + ε_t
 
 사용법:
     python analysis/transmission.py
@@ -23,16 +25,17 @@ TIMING_PATH = ROOT / "data" / "processed" / "transmission_timing.csv"
 
 DEFAULT_START = "2008-03"
 SPECS = [
-    {"spec": "main", "sample_start": "2009-04", "k_list": (12, 6)},
-    {"spec": "crisis_check", "sample_start": "2008-10", "k_list": (6,)},
+    {"spec": "main", "loan_col": "loan_rate_avg", "sample_start": "2009-04", "k_list": (12, 6)},
+    {"spec": "crisis_check", "loan_col": "loan_rate_avg", "sample_start": "2008-10", "k_list": (6,)},
+    {"spec": "corporate", "loan_col": "loan_rate_corporate", "sample_start": "2009-04", "k_list": (12,)},
 ]
 
 
-def load_series(csv_path: Path = DATA_PATH, start_date: str = DEFAULT_START) -> pd.DataFrame:
-    """ECOS 월별 CSV에서 기준금리와 신규 대출평균 금리만 읽어 결측 행을 제거한다."""
-    df = pd.read_csv(csv_path, usecols=["date", "base_rate", "loan_rate_avg"])
+def load_series(loan_col: str, csv_path: Path = DATA_PATH, start_date: str = DEFAULT_START) -> pd.DataFrame:
+    """ECOS 월별 CSV에서 기준금리와 신규 대출금리 한 열(loan_col)만 읽어 loan_rate 로 이름을 바꾸고 결측 행을 제거한다."""
+    df = pd.read_csv(csv_path, usecols=["date", "base_rate", loan_col]).rename(columns={loan_col: "loan_rate"})
     df = df[df["date"] >= start_date].sort_values("date")
-    df = df.dropna(subset=["base_rate", "loan_rate_avg"]).reset_index(drop=True)
+    df = df.dropna(subset=["base_rate", "loan_rate"]).reset_index(drop=True)
 
     dates = pd.to_datetime(df["date"], format="%Y-%m")
     expected = pd.date_range(dates.min(), dates.max(), freq="MS").strftime("%Y-%m").tolist()
@@ -46,7 +49,7 @@ def make_lagged(df: pd.DataFrame, K: int, sample_start: str | None = None) -> pd
     """전월 대비 차분(Δ)과 기준금리 차분의 0..K 시차 열을 생성한 뒤 추정 시작일로 자른다."""
     out = pd.DataFrame({
         "date": df["date"],
-        "d_loan": df["loan_rate_avg"].diff(),
+        "d_loan": df["loan_rate"].diff(),
     })
     d_base = df["base_rate"].diff()
     for k in range(K + 1):
@@ -116,15 +119,23 @@ def timing(result, K: int) -> dict:
     return {"B_K": B_K, "k_50": k_50, "k_90": k_90, "last_sig_k": last_sig_k}
 
 
+def change_after_first_month(result, K: int) -> dict:
+    """1개월 누적(B_1) 뒤로 최종 누적(B_K)이 달라졌는지 검정한다.
+
+    두 값의 차이는 2~K개월 계수의 합이다. 이 합이 0이라는 가설을 HAC 표준오차로 검정한다.
+    """
+    weights = pd.Series(0.0, index=result.params.index)
+    weights[[f"d_base_lag{k}" for k in range(2, K + 1)]] = 1.0
+    test = result.t_test(weights.to_numpy())
+    return {"change_after_1m": float(np.squeeze(test.effect)), "change_after_1m_p": float(np.squeeze(test.pvalue))}
+
+
 def newey_west_rule_of_thumb(n_obs: int) -> int:
     """유효 관측치 수 T에 대한 Newey-West 관행 시차 수 floor(4*(T/100)^(2/9))를 계산한다."""
     return math.floor(4 * (n_obs / 100) ** (2 / 9))
 
 
 def main() -> None:
-    df = load_series()
-    print(f"원자료(결측 제거 후): {len(df)}개월 ({df['date'].iloc[0]} ~ {df['date'].iloc[-1]})")
-
     coef_frames = []
     timing_rows = []
     hac_options_shown = False
@@ -132,6 +143,8 @@ def main() -> None:
     for spec_cfg in SPECS:
         spec_name = spec_cfg["spec"]
         req_start = spec_cfg["sample_start"]
+        df = load_series(spec_cfg["loan_col"])
+        print(f"\n[{spec_name}] {spec_cfg['loan_col']} (결측 제거 후): {len(df)}개월 ({df['date'].iloc[0]} ~ {df['date'].iloc[-1]})")
         for K in spec_cfg["k_list"]:
             lagged = make_lagged(df, K, sample_start=req_start)
             n_obs = len(lagged)
@@ -169,6 +182,7 @@ def main() -> None:
                     "last_sig_k": t_info["last_sig_k"],
                     "r2": r2,
                     "dw": dw,
+                    **change_after_first_month(result, K),
                 })
 
                 print(
@@ -186,6 +200,7 @@ def main() -> None:
     timing_out = pd.DataFrame(timing_rows)
     timing_out = timing_out[[
         "spec", "K", "hac_lags", "n_obs", "B_K", "k_50", "k_90", "last_sig_k", "r2", "dw",
+        "change_after_1m", "change_after_1m_p",
     ]]
     for col in ("k_50", "k_90", "last_sig_k"):
         timing_out[col] = timing_out[col].astype("Int64")

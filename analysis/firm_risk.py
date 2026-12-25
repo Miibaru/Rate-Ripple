@@ -25,6 +25,9 @@ TIMING_PATH = PROCESSED / "transmission_timing.csv"
 SHARE_PATH = PROCESSED / "firm_risk_share.csv"
 EXCLUDED_PATH = PROCESSED / "firm_risk_excluded.csv"
 PROFILE_PATH = PROCESSED / "firm_risk_profile.csv"
+NEW_BELOW_PATH = PROCESSED / "firm_risk_new_below.csv"
+DELISTED_LIST_PATH = PROCESSED / "kind_delisted_grouped.csv"
+DELISTED_PATH = PROCESSED / "firm_risk_delisted.csv"
 
 SHOCKS_PP = (0, 1, 2)  # 금리 상승 폭 (%p)
 YEARS_IN_ROW = 3
@@ -45,7 +48,7 @@ FINANCIAL_EXTRA = [
 VARIANTS = {
     "main": "기준",
     "no_bonds": "사채 제외",
-    "pass_through": "대출금리 전달률 적용",
+    "pass_through": "기업대출 전달률 적용",
     "paid_only": "현금으로 낸 이자만 사용",
     "cfs_only": "연결재무제표만 사용",
     "no_holding": "지주회사 제외",
@@ -78,9 +81,9 @@ def find_financial_reports(firm_year: pd.DataFrame, path: Path = FINANCIAL_ITEMS
 
 
 def load_pass_through(path: Path = TIMING_PATH) -> float:
-    """분석 ① 주 결과(K=12)의 12개월 누적 전달률을 읽는다."""
+    """분석 ①에서 기업대출 금리로 추정한(corporate, K=12) 12개월 누적 전달률을 읽는다."""
     timing = pd.read_csv(path)
-    return float(timing.loc[(timing["spec"] == "main") & (timing["K"] == 12), "B_K"].iloc[0])
+    return float(timing.loc[(timing["spec"] == "corporate") & (timing["K"] == 12), "B_K"].iloc[0])
 
 
 def is_below_one(df: pd.DataFrame, rate_up: float) -> pd.Series:
@@ -160,7 +163,8 @@ def run_variants(firm_year: pd.DataFrame, financial: pd.DataFrame, holding_codes
 def profile_marginal(df: pd.DataFrame) -> pd.DataFrame:
     """기준 결과의 한계기업이 해마다 어떤 기업인지 센다 (해석용).
 
-    n_stayed·n_entered·n_left 는 전년과 비교해 남은·들어온·빠진 기업(첫해는 빈칸), n_loss_3y 는 3년 모두 영업손실인 기업이다.
+    n_stayed·n_entered·n_left 는 전년과 비교해 남은·들어온·빠진 기업이다(첫해는 빈칸). n_left_no_data 는
+    빠진 기업 중 그해 자료가 없는 기업이고, 나머지는 배율이 1 이상으로 올라왔다. n_loss_3y 는 3년 모두 영업손실인 기업이다.
     n_added_1pp 는 금리 +1%p 에서 새로 한계기업이 되는 기업, n_added_near 는 그중 3년 가운데 한 해만 1 이상이던 기업이다.
     """
     keys = pd.MultiIndex.from_frame(df[["corp_code", "year"]])
@@ -181,14 +185,43 @@ def profile_marginal(df: pd.DataFrame) -> pd.DataFrame:
         rows.append({
             "year": year, "n_marginal": len(codes), "n_stayed": len(codes & before),
             "n_entered": len(codes - before), "n_left": len(before - codes),
+            "n_left_no_data": sum((code, year) not in now.index for code in before - codes),
             "n_loss_3y": int((count_3y(loss, codes, year) == YEARS_IN_ROW).sum()),
             "n_added_1pp": len(added),
             "n_added_near": int((count_3y(now["below"], added, year) == YEARS_IN_ROW - 1).sum()),
         })
     out = pd.DataFrame(rows)
-    moves = ["n_stayed", "n_entered", "n_left"]
+    moves = ["n_stayed", "n_entered", "n_left", "n_left_no_data"]
     out[moves] = out[moves].astype("Int64").where(out["year"] > out["year"].min())
     return out
+
+
+def count_new_below(judged: pd.DataFrame) -> pd.DataFrame:
+    """해마다 이자보상배율이 새로 1 미만이 된 기업(전년은 1 이상)과, 그중 2년 뒤까지 이어져 한계기업이 된 기업을 센다."""
+    below = judged.pivot(index="corp_code", columns="year", values="below")
+    last_year = below.columns.max()
+    rows = []
+    for year in below.columns[1:]:
+        new = (below[year] == True) & (below[year - 1] == False)  # noqa: E712 (자료가 없는 해는 빈칸)
+        lasted = pd.NA
+        if year + 2 <= last_year:
+            lasted = int((new & (below[year + 1] == True) & (below[year + 2] == True)).sum())  # noqa: E712
+        rows.append({"year": year, "n_new_below": int(new.sum()), "n_lasted_3y": lasted})
+    return pd.DataFrame(rows).astype({"n_lasted_3y": "Int64"})
+
+
+def compare_without_delisted(judged: pd.DataFrame, delisted_codes: set[str]) -> pd.DataFrame:
+    """나중에 상장폐지된 기업을 빼면 한계기업 비중이 얼마나 달라지는지 해마다 비교한다 (생존편향 확인용)."""
+    valid = judged[judged["has_3y"]]
+    is_delisted = valid["corp_code"].isin(delisted_codes)
+    out = pd.DataFrame({
+        "n_firms": valid.groupby("year").size(),
+        "marginal_share": valid.groupby("year")["marginal"].mean() * 100,
+        "n_delisted": is_delisted.groupby(valid["year"]).sum(),
+        "n_delisted_marginal": (is_delisted & valid["marginal"]).groupby(valid["year"]).sum(),
+        "share_without_delisted": valid[~is_delisted].groupby("year")["marginal"].mean() * 100,
+    })
+    return out.reset_index()
 
 
 def print_results(shares: pd.DataFrame) -> None:
@@ -219,7 +252,7 @@ def main() -> None:
     pass_through = load_pass_through()
 
     print(f"보고서 {len(firm_year)}건, 금융 자회사가 있어 빼는 보고서 {len(financial)}건({financial['corp_code'].nunique()}개 기업)")
-    print(f"지주회사 {len(holding_codes)}개, 분석 ① 전달률 {pass_through:.3f}")
+    print(f"지주회사 {len(holding_codes)}개, 기업대출 전달률 {pass_through:.3f}")
 
     shares = run_variants(firm_year, financial, holding_codes, pass_through)
     financial.to_csv(EXCLUDED_PATH, index=False, encoding="utf-8-sig")
@@ -231,7 +264,22 @@ def main() -> None:
     profile.to_csv(PROFILE_PATH, index=False, encoding="utf-8-sig")
     print("\n=== 기준: 한계기업의 구성 (개) ===")
     print(profile.to_string(index=False))
-    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}, {PROFILE_PATH}")
+
+    judged = judge_reports(base, 0)
+    new_below = count_new_below(judged)
+    new_below.to_csv(NEW_BELOW_PATH, index=False, encoding="utf-8-sig")
+    print("\n=== 기준: 새로 1 미만이 된 기업과 3년 이어진 기업 (개) ===")
+    print(new_below.to_string(index=False))
+
+    delisted_stocks = set(pd.read_csv(DELISTED_LIST_PATH, encoding="utf-8-sig", dtype=str)["stock_code"])
+    delisted_codes = set(firm_year.loc[firm_year["stock_code"].isin(delisted_stocks), "corp_code"])
+    without = compare_without_delisted(judged, delisted_codes)
+    without.to_csv(DELISTED_PATH, index=False, encoding="utf-8-sig")
+    print("\n=== 기준: 상장폐지된 기업을 뺀 한계기업 비중 (%) ===")
+    print(without.round(1).to_string(index=False))
+    drop = (without["marginal_share"] - without["share_without_delisted"]).mean()
+    print(f"평균 차이 {drop:.2f}%p")
+    print(f"\n저장 완료: {SHARE_PATH}, {EXCLUDED_PATH}, {PROFILE_PATH}, {NEW_BELOW_PATH}, {DELISTED_PATH}")
 
 
 if __name__ == "__main__":
