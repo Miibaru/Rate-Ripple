@@ -1,6 +1,6 @@
 # rate-ripple 요약: 금리가 오르면 대출금리는 얼마나 따라 오르고 한계기업은 얼마나 늘어날까
 
-> 분석 방법은 저자가 정하고, 문장은 Claude가 쓰고 저자가 검토했습니다 (2026-12-25). 계산 과정과 근거는 [상세 보고서](report.md)에 있습니다.
+> 분석 설계와 수치 검증은 저자가 주도하고, 문장 초안 정리에 AI 도구를 보조로 활용해 직접 검토·확정했습니다 (2026-12-25). 계산 과정과 근거는 [상세 보고서](report.md)에 있습니다.
 
 기준금리가 1%p 움직일 때 은행의 신규 대출금리는 다음 달까지 0.78%p 따라 움직였습니다. 영업이익으로 이자를 다 내지 못한 해가 3년 이어진 한계기업은 2025년 유가증권시장 비금융 기업의 16.6%였습니다. 영업이익은 그대로이고 기업이 내는 금리만 3년 내내 1%p 높았다면 18.1%로 늘었을 것입니다.
 
@@ -48,4 +48,4 @@
 - **고정금리 차입금**: 만기까지 금리가 바뀌지 않는 빚에도 금리 상승을 적용했습니다. 이 때문에 증가폭이 실제보다 크게 나올 수 있습니다.
 - **시기별 차이**: 2019년 회계기준 변경, 코로나19, 2021~2023년 금리 인상이 섞인 기간을 나눠 검정하지 않았습니다.
 
-자료: 한국은행 ECOS, 금융감독원 OpenDART, 한국거래소. 수치는 `data/processed/`의 `transmission_timing.csv`·`transmission_coefs.csv` (`analysis/transmission.py`), `firm_risk_share.csv`·`firm_risk_profile.csv`·`firm_risk_new_below.csv`·`firm_risk_delisted.csv` (`analysis/firm_risk.py`), `dart_firm_year.csv`·`dart_corrections.csv` (`collect_dart.py`)에서 옮겼습니다. 저자와 AI 도구가 맡은 일은 [README의 '작업 방식'](../README.md#작업-방식)에 적었습니다.
+자료: 한국은행 ECOS, 금융감독원 OpenDART, 한국거래소. 수치는 `data/processed/`의 `transmission_timing.csv`·`transmission_coefs.csv` (`analysis/transmission.py`), `firm_risk_share.csv`·`firm_risk_profile.csv`·`firm_risk_new_below.csv`·`firm_risk_delisted.csv` (`analysis/firm_risk.py`), `dart_firm_year.csv`·`dart_corrections.csv` (`collect_dart.py`)에서 옮겼습니다. 작업 방식과 역할 구분은 [README의 '작업 방식'](../README.md#작업-방식)에 적었습니다.

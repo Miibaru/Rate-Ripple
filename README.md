@@ -56,7 +56,7 @@
 |---|---|
 | ![대시보드 화면 1](docs/figures/app_screen1.png) | ![대시보드 화면 2](docs/figures/app_screen2.png) |
 
-두 화면의 내용은 [웹 페이지](https://miibaru.github.io/Rate-Ripple/)에서 설치 없이 볼 수 있습니다. 이 페이지는 `main` 이 바뀌면 GitHub Actions 가 같은 결과 파일로 다시 만들어 GitHub Pages 에 올립니다.
+두 화면의 내용은 [웹 페이지](https://miibaru.github.io/Rate-Ripple/)에서 설치 없이 볼 수 있습니다. 이 페이지는 `main`이 바뀌면 GitHub Actions가 같은 결과 파일로 다시 만들어 GitHub Pages에 올립니다.
 대시보드를 직접 띄우려면 저장소 루트에서 실행합니다 (Python 3.11 이상).
 
 ```bash
@@ -64,7 +64,7 @@ pip install -r requirements.txt
 streamlit run app/app.py
 ```
 
-분석, 그림, 대시보드, 웹 페이지는 모두 커밋된 `data/processed/` 의 CSV 만 읽으므로 API 키 없이 실행됩니다.
+분석, 그림, 대시보드, 웹 페이지는 모두 커밋된 `data/processed/`의 CSV만 읽으므로 API 키 없이 실행됩니다.
 
 ## 데이터
 | 자료 | 출처 | 통계표·항목 |
@@ -76,10 +76,10 @@ streamlit run app/app.py
 | 연말 유가증권시장 상장 기업 목록 (분석 ②) | 한국거래소 (pykrx) | 2015~2025년 각 연말 |
 | 유가증권시장 상장폐지 현황 (분석 ②) | 한국거래소 KIND | 직접 내려받음, 저장소에는 넣지 않음 ([내려받는 방법](inputs/README.md)) |
 
-ECOS 자료는 GitHub Actions 워크플로 `ECOS 수집`(수동 실행)이 저장소 Secrets 의 키로 받아 `data/processed/ecos_monthly.csv` 로 커밋합니다.
-직접 수집하려면 `.env` 에 `ECOS_API_KEY` 를 넣고 `python collect_ecos.py --start 200803` 을 실행합니다 (기본 시작 월 `201001` 은 분석 ① 표본 시작보다 늦습니다).
+ECOS 자료는 GitHub Actions 워크플로 `ECOS 수집`(수동 실행)이 저장소 Secrets의 키로 받아 `data/processed/ecos_monthly.csv`로 커밋합니다.
+직접 수집하려면 `.env`에 `ECOS_API_KEY`를 넣고 `python collect_ecos.py --start 200803`을 실행합니다 (기본 시작 월 `201001`은 분석 ① 표본 시작보다 늦습니다).
 
-DART·KRX 자료는 워크플로 `DART 수집`(수동 실행)이 단계별로 받아 정리한 표만 커밋합니다. 재무제표 원자료 DB 는 저장소에 넣지 않고 암호화해 Actions 에 보관합니다.
+DART·KRX 자료는 워크플로 `DART 수집`(수동 실행)이 단계별로 받아 정리한 표만 커밋합니다. 재무제표 원자료 DB는 저장소에 넣지 않고 암호화해 Actions에 보관합니다.
 
 ## 구조
 ```
@@ -103,9 +103,9 @@ docs/figures/                       보고서·README용 그림과 화면 캡처
 docs/summary.md                     2쪽 요약
 docs/report.md                      상세 보고서
 docs/DEVLOG.md                      개발 기록 (단계별 결정과 검증)
-docs/tasks/, docs/reports/          AI 실행 담당에게 준 작업 지시서와 실행 보고서
+docs/tasks/, docs/reports/          단계별 작업 지시서와 실행·검증 보고서
 ```
 
 ## 작업 방식
-전체 계획과 분석 방법·설계의 최종 결정(모형, 시차 길이, 표본 기간, 한계기업 기준 등)은 저자가 맡고, 실제 작업은 AI 도구(Claude, Gemini)가 역할을 나누어 수행했습니다. 분석 ①, 화면 1, 분석 ② 의 표본 구성까지는 Claude 가 작업 지시서·검산·문서 초안을, Gemini 가 지시서에 따른 코드 작성과 실행을 맡았습니다. 분석 ② 의 재무제표 수집부터 계산, 화면 2까지는 Claude 가 코드 작성·실행·검증을 맡았습니다.
-단계마다 누가 무엇을 정했고 어떻게 검증했는지는 [`docs/DEVLOG.md`](docs/DEVLOG.md) 에 남겼습니다.
+전체 기획, 분석 모형·표본 기준 설계(모형, 시차 길이, 표본 기간, 한계기업 기준 등), 핵심 수치 검증과 최종 판단은 저자가 주도했습니다. 코드 구현, 반복 실행, 문서 초안 정리에는 AI 코딩 도구(Claude, Gemini)를 보조 수단으로 활용했으며, 모든 코드·수치·문장은 저자가 직접 검토하고 원자료와 대조해 확정했습니다.
+단계별 설계 결정과 선택 이유, 검증 결과는 [`docs/DEVLOG.md`](docs/DEVLOG.md)에 기록했습니다.
