@@ -64,8 +64,8 @@ env -u KRX_ID -u KRX_PW -u DART_API_KEY python collect_dart.py members --years 2
 ## 출력
 ### 1) `lxml` 설치 및 `crosscheck` 실행 출력
 ```text
-lxml: 6.1.3 /home/antigravity/.local/lib/python3.11/site-packages/lxml/__init__.py pandas: 2.3.3
-참고: DB 의 krx_kospi_members 가 비어 있어 /home/antigravity/Miibaru/Rate-Ripple/data/processed/kospi_members.csv (10162행)을 적재했습니다.
+lxml: 6.1.3 <home>/.local/lib/python3.11/site-packages/lxml/__init__.py pandas: 2.3.3
+참고: DB 의 krx_kospi_members 가 비어 있어 <repo>/data/processed/kospi_members.csv (10162행)을 적재했습니다.
 KIND 상장폐지 목록: 113건 (2015-01-07 ~ 2025-12-15)
 
 === 폐지 사유 분류별 집계 ===
@@ -114,7 +114,7 @@ KIND 상장폐지 목록: 113건 (2015-01-07 ~ 2025-12-15)
 === 불일치 목록: only_kind (2016~2025년 폐지) ===
   (없음)
 
-저장 완료: /home/antigravity/Miibaru/Rate-Ripple/data/data.db, /home/antigravity/Miibaru/Rate-Ripple/data/processed/kind_delisted_grouped.csv, /home/antigravity/Miibaru/Rate-Ripple/data/processed/dart_review/delist_reason_rules.csv, /home/antigravity/Miibaru/Rate-Ripple/data/processed/dart_review/crosscheck_mismatch.csv
+저장 완료: <repo>/data/data.db, <repo>/data/processed/kind_delisted_grouped.csv, <repo>/data/processed/dart_review/delist_reason_rules.csv, <repo>/data/processed/dart_review/crosscheck_mismatch.csv
 ```
 
 ### 2) 생성 CSV · DB · 연도 정합성 · 회귀 검증 출력

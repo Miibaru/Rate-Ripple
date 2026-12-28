@@ -16,17 +16,22 @@ DART·KRX 상장사 재무 데이터 수집기 (분석 ②)
 import argparse
 import contextlib
 import io
+import json
 import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, TypeVar
+from urllib.parse import quote, quote_plus
+from xml.parsers import expat
 
 import pandas as pd
 import requests
@@ -74,6 +79,17 @@ FETCH_DONE_STATUS = ("000", "013")  # 다시 요청하지 않는 상태 (정상 
 FETCH_ERROR_STATUS = "ERR"  # 다음 실행에서 다시 요청하는 상태
 MAX_CONSECUTIVE_ERRORS = 5
 FS_WORKERS = 4  # 재무제표 동시 요청 수 (사용자 확정, 2026-12-24)
+MAX_CORP_ZIP_BYTES = 50 * 1024 * 1024
+MAX_CORP_XML_BYTES = 200 * 1024 * 1024
+MAX_KIND_FILE_BYTES = 50 * 1024 * 1024
+MAX_ZIP_MEMBERS = 10
+MIN_YEAR = 1990
+MAX_YEAR = 2100
+MAX_YEAR_SPAN = 50
+MIN_LIMIT = 1
+MAX_LIMIT = 10000
+MIN_MAX_MINUTES = 1
+MAX_MAX_MINUTES = 145
 FINANCIAL_INDUTY_PREFIXES = ("64", "65", "66")
 
 # 사용자 확정(02-10, 2026-12-24): 비금융 지주회사는 표본에 두고, 리츠·선박투자회사는 뺀다
@@ -241,34 +257,74 @@ def load_secrets(*names: str, env_path: Path = ROOT / ".env") -> dict[str, str]:
     return found
 
 
-def mask_secrets(text: object, secret_values: Iterable[str]) -> str:
-    """문자열에 포함된 비밀값을 모두 *** 로 가린다."""
-    result = str(text)
+def _percent_encoding_pattern(encoded: str) -> re.Pattern[str]:
+    """%XY 16진수만 대소문자를 무시하고, 나머지 문자는 정확히 일치하는 정규식을 만든다."""
+    parts: list[str] = []
+    i = 0
+    while i < len(encoded):
+        if (
+            encoded[i] == "%"
+            and i + 2 < len(encoded)
+            and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[i + 1:i + 3])
+        ):
+            digits = []
+            for ch in encoded[i + 1:i + 3]:
+                digits.append(ch if ch.isdigit() else f"[{ch.lower()}{ch.upper()}]")
+            parts.append("%" + "".join(digits))
+            i += 3
+        else:
+            parts.append(re.escape(encoded[i]))
+            i += 1
+    return re.compile("".join(parts))
+
+
+def _secret_patterns(secret_values: Iterable[str]) -> list[re.Pattern[str]]:
+    """비밀값 원문과 URL 인코딩 변형의 마스킹 정규식을 긴 것부터 만든다."""
+    patterns: dict[str, re.Pattern[str]] = {}
     for secret in secret_values:
-        if secret:
-            result = result.replace(secret, "***")
+        if not secret:
+            continue
+        value = str(secret)
+        patterns.setdefault(value, re.compile(re.escape(value)))
+        for encoded in (quote(value, safe=""), quote(value, safe="/"), quote_plus(value)):
+            if encoded and encoded not in patterns:
+                patterns[encoded] = _percent_encoding_pattern(encoded)
+    return [patterns[v] for v in sorted(patterns, key=len, reverse=True)]
+
+
+def mask_secrets(text: object, secret_values: Iterable[str]) -> str:
+    """문자열에 포함된 비밀값을 원문·URL 인코딩 형태 모두 *** 로 가린다."""
+    result = str(text)
+    for pattern in _secret_patterns(secret_values):
+        result = pattern.sub("***", result)
     return result
+
+
+_RUN_MASKED_LOCK = threading.Lock()
 
 
 def run_masked(fn: Callable[[], T], secret_values: Iterable[str]) -> T:
     """외부 라이브러리 호출 중 stdout/stderr 에 출력되는 비밀값을 마스킹해 전달한다."""
+    if threading.current_thread() is not threading.main_thread():
+        raise RuntimeError("run_masked 는 메인 스레드에서만 호출할 수 있습니다.")
     secrets_tuple = tuple(s for s in secret_values if s)
     out_buf = io.StringIO()
     err_buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
-            return fn()
-    except Exception as exc:
-        raise DartCollectError(mask_secrets(exc, secrets_tuple)) from None
-    finally:
-        captured_out = out_buf.getvalue()
-        if captured_out:
-            sys.stdout.write(mask_secrets(captured_out, secrets_tuple))
-            sys.stdout.flush()
-        captured_err = err_buf.getvalue()
-        if captured_err:
-            sys.stderr.write(mask_secrets(captured_err, secrets_tuple))
-            sys.stderr.flush()
+    with _RUN_MASKED_LOCK:
+        try:
+            with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                return fn()
+        except Exception as exc:
+            raise DartCollectError(mask_secrets(exc, secrets_tuple)) from None
+        finally:
+            captured_out = out_buf.getvalue()
+            if captured_out:
+                sys.stdout.write(mask_secrets(captured_out, secrets_tuple))
+                sys.stdout.flush()
+            captured_err = err_buf.getvalue()
+            if captured_err:
+                sys.stderr.write(mask_secrets(captured_err, secrets_tuple))
+                sys.stderr.flush()
 
 
 # ── 옵션 파싱 ────────────────────────────────────────────────────
@@ -282,11 +338,18 @@ def parse_years(spec: str) -> list[int]:
         start, end = int(parts[0]), int(parts[1])
         if start > end:
             raise ValueError(f"시작 연도가 끝 연도보다 큽니다: {spec}")
+        if not (MIN_YEAR <= start <= MAX_YEAR and MIN_YEAR <= end <= MAX_YEAR):
+            raise ValueError(f"연도는 {MIN_YEAR}~{MAX_YEAR} 범위여야 합니다: {spec}")
+        if end - start > MAX_YEAR_SPAN:
+            raise ValueError(f"연도 범위는 {MAX_YEAR_SPAN}년을 넘을 수 없습니다: {spec}")
         return list(range(start, end + 1))
 
     if not (text.isdigit() and len(text) == 4):
         raise ValueError(f"연도 형식이 올바르지 않습니다: {spec} (예: 2015 또는 2015-2025)")
-    return [int(text)]
+    year = int(text)
+    if not (MIN_YEAR <= year <= MAX_YEAR):
+        raise ValueError(f"연도는 {MIN_YEAR}~{MAX_YEAR} 범위여야 합니다: {spec}")
+    return [year]
 
 
 # ── SQLite DB ────────────────────────────────────────────────────
@@ -535,7 +598,12 @@ def read_kind_delisted(xls_path: Path = KIND_DELISTED_PATH) -> pd.DataFrame:
     if not xls_path.exists():
         raise DartCollectError(f"KIND 상장폐지 파일이 없습니다: {xls_path}")
 
-    raw_head = xls_path.read_bytes()[:512]
+    if xls_path.stat().st_size > MAX_KIND_FILE_BYTES:
+        raise DartCollectError(
+            f"KIND 파일 크기가 제한({MAX_KIND_FILE_BYTES // (1024 * 1024)}MB)을 넘습니다: {xls_path}"
+        )
+    with xls_path.open("rb") as f:
+        raw_head = f.read(512)
     if raw_head.startswith(b"\xd0\xcf\x11\xe0") or raw_head.startswith(b"PK\x03\x04"):
         raise DartCollectError(
             f"{xls_path} 은 바이너리 엑셀 파일입니다. HTML 표 기준 파서와 형식이 다릅니다."
@@ -852,10 +920,11 @@ def _utc_now_iso() -> str:
 
 
 def _raise_dart_status(status: str, message: str, api_key: str) -> None:
+    masked_status = mask_secrets(status, (api_key,))
     masked = mask_secrets(message, (api_key,))
     if status == "020":
-        raise DartQuotaError(f"OpenDART 호출 한도 초과(020): {masked}")
-    raise DartCollectError(f"OpenDART 오류({status}): {masked}")
+        raise DartQuotaError(f"OpenDART 호출 한도 초과({masked_status}): {masked}")
+    raise DartCollectError(f"OpenDART 오류({masked_status}): {masked}")
 
 
 def dart_request_bytes(
@@ -868,35 +937,101 @@ def dart_request_bytes(
     full_params = {"crtfc_key": api_key, **(params or {})}
     for attempt in range(3):
         try:
-            res = requests.get(url, params=full_params, timeout=30)
-            res.raise_for_status()
-            raw = res.content
+            with requests.get(url, params=full_params, timeout=30, stream=True) as res:
+                res.raise_for_status()
+                headers = getattr(res, "headers", None) or {}
+                content_length = None
+                if hasattr(headers, "items"):
+                    for header_name, header_value in headers.items():
+                        if str(header_name).lower() == "content-length":
+                            content_length = header_value
+                            break
+                elif hasattr(headers, "get"):
+                    content_length = headers.get("Content-Length")
+                    if content_length is None:
+                        content_length = headers.get("content-length")
+                if content_length is not None:
+                    try:
+                        declared = int(content_length)
+                    except (TypeError, ValueError):
+                        declared = None
+                    if declared is not None and declared > MAX_CORP_ZIP_BYTES:
+                        raise DartCollectError(
+                            f"{endpoint} 응답 크기가 제한({MAX_CORP_ZIP_BYTES // (1024 * 1024)}MB)을 넘습니다."
+                        )
+                chunks: list[bytes] = []
+                total = 0
+                for chunk in res.iter_content(chunk_size=65536):
+                    if not chunk:
+                        continue
+                    total += len(chunk)
+                    if total > MAX_CORP_ZIP_BYTES:
+                        raise DartCollectError(
+                            f"{endpoint} 응답 크기가 제한({MAX_CORP_ZIP_BYTES // (1024 * 1024)}MB)을 넘습니다."
+                        )
+                    chunks.append(chunk)
+                raw = b"".join(chunks)
             break
         except requests.RequestException as exc:
             if attempt == 2:
                 raise DartCollectError(f"OpenDART 요청 실패: {mask_secrets(exc, (api_key,))}") from None
             time.sleep(2 ** attempt)
 
-    # OpenDART 가 ZIP 대신 XML/JSON 오류 응답을 돌려준 경우 처리
-    stripped = raw.lstrip()
+    # OpenDART 바이너리 엔드포인트는 구조와 페이로드 무결성이 검증된 ZIP(PK\x03\x04) 만 허용한다.
+    if raw.startswith(b"PK\x03\x04"):
+        try:
+            entries, boundaries = _validate_and_parse_zip_directory(raw)
+            if not entries:
+                raise DartCollectError("빈 ZIP 아카이브입니다.")
+            total_uncompressed = 0
+            for entry in entries:
+                member_data = _read_zip_member_bounded(
+                    raw,
+                    entry,
+                    next_boundary=boundaries[entry.header_offset],
+                )
+                total_uncompressed += len(member_data)
+                if total_uncompressed > MAX_CORP_XML_BYTES:
+                    raise DartCollectError("ZIP 전체 압축 해제 크기가 제한을 넘습니다.")
+        except DartCollectError:
+            raise DartCollectError(f"{endpoint} 응답이 유효한 ZIP 형식이 아닙니다.") from None
+        return raw
+
+    # OpenDART 가 ZIP 대신 XML/JSON 또는 기타 비ZIP 응답을 돌려준 경우 원문을 반환하지 않는다.
+    stripped = raw.lstrip().removeprefix(b"\xef\xbb\xbf").lstrip()
     if stripped.startswith(b"{"):
         try:
-            body = res.json()
+            body = json.loads(raw)
         except ValueError as exc:
             raise DartCollectError(f"OpenDART 응답 해석 실패: {mask_secrets(exc, (api_key,))}") from None
-        status = str(body.get("status", "")).strip()
-        if status and status != "000":
-            _raise_dart_status(status, str(body.get("message", "")), api_key)
-    elif stripped.startswith(b"<") and b"<result>" in stripped[:512]:
+        if not isinstance(body, dict):
+            raise DartCollectError(f"{endpoint} 가 ZIP 대신 비정상 JSON 응답을 돌려주었습니다.")
+        raw_status = str(body.get("status", "")).strip()
+        raw_message = str(body.get("message", "")).strip()
+        if raw_status and raw_status != "000":
+            _raise_dart_status(raw_status, raw_message, api_key)
+        masked_status = mask_secrets(raw_status or "UNKNOWN", (api_key,))
+        masked_message = mask_secrets(raw_message, (api_key,))
+        raise DartCollectError(
+            f"{endpoint} 가 ZIP 대신 JSON 응답을 돌려주었습니다({masked_status}): {masked_message}"
+        )
+    if stripped.startswith(b"<") and b"<result>" in stripped[:512]:
         try:
-            root = ET.fromstring(raw)
-            status = (root.findtext("status") or "").strip()
-            msg = (root.findtext("message") or "").strip()
-        except ET.ParseError as exc:
-            raise DartCollectError(f"OpenDART XML 오류 응답 해석 실패: {mask_secrets(exc, (api_key,))}") from None
-        if status and status != "000":
-            _raise_dart_status(status, msg, api_key)
-    return raw
+            root = _parse_xml_bytes(raw, "OpenDART XML 오류 응답")
+            raw_status = (root.findtext("status") or "").strip()
+            raw_message = (root.findtext("message") or "").strip()
+        except DartCollectError as exc:
+            raise DartCollectError(
+                f"OpenDART XML 오류 응답 해석 실패: {mask_secrets(exc, (api_key,))}"
+            ) from None
+        if raw_status and raw_status != "000":
+            _raise_dart_status(raw_status, raw_message, api_key)
+        masked_status = mask_secrets(raw_status or "UNKNOWN", (api_key,))
+        masked_message = mask_secrets(raw_message, (api_key,))
+        raise DartCollectError(
+            f"{endpoint} 가 ZIP 대신 XML 응답을 돌려주었습니다({masked_status}): {masked_message}"
+        )
+    raise DartCollectError(f"{endpoint} 응답이 올바른 ZIP 형식이 아닙니다.")
 
 
 def dart_request_json(
@@ -924,10 +1059,14 @@ def dart_request_json(
                 retry_log.append(attempt + 1)
             time.sleep(2 ** attempt)
 
-    status = str(body.get("status", "")).strip()
-    if status in ("000", "013"):
+    raw_status = str(body.get("status", "")).strip()
+    raw_message = str(body.get("message", "")).strip()
+    body["status"] = mask_secrets(raw_status, (api_key,))
+    if "message" in body or raw_message:
+        body["message"] = mask_secrets(raw_message, (api_key,))
+    if raw_status in ("000", "013"):
         return body
-    _raise_dart_status(status or "UNKNOWN", str(body.get("message", "")), api_key)
+    _raise_dart_status(raw_status or "UNKNOWN", raw_message, api_key)
     return body  # pragma: no cover
 
 
@@ -937,25 +1076,510 @@ def download_corp_code_xml(api_key: str) -> bytes:
     return dart_request_bytes("corpCode.xml", api_key)
 
 
+class _XmlDeclRejected(Exception):
+    """XML DTD/ENTITY 선언을 만났을 때 내부적으로 사용하는 예외."""
+
+
+def _forbid_xml_decl(*_args: object, **_kwargs: object) -> None:
+    raise _XmlDeclRejected()
+
+
+def _attach_xml_decl_guards(parser: object) -> None:
+    """Expat 파서에 DTD/ENTITY 선언 금지 핸들러를 붙인다."""
+    parser.StartDoctypeDeclHandler = _forbid_xml_decl
+    parser.EntityDeclHandler = _forbid_xml_decl
+    parser.UnparsedEntityDeclHandler = _forbid_xml_decl
+    parser.NotationDeclHandler = _forbid_xml_decl
+    parser.ExternalEntityRefHandler = _forbid_xml_decl
+
+
+def _parse_xml_bytes(xml_bytes: bytes, label: str = "XML") -> ET.Element:
+    """DTD/ENTITY 선언을 인코딩과 무관하게 거부하고 크기 제한을 지켜 XML 을 파싱한다."""
+    if len(xml_bytes) > MAX_CORP_XML_BYTES:
+        raise DartCollectError(f"{label} 크기가 제한({MAX_CORP_XML_BYTES // (1024 * 1024)}MB)을 넘습니다.")
+    parser = ET.XMLParser()
+    expat_parser = getattr(parser, "parser", None)
+    if expat_parser is not None:
+        _attach_xml_decl_guards(expat_parser)
+        try:
+            parser.feed(xml_bytes)
+            return parser.close()
+        except _XmlDeclRejected:
+            raise DartCollectError(f"{label} 에 DOCTYPE/ENTITY 선언이 있어 거부합니다.") from None
+        except ET.ParseError as exc:
+            raise DartCollectError(f"{label} 해석 실패: {exc}") from None
+
+    # 일부 Python 구현은 ET.XMLParser 내부 Expat 파서를 노출하지 않으므로 직접 구성한다
+    builder = ET.TreeBuilder()
+    direct_parser = expat.ParserCreate()
+    direct_parser.StartElementHandler = builder.start
+    direct_parser.EndElementHandler = builder.end
+    direct_parser.CharacterDataHandler = builder.data
+    _attach_xml_decl_guards(direct_parser)
+    try:
+        direct_parser.Parse(xml_bytes, True)
+        return builder.close()
+    except _XmlDeclRejected:
+        raise DartCollectError(f"{label} 에 DOCTYPE/ENTITY 선언이 있어 거부합니다.") from None
+    except expat.ExpatError as exc:
+        raise DartCollectError(f"{label} 해석 실패: {exc}") from None
+
+
+def _validate_corp_code(code: str) -> str:
+    """DART 고유번호가 8자리 ASCII 숫자인지 확인한다."""
+    text = str(code)
+    if not re.fullmatch(r"[0-9]{8}", text):
+        raise ValueError(f"DART 고유번호는 8자리 숫자여야 합니다: {code!r}")
+    return text
+
+
+class _ZipEntry(NamedTuple):
+    """중앙 디렉터리에서 직접 파싱한 ZIP 엔트리 메타데이터."""
+
+    filename: str
+    flag_bits: int
+    compress_type: int
+    CRC: int
+    compress_size: int
+    file_size: int
+    header_offset: int
+
+
+def _find_eocd_offset(zip_bytes: bytes) -> int:
+    """ZIP 끝부분 65,557바이트 창에서 유일하고 모호하지 않은 EOCD(PK\x05\x06) 위치를 찾는다."""
+    search_len = min(len(zip_bytes), 65557)
+    start = len(zip_bytes) - search_len
+    matches: list[int] = []
+    search_pos = start
+    while True:
+        pos = zip_bytes.find(b"PK\x05\x06", search_pos)
+        if pos < 0:
+            break
+        if pos + 22 <= len(zip_bytes):
+            comment_len = int.from_bytes(zip_bytes[pos + 20:pos + 22], "little")
+            if pos + 22 + comment_len == len(zip_bytes):
+                matches.append(pos)
+        search_pos = pos + 1
+    if not matches:
+        raise DartCollectError("corpCode.xml ZIP EOCD 를 찾지 못했습니다.")
+    if len(matches) > 1:
+        raise DartCollectError("corpCode.xml ZIP EOCD 후보가 여러 개여서 거부합니다.")
+    return matches[0]
+
+
+def _parse_cd_zip64_extra(
+    extra: bytes,
+    uncomp_size: int,
+    comp_size: int,
+    header_offset: int,
+    disk_start: int,
+) -> tuple[int, int, int, int]:
+    """중앙 디렉터리 extra 필드에서 ZIP64(0x0001) 센티널 값을 복원한다."""
+    need_uncomp = uncomp_size == 0xFFFFFFFF
+    need_comp = comp_size == 0xFFFFFFFF
+    need_offset = header_offset == 0xFFFFFFFF
+    need_disk = disk_start == 0xFFFF
+    if not (need_uncomp or need_comp or need_offset or need_disk):
+        return uncomp_size, comp_size, header_offset, disk_start
+
+    pos = 0
+    z64_payload: bytes | None = None
+    while pos < len(extra):
+        if pos + 4 > len(extra):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 확장 필드가 손상되었습니다.")
+        header_id = int.from_bytes(extra[pos:pos + 2], "little")
+        data_size = int.from_bytes(extra[pos + 2:pos + 4], "little")
+        pos += 4
+        if pos + data_size > len(extra):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 확장 필드 길이가 손상되었습니다.")
+        if header_id == 0x0001:
+            if z64_payload is not None:
+                raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 확장 필드가 중복됩니다.")
+            z64_payload = extra[pos:pos + data_size]
+        pos += data_size
+
+    if z64_payload is None:
+        raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 확장 필드가 없습니다.")
+
+    cursor = 0
+    if need_uncomp:
+        if cursor + 8 > len(z64_payload):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 크기가 손상되었습니다.")
+        uncomp_size = int.from_bytes(z64_payload[cursor:cursor + 8], "little")
+        cursor += 8
+    if need_comp:
+        if cursor + 8 > len(z64_payload):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 압축 크기가 손상되었습니다.")
+        comp_size = int.from_bytes(z64_payload[cursor:cursor + 8], "little")
+        cursor += 8
+    if need_offset:
+        if cursor + 8 > len(z64_payload):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 오프셋이 손상되었습니다.")
+        header_offset = int.from_bytes(z64_payload[cursor:cursor + 8], "little")
+        cursor += 8
+    if need_disk:
+        if cursor + 4 > len(z64_payload):
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 ZIP64 디스크 번호가 손상되었습니다.")
+        disk_start = int.from_bytes(z64_payload[cursor:cursor + 4], "little")
+        cursor += 4
+    return uncomp_size, comp_size, header_offset, disk_start
+
+
+def _parse_zip_central_directory(zip_bytes: bytes) -> tuple[int, list[_ZipEntry]]:
+    """EOCD/ZIP64 EOCD 와 중앙 디렉터리를 직접 검증·파싱해 엔트리 목록을 반환한다."""
+    eocd = _find_eocd_offset(zip_bytes)
+    disk_num = int.from_bytes(zip_bytes[eocd + 4:eocd + 6], "little")
+    cd_start_disk = int.from_bytes(zip_bytes[eocd + 6:eocd + 8], "little")
+    entries_disk = int.from_bytes(zip_bytes[eocd + 8:eocd + 10], "little")
+    cd_entries = int.from_bytes(zip_bytes[eocd + 10:eocd + 12], "little")
+    cd_size = int.from_bytes(zip_bytes[eocd + 12:eocd + 16], "little")
+    cd_offset = int.from_bytes(zip_bytes[eocd + 16:eocd + 20], "little")
+    footer_start = eocd
+
+    locator = eocd - 20
+    has_zip64_locator = locator >= 0 and zip_bytes[locator:locator + 4] == b"PK\x06\x07"
+    needs_zip64 = (
+        disk_num == 0xFFFF
+        or cd_start_disk == 0xFFFF
+        or entries_disk == 0xFFFF
+        or cd_entries == 0xFFFF
+        or cd_size == 0xFFFFFFFF
+        or cd_offset == 0xFFFFFFFF
+    )
+    if has_zip64_locator:
+        eocd64_disk = int.from_bytes(zip_bytes[locator + 4:locator + 8], "little")
+        zip64_offset = int.from_bytes(zip_bytes[locator + 8:locator + 16], "little")
+        total_disks = int.from_bytes(zip_bytes[locator + 16:locator + 20], "little")
+        if eocd64_disk != 0 or total_disks != 1:
+            raise DartCollectError("corpCode.xml ZIP64 분할 압축 아카이브는 지원하지 않습니다.")
+        if (
+            zip64_offset < 0
+            or zip64_offset + 56 > locator
+            or zip_bytes[zip64_offset:zip64_offset + 4] != b"PK\x06\x06"
+        ):
+            raise DartCollectError("corpCode.xml ZIP64 EOCD 가 손상되었습니다.")
+        rec_size = int.from_bytes(zip_bytes[zip64_offset + 4:zip64_offset + 12], "little")
+        if rec_size < 44 or zip64_offset + 12 + rec_size != locator:
+            raise DartCollectError("corpCode.xml ZIP64 EOCD 크기가 올바르지 않습니다.")
+        if (disk_num not in (0, 0xFFFF)) or (cd_start_disk not in (0, 0xFFFF)):
+            raise DartCollectError("corpCode.xml ZIP 분할 압축 아카이브는 지원하지 않습니다.")
+        if entries_disk != 0xFFFF and cd_entries != 0xFFFF and entries_disk != cd_entries:
+            raise DartCollectError("corpCode.xml ZIP 디스크별 중앙 디렉터리 레코드 수가 일치하지 않습니다.")
+        disk_num = int.from_bytes(zip_bytes[zip64_offset + 16:zip64_offset + 20], "little")
+        cd_start_disk = int.from_bytes(zip_bytes[zip64_offset + 20:zip64_offset + 24], "little")
+        entries_disk = int.from_bytes(zip_bytes[zip64_offset + 24:zip64_offset + 32], "little")
+        cd_entries = int.from_bytes(zip_bytes[zip64_offset + 32:zip64_offset + 40], "little")
+        cd_size = int.from_bytes(zip_bytes[zip64_offset + 40:zip64_offset + 48], "little")
+        cd_offset = int.from_bytes(zip_bytes[zip64_offset + 48:zip64_offset + 56], "little")
+        footer_start = zip64_offset
+    elif needs_zip64:
+        raise DartCollectError("corpCode.xml ZIP64 EOCD locator 가 없습니다.")
+
+    if disk_num != 0 or cd_start_disk != 0:
+        raise DartCollectError("corpCode.xml ZIP 분할 압축 아카이브는 지원하지 않습니다.")
+    if entries_disk != cd_entries:
+        raise DartCollectError("corpCode.xml ZIP 디스크별 중앙 디렉터리 레코드 수가 일치하지 않습니다.")
+    if cd_entries > MAX_ZIP_MEMBERS:
+        raise DartCollectError(f"corpCode.xml ZIP 구성원이 너무 많습니다: {cd_entries}개")
+    cd_end = cd_offset + cd_size
+    if cd_offset < 0 or cd_size < 0 or cd_end > len(zip_bytes) or cd_end != footer_start:
+        raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 범위가 손상되었습니다.")
+
+    pos = cd_offset
+    entries: list[_ZipEntry] = []
+    while pos < cd_end:
+        if pos + 46 > cd_end or zip_bytes[pos:pos + 4] != b"PK\x01\x02":
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 레코드가 손상되었습니다.")
+        flag_bits = int.from_bytes(zip_bytes[pos + 8:pos + 10], "little")
+        compress_type = int.from_bytes(zip_bytes[pos + 10:pos + 12], "little")
+        crc = int.from_bytes(zip_bytes[pos + 16:pos + 20], "little")
+        comp_size = int.from_bytes(zip_bytes[pos + 20:pos + 24], "little")
+        uncomp_size = int.from_bytes(zip_bytes[pos + 24:pos + 28], "little")
+        fname_len = int.from_bytes(zip_bytes[pos + 28:pos + 30], "little")
+        extra_len = int.from_bytes(zip_bytes[pos + 30:pos + 32], "little")
+        comment_len = int.from_bytes(zip_bytes[pos + 32:pos + 34], "little")
+        disk_start = int.from_bytes(zip_bytes[pos + 34:pos + 36], "little")
+        header_offset = int.from_bytes(zip_bytes[pos + 42:pos + 46], "little")
+
+        fname_start = pos + 46
+        fname_end = fname_start + fname_len
+        extra_end = fname_end + extra_len
+        rec_end = extra_end + comment_len
+        if rec_end > cd_end:
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 레코드 길이가 손상되었습니다.")
+
+        encoding = "utf-8" if (flag_bits & 0x800) else "cp437"
+        try:
+            filename = zip_bytes[fname_start:fname_end].decode(encoding, errors="strict")
+        except UnicodeDecodeError:
+            raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 파일명을 해석할 수 없습니다.") from None
+
+        uncomp_size, comp_size, header_offset, disk_start = _parse_cd_zip64_extra(
+            zip_bytes[fname_end:extra_end],
+            uncomp_size,
+            comp_size,
+            header_offset,
+            disk_start,
+        )
+        if disk_start != 0:
+            raise DartCollectError("corpCode.xml ZIP 분할 압축 아카이브는 지원하지 않습니다.")
+
+        entries.append(
+            _ZipEntry(
+                filename=filename,
+                flag_bits=flag_bits,
+                compress_type=compress_type,
+                CRC=crc,
+                compress_size=comp_size,
+                file_size=uncomp_size,
+                header_offset=header_offset,
+            )
+        )
+        if len(entries) > MAX_ZIP_MEMBERS:
+            raise DartCollectError(f"corpCode.xml ZIP 구성원이 너무 많습니다: {len(entries)}개 이상")
+        pos = rec_end
+
+    if pos != cd_end:
+        raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리에 해석되지 않은 바이트가 남아 있습니다.")
+    if len(entries) != cd_entries:
+        raise DartCollectError(
+            f"corpCode.xml ZIP 중앙 디렉터리 레코드 수가 선언값과 다릅니다: {len(entries)} != {cd_entries}"
+        )
+    if not entries and cd_offset != 0:
+        raise DartCollectError("corpCode.xml ZIP 중앙 디렉터리 오프셋이 손상되었습니다.")
+    return cd_offset, entries
+
+
+def _validate_and_parse_zip_directory(zip_bytes: bytes) -> tuple[list[_ZipEntry], dict[int, int]]:
+    """ZIP 크기·EOCD·중앙 디렉터리·로컬 헤더 레이아웃을 단일 파서로 검증하고 엔트리를 반환한다."""
+    if len(zip_bytes) > MAX_CORP_ZIP_BYTES:
+        raise DartCollectError(
+            f"corpCode.xml ZIP 크기가 제한({MAX_CORP_ZIP_BYTES // (1024 * 1024)}MB)을 넘습니다."
+        )
+    cd_offset, entries = _parse_zip_central_directory(zip_bytes)
+    boundaries = _validate_zip_layout(zip_bytes, entries, cd_offset)
+    return entries, boundaries
+
+
+def _parse_zip64_extra_sizes(extra: bytes) -> tuple[int, int] | None:
+    """로컬 파일 헤더 extra 필드에서 ZIP64(0x0001) (uncompressed, compressed) 크기를 읽는다."""
+    pos = 0
+    found: tuple[int, int] | None = None
+    while pos < len(extra):
+        if pos + 4 > len(extra):
+            return None
+        header_id = int.from_bytes(extra[pos:pos + 2], "little")
+        data_size = int.from_bytes(extra[pos + 2:pos + 4], "little")
+        pos += 4
+        if pos + data_size > len(extra):
+            return None
+        if header_id == 0x0001:
+            if found is not None or data_size < 16:
+                return None
+            uncomp_size = int.from_bytes(extra[pos:pos + 8], "little")
+            comp_size = int.from_bytes(extra[pos + 8:pos + 16], "little")
+            found = (uncomp_size, comp_size)
+        pos += data_size
+    return found
+
+
+def _validate_data_descriptor(
+    zip_bytes: bytes,
+    data_end: int,
+    next_boundary: int,
+    info: _ZipEntry,
+) -> None:
+    """data descriptor 가 다음 레코드와 겹치지 않고 CRC·크기가 일치하는지 검증한다."""
+    tail = zip_bytes[data_end:next_boundary]
+    expected_crc = info.CRC & 0xFFFFFFFF
+    expected_comp = info.compress_size
+    expected_uncomp = info.file_size
+
+    def _matches_32(offset: int) -> bool:
+        if expected_comp > 0xFFFFFFFF or expected_uncomp > 0xFFFFFFFF:
+            return False
+        if len(tail) < offset + 12:
+            return False
+        crc = int.from_bytes(tail[offset:offset + 4], "little")
+        comp = int.from_bytes(tail[offset + 4:offset + 8], "little")
+        uncomp = int.from_bytes(tail[offset + 8:offset + 12], "little")
+        return crc == expected_crc and comp == expected_comp and uncomp == expected_uncomp
+
+    def _matches_64(offset: int) -> bool:
+        if len(tail) < offset + 20:
+            return False
+        crc = int.from_bytes(tail[offset:offset + 4], "little")
+        comp = int.from_bytes(tail[offset + 4:offset + 12], "little")
+        uncomp = int.from_bytes(tail[offset + 12:offset + 20], "little")
+        return crc == expected_crc and comp == expected_comp and uncomp == expected_uncomp
+
+    if tail.startswith(b"PK\x07\x08"):
+        if _matches_32(4) or _matches_64(4):
+            return
+    elif _matches_32(0) or _matches_64(0):
+        return
+    raise DartCollectError("corpCode.xml ZIP data descriptor 가 손상되었거나 헤더와 일치하지 않습니다.")
+
+
+def _zip_member_payload(
+    zip_bytes: bytes,
+    info: _ZipEntry,
+    next_boundary: int | None = None,
+) -> bytes:
+    """중앙 디렉터리 정보로 로컬 파일 헤더를 검증하고 실제 압축 데이터 바이트를 꺼낸다."""
+    offset = info.header_offset
+    bound = len(zip_bytes) if next_boundary is None else next_boundary
+    if offset < 0 or bound > len(zip_bytes) or offset + 30 > bound:
+        raise DartCollectError("corpCode.xml ZIP 로컬 파일 헤더가 손상되었습니다.")
+    header = zip_bytes[offset:offset + 30]
+    if header[:4] != b"PK\x03\x04":
+        raise DartCollectError("corpCode.xml ZIP 로컬 파일 헤더 서명이 올바르지 않습니다.")
+    local_flags = int.from_bytes(header[6:8], "little")
+    local_method = int.from_bytes(header[8:10], "little")
+    local_crc = int.from_bytes(header[14:18], "little")
+    local_comp_size = int.from_bytes(header[18:22], "little")
+    local_uncomp_size = int.from_bytes(header[22:26], "little")
+    name_len = int.from_bytes(header[26:28], "little")
+    extra_len = int.from_bytes(header[28:30], "little")
+
+    if bool(local_flags & 0x08) != bool(info.flag_bits & 0x08):
+        raise DartCollectError("corpCode.xml ZIP 로컬/중앙 헤더의 data descriptor 플래그가 일치하지 않습니다.")
+    if bool(local_flags & 0x800) != bool(info.flag_bits & 0x800):
+        raise DartCollectError("corpCode.xml ZIP 로컬/중앙 헤더의 UTF-8 파일명 플래그가 일치하지 않습니다.")
+
+    name_start = offset + 30
+    name_end = name_start + name_len
+    extra_end = name_end + extra_len
+    if extra_end > bound:
+        raise DartCollectError("corpCode.xml ZIP 로컬 파일 헤더 길이가 손상되었습니다.")
+
+    local_fname_bytes = zip_bytes[name_start:name_end]
+    encoding = "utf-8" if (local_flags & 0x800) else "cp437"
+    try:
+        local_fname = local_fname_bytes.decode(encoding, errors="strict")
+    except UnicodeDecodeError:
+        raise DartCollectError("corpCode.xml ZIP 로컬 파일명을 해석할 수 없습니다.") from None
+    if local_fname != info.filename:
+        raise DartCollectError("corpCode.xml ZIP 로컬 파일명이 중앙 디렉터리와 다릅니다.")
+    if local_method != info.compress_type:
+        raise DartCollectError("corpCode.xml ZIP 로컬 압축 방식이 중앙 디렉터리와 다릅니다.")
+    if info.compress_size < 0 or info.file_size < 0:
+        raise DartCollectError("corpCode.xml ZIP 크기 정보가 올바르지 않습니다.")
+
+    if (local_flags & 0x08) == 0:
+        if local_crc != (info.CRC & 0xFFFFFFFF):
+            raise DartCollectError("corpCode.xml ZIP 로컬 CRC 가 중앙 디렉터리와 다릅니다.")
+        if local_comp_size == 0xFFFFFFFF or local_uncomp_size == 0xFFFFFFFF:
+            if local_comp_size != 0xFFFFFFFF or local_uncomp_size != 0xFFFFFFFF:
+                raise DartCollectError("corpCode.xml ZIP 로컬 ZIP64 크기 센티널이 올바르지 않습니다.")
+            z64_sizes = _parse_zip64_extra_sizes(zip_bytes[name_end:extra_end])
+            if z64_sizes is None:
+                raise DartCollectError("corpCode.xml ZIP 로컬 ZIP64 확장 필드가 손상되었습니다.")
+            z64_uncomp, z64_comp = z64_sizes
+            if z64_uncomp != info.file_size or z64_comp != info.compress_size:
+                raise DartCollectError("corpCode.xml ZIP 로컬 ZIP64 크기가 중앙 디렉터리와 다릅니다.")
+        elif local_uncomp_size != info.file_size or local_comp_size != info.compress_size:
+            raise DartCollectError("corpCode.xml ZIP 로컬 파일 크기가 중앙 디렉터리와 다릅니다.")
+
+    start = extra_end
+    end = start + info.compress_size
+    if start < offset or end < start or end > bound:
+        raise DartCollectError("corpCode.xml ZIP 압축 데이터 범위가 손상되었습니다.")
+    if (local_flags & 0x08) != 0:
+        _validate_data_descriptor(zip_bytes, end, bound, info)
+    return zip_bytes[start:end]
+
+
+def _validate_zip_layout(
+    zip_bytes: bytes,
+    infos: list[_ZipEntry],
+    cd_offset: int,
+) -> dict[int, int]:
+    """모든 ZIP 엔트리의 로컬 헤더와 데이터 범위가 중앙 디렉터리 이전에 겹치지 않는지 확인한다."""
+    if not infos:
+        return {}
+    seen_offsets: set[int] = set()
+    for info in infos:
+        if info.header_offset < 0 or info.header_offset >= cd_offset:
+            raise DartCollectError("corpCode.xml ZIP 로컬 파일 헤더 위치가 올바르지 않습니다.")
+        if info.header_offset in seen_offsets:
+            raise DartCollectError("corpCode.xml ZIP 로컬 파일 헤더 위치가 중복됩니다.")
+        seen_offsets.add(info.header_offset)
+
+    sorted_infos = sorted(infos, key=lambda item: item.header_offset)
+    boundaries: dict[int, int] = {}
+    for idx, info in enumerate(sorted_infos):
+        next_boundary = sorted_infos[idx + 1].header_offset if idx + 1 < len(sorted_infos) else cd_offset
+        _zip_member_payload(zip_bytes, info, next_boundary=next_boundary)
+        boundaries[info.header_offset] = next_boundary
+    return boundaries
+
+
+def _read_zip_member_bounded(
+    zip_bytes: bytes,
+    info: _ZipEntry,
+    next_boundary: int | None = None,
+) -> bytes:
+    """중앙 디렉터리·로컬 헤더가 검증된 엔트리의 원시 압축 데이터를 직접 해제한다."""
+    if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        raise DartCollectError(f"지원하지 않는 ZIP 압축 방식입니다: {info.compress_type}")
+    if info.file_size > MAX_CORP_XML_BYTES:
+        raise DartCollectError(
+            f"corpCode.xml 압축 해제 크기가 제한({MAX_CORP_XML_BYTES // (1024 * 1024)}MB)을 넘습니다."
+        )
+    payload = _zip_member_payload(zip_bytes, info, next_boundary=next_boundary)
+    if info.compress_type == zipfile.ZIP_STORED:
+        data = payload
+        if len(data) > MAX_CORP_XML_BYTES:
+            raise DartCollectError(
+                f"corpCode.xml 압축 해제 크기가 제한({MAX_CORP_XML_BYTES // (1024 * 1024)}MB)을 넘습니다."
+            )
+        if len(data) != info.file_size:
+            raise DartCollectError("corpCode.xml 압축 해제 크기가 헤더와 다릅니다.")
+    else:
+        decomp = zlib.decompressobj(-zlib.MAX_WBITS)
+        try:
+            data = decomp.decompress(payload, MAX_CORP_XML_BYTES + 1)
+        except zlib.error as exc:
+            raise DartCollectError(f"corpCode.xml 압축 해제 실패: {exc}") from None
+        if len(data) > MAX_CORP_XML_BYTES:
+            raise DartCollectError(
+                f"corpCode.xml 압축 해제 크기가 제한({MAX_CORP_XML_BYTES // (1024 * 1024)}MB)을 넘습니다."
+            )
+        if not decomp.eof or decomp.unconsumed_tail or decomp.unused_data:
+            raise DartCollectError("corpCode.xml 압축 스트림이 완전하지 않습니다.")
+        if len(data) != info.file_size:
+            raise DartCollectError("corpCode.xml 압축 해제 크기가 헤더와 다릅니다.")
+    if (zlib.crc32(data) & 0xFFFFFFFF) != (info.CRC & 0xFFFFFFFF):
+        raise DartCollectError("corpCode.xml CRC 검증에 실패했습니다.")
+    return data
+
+
 def parse_corp_code_xml(zip_bytes: bytes) -> pd.DataFrame:
     """corpCode.xml ZIP 에서 종목코드가 있는 법인 대응표를 파싱한다."""
-    try:
-        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-            xml_names = [n for n in zf.namelist() if n.lower().endswith(".xml")]
-            if not xml_names:
-                raise DartCollectError("corpCode.xml ZIP 안에 XML 파일이 없습니다.")
-            xml_bytes = zf.read(xml_names[0])
-    except zipfile.BadZipFile as exc:
-        raise DartCollectError(f"corpCode.xml ZIP 해제 실패: {exc}") from None
+    entries, boundaries = _validate_and_parse_zip_directory(zip_bytes)
+    xml_entries = [entry for entry in entries if entry.filename.lower().endswith(".xml")]
+    if not xml_entries:
+        raise DartCollectError("corpCode.xml ZIP 안에 XML 파일이 없습니다.")
+    entry = xml_entries[0]
 
-    root = ET.fromstring(xml_bytes)
+    xml_bytes = _read_zip_member_bounded(
+        zip_bytes,
+        entry,
+        next_boundary=boundaries[entry.header_offset],
+    )
+    root = _parse_xml_bytes(xml_bytes, "corpCode.xml")
     rows: list[dict[str, str]] = []
     for item in root.findall("list"):
         stock_code = (item.findtext("stock_code") or "").strip()
         if not stock_code:
             continue
+        try:
+            corp_code = _validate_corp_code((item.findtext("corp_code") or "").strip())
+        except ValueError:
+            continue
         rows.append({
-            "corp_code": (item.findtext("corp_code") or "").strip(),
+            "corp_code": corp_code,
             "corp_name": (item.findtext("corp_name") or "").strip(),
             "stock_code": stock_code,
             "modify_date": (item.findtext("modify_date") or "").strip(),
@@ -1094,8 +1718,8 @@ def fetch_company_info(corp_code: str, api_key: str) -> dict[str, str]:
     """OpenDART company.json 으로 기업 개황·업종코드를 조회한다."""
     body = dart_request_json("company.json", api_key, {"corp_code": corp_code})
     return {
-        "status": str(body.get("status", "")).strip(),
-        "message": str(body.get("message", "")).strip(),
+        "status": mask_secrets(str(body.get("status", "")).strip(), (api_key,)),
+        "message": mask_secrets(str(body.get("message", "")).strip(), (api_key,)),
         "corp_code": corp_code,
         "corp_name": str(body.get("corp_name", "")).strip(),
         "stock_code": str(body.get("stock_code", "")).strip(),
@@ -1260,8 +1884,8 @@ def cmd_corps(
     sleep_sec: float = DART_SLEEP_SEC,
 ) -> None:
     """3·4단계: corpCode.xml 매핑 + company.json 업종 필터(금융업·리츠·선박투자회사 제외, 비금융 지주 포함)."""
-    if limit is not None and limit <= 0:
-        raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
+    if limit is not None and not (MIN_LIMIT <= limit <= MAX_LIMIT):
+        raise ValueError(f"--limit 는 {MIN_LIMIT} 이상 {MAX_LIMIT} 이하의 정수여야 합니다.")
 
     api_key = load_secrets("DART_API_KEY")["DART_API_KEY"]
 
@@ -1718,10 +2342,11 @@ def collect_fs(
                 corp_code, year = str(row.corp_code), int(row.year)
                 if error is not None:
                     # 일시 오류는 기록만 하고 넘어간다 (다음 실행에서 다시 요청)
-                    save_fs_result(con, corp_code, year, fs_div, FETCH_ERROR_STATUS, str(error), [], seconds, retries)
+                    error_text = mask_secrets(str(error), (api_key,))
+                    save_fs_result(con, corp_code, year, fs_div, FETCH_ERROR_STATUS, error_text, [], seconds, retries)
                     counts[FETCH_ERROR_STATUS] += 1
                     consecutive_errors += 1
-                    print(f"  ! {row.corp_name} {year}: {error}")
+                    print(f"  ! {row.corp_name} {year}: {error_text}")
                     if consecutive_errors >= MAX_CONSECUTIVE_ERRORS and not run["failed"]:
                         accepting, run["failed"] = False, True
                         run["stop_reason"] = f"{MAX_CONSECUTIVE_ERRORS}건 연속으로 실패해 멈췄습니다."
@@ -1732,8 +2357,8 @@ def collect_fs(
                 if items and not fields_shown:
                     _print_response_fields(items)
                     fields_shown = True
-                status = str(body.get("status", "")).strip()
-                message = str(body.get("message", "")).strip()
+                status = mask_secrets(str(body.get("status", "")).strip(), (api_key,))
+                message = mask_secrets(str(body.get("message", "")).strip(), (api_key,))
                 _, dup = save_fs_result(con, corp_code, year, fs_div, status, message, items, seconds, retries)
                 run["dup_rows"] += dup
                 counts[status] += 1
@@ -1807,10 +2432,10 @@ def cmd_fs(
 
     연결재무제표를 먼저 받고, 없다고 나온 (기업, 연도)만 개별재무제표를 이어서 받는다.
     """
-    if limit is not None and limit <= 0:
-        raise ValueError("--limit 는 1 이상의 정수여야 합니다.")
-    if max_minutes <= 0:
-        raise ValueError("--max-minutes 는 1 이상의 정수여야 합니다.")
+    if limit is not None and not (MIN_LIMIT <= limit <= MAX_LIMIT):
+        raise ValueError(f"--limit 는 {MIN_LIMIT} 이상 {MAX_LIMIT} 이하의 정수여야 합니다.")
+    if not (MIN_MAX_MINUTES <= max_minutes <= MAX_MAX_MINUTES):
+        raise ValueError(f"--max-minutes 는 {MIN_MAX_MINUTES} 이상 {MAX_MAX_MINUTES} 이하의 정수여야 합니다.")
 
     api_key = load_secrets("DART_API_KEY")["DART_API_KEY"]
     started = time.monotonic()
@@ -1950,13 +2575,17 @@ def dump_report(
 ) -> Path:
     """보고서 1건의 전체 계정을 CSV 로 내보내고, 매핑 후보와 관련 있는 줄만 출력한다."""
     info = reports.loc[report]
+    corp_code = _validate_corp_code(str(info["corp_code"]))
     rcept_no = con.execute(
         "SELECT rcept_no FROM dart_fetch_log WHERE corp_code = ? AND bsns_year = ? AND fs_div = ?",
-        (info["corp_code"], int(info["year"]), info["fs_div"]),
+        (corp_code, int(info["year"]), info["fs_div"]),
     ).fetchone()[0]
     cols = ["sj_div", "ord", "account_id", "account_nm", "thstrm_amount"]
     rows = accounts[accounts["report"] == report].sort_values(["sj_div", "ord"])
-    out_path = REVIEW_DIR / f"dump_{info['corp_code']}_{info['year']}.csv"
+    out_dir = REVIEW_DIR
+    out_path = out_dir / f"dump_{corp_code}_{info['year']}.csv"
+    if not out_path.resolve().is_relative_to(out_dir.resolve()):
+        raise DartCollectError(f"출력 경로가 허용된 폴더를 벗어났습니다: {out_path}")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     rows[cols].to_csv(out_path, index=False, encoding="utf-8-sig")
 
@@ -1979,6 +2608,8 @@ def cmd_dump(corp_code: str | None = None, year: int | None = None, db_path: Pat
     """
     if (corp_code is None) != (year is None):
         raise ValueError("dump 는 인자 없이 실행하거나, corp_code 와 연도를 함께 넣어야 합니다.")
+    if year is not None and not (MIN_YEAR <= year <= MAX_YEAR):
+        raise ValueError(f"연도는 {MIN_YEAR}~{MAX_YEAR} 범위여야 합니다: {year}")
 
     with connect_db(db_path) as con:
         reports = load_fs_reports(con)
@@ -2611,23 +3242,32 @@ def cmd_extract(db_path: Path = DB_PATH) -> None:
 # ── CLI 진입점 ───────────────────────────────────────────────────
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="DART·KRX 상장사 재무 데이터 수집기 (분석 ②)"
+        description="DART·KRX 상장사 재무 데이터 수집기 (분석 ②)",
+        allow_abbrev=False,
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_members = sub.add_parser("members", help="1단계: 연도별 KOSPI 구성 → krx_kospi_members")
+    p_members = sub.add_parser(
+        "members", help="1단계: 연도별 KOSPI 구성 → krx_kospi_members", allow_abbrev=False
+    )
     p_members.add_argument(
         "--years",
         default=DEFAULT_YEARS,
         help=f"수집 연도 (예: 2015 또는 2015-2025, 기본 {DEFAULT_YEARS})",
     )
 
-    sub.add_parser("crosscheck", help="2단계: KIND 폐지 목록 대조 (inputs/kind_delisted.xls)")
+    sub.add_parser(
+        "crosscheck", help="2단계: KIND 폐지 목록 대조 (inputs/kind_delisted.xls)", allow_abbrev=False
+    )
 
-    p_corps = sub.add_parser("corps", help="3·4단계: 종목코드 매핑 + 업종 필터 → dart_corp")
+    p_corps = sub.add_parser(
+        "corps", help="3·4단계: 종목코드 매핑 + 업종 필터 → dart_corp", allow_abbrev=False
+    )
     p_corps.add_argument("--limit", type=int, default=None, help="앞의 N개 기업만 시험 실행")
 
-    p_fs = sub.add_parser("fs", help="5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)")
+    p_fs = sub.add_parser(
+        "fs", help="5단계: 재무제표 원자료 → dart_fs_raw (재개 가능)", allow_abbrev=False
+    )
     p_fs.add_argument(
         "--years",
         default=DEFAULT_YEARS,
@@ -2641,11 +3281,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"실행 시간 상한(분, 기본 {DEFAULT_MAX_MINUTES})",
     )
 
-    p_dump = sub.add_parser("dump", help="계정 매핑 확인용 출력 (인자가 없으면 대표 기업 5곳과 전체 집계)")
+    p_dump = sub.add_parser(
+        "dump", help="계정 매핑 확인용 출력 (인자가 없으면 대표 기업 5곳과 전체 집계)", allow_abbrev=False
+    )
     p_dump.add_argument("corp_code", nargs="?", default=None, help="DART 고유번호 8자리")
     p_dump.add_argument("year", nargs="?", type=int, default=None, help="사업연도 YYYY")
 
-    sub.add_parser("extract", help="6단계: 영업이익·이자·차입금 추출 → dart_firm_year")
+    sub.add_parser(
+        "extract", help="6단계: 영업이익·이자·차입금 추출 → dart_firm_year", allow_abbrev=False
+    )
     return parser
 
 
@@ -2665,6 +3309,8 @@ def main() -> None:
             years = parse_years(args.years)
             cmd_fs(years, args.limit, args.max_minutes)
         elif args.command == "dump":
+            if args.year is not None and not (MIN_YEAR <= args.year <= MAX_YEAR):
+                raise ValueError(f"연도는 {MIN_YEAR}~{MAX_YEAR} 범위여야 합니다: {args.year}")
             cmd_dump(args.corp_code, args.year)
         elif args.command == "extract":
             cmd_extract()

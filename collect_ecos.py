@@ -12,11 +12,13 @@ ECOS(한국은행 경제통계시스템) 월별 금리·대출 데이터 수집�
 
 import argparse
 import os
+import re
 import sqlite3
 import sys
 import time
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote, quote_plus
 
 import pandas as pd
 import requests
@@ -65,10 +67,39 @@ class EcosError(Exception):
     pass
 
 
+def _percent_encoding_pattern(encoded: str) -> re.Pattern[str]:
+    """%XY 16진수만 대소문자를 무시하고, 나머지 문자는 정확히 일치하는 정규식을 만든다."""
+    parts: list[str] = []
+    i = 0
+    while i < len(encoded):
+        if (
+            encoded[i] == "%"
+            and i + 2 < len(encoded)
+            and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[i + 1:i + 3])
+        ):
+            digits = []
+            for ch in encoded[i + 1:i + 3]:
+                digits.append(ch if ch.isdigit() else f"[{ch.lower()}{ch.upper()}]")
+            parts.append("%" + "".join(digits))
+            i += 3
+        else:
+            parts.append(re.escape(encoded[i]))
+            i += 1
+    return re.compile("".join(parts))
+
+
 def _mask_key(text: object, key: str) -> str:
-    """오류 메시지에 포함된 인증키를 *** 로 가린다."""
+    """오류 메시지에 포함된 인증키를 원문·URL 인코딩 형태 모두 *** 로 가린다."""
     s = str(text)
-    return s.replace(key, "***") if key else s
+    if not key:
+        return s
+    patterns: dict[str, re.Pattern[str]] = {key: re.compile(re.escape(key))}
+    for encoded in (quote(key, safe=""), quote(key, safe="/"), quote_plus(key)):
+        if encoded and encoded not in patterns:
+            patterns[encoded] = _percent_encoding_pattern(encoded)
+    for variant in sorted(patterns, key=len, reverse=True):
+        s = patterns[variant].sub("***", s)
+    return s
 
 
 def call(service: str, key: str, start: int, end: int, *path: str) -> dict:
@@ -89,7 +120,7 @@ def call(service: str, key: str, start: int, end: int, *path: str) -> dict:
         code, msg = body["RESULT"].get("CODE"), body["RESULT"].get("MESSAGE")
         if code == "INFO-200":  # 해당 데이터 없음
             return {"list_total_count": 0, "row": []}
-        raise EcosError(f"{code}: {_mask_key(msg, key)}")
+        raise EcosError(f"{_mask_key(code, key)}: {_mask_key(msg, key)}")
     return body[service]
 
 
@@ -207,13 +238,18 @@ def list_items(key: str, stat_code: str) -> None:
               f"({r.get('START_TIME', '')}~{r.get('END_TIME', '')})")
 
 
+START_PATTERN = re.compile(r"^[0-9]{4}(0[1-9]|1[0-2])$")
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="ECOS 월별 데이터 수집")
+    p = argparse.ArgumentParser(description="ECOS 월별 데이터 수집", allow_abbrev=False)
     p.add_argument("command", nargs="?", default="collect", choices=["collect", "search", "items"])
     p.add_argument("arg", nargs="?", help="search: 검색어 / items: 통계표 코드")
     p.add_argument("--start", default="201001", help="시작 월 YYYYMM (기본 201001)")
     p.add_argument("--end", default=date.today().strftime("%Y%m"), help="끝 월 YYYYMM (기본 이번 달)")
     a = p.parse_args()
+    if not START_PATTERN.fullmatch(a.start):
+        p.error("--start 는 YYYYMM 형식의 올바른 월이어야 합니다 (예: 201001).")
 
     key = load_api_key()
     try:

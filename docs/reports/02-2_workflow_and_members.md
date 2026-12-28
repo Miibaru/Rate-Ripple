@@ -67,16 +67,16 @@ print('max cum_se diff vs saved CSV:', (cum['cum_se'] - saved_m['cum_se']).abs()
 Collecting pykrx
   Downloading pykrx-1.2.9-py3-none-any.whl (2.2 MB)
      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 55.3 MB/s eta 0:00:00
-Requirement already satisfied: requests>=2.32.0 in /home/antigravity/.local/lib/python3.11/site-packages (from pykrx) (2.34.2)
+Requirement already satisfied: requests>=2.32.0 in <home>/.local/lib/python3.11/site-packages (from pykrx) (2.34.2)
 Collecting pandas<3.0,>=2.2.0
   Downloading pandas-2.3.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.8 MB)
      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 42.6 MB/s eta 0:00:00
-Requirement already satisfied: numpy>=2.0 in /home/antigravity/.local/lib/python3.11/site-packages (from pykrx) (2.4.6)
+Requirement already satisfied: numpy>=2.0 in <home>/.local/lib/python3.11/site-packages (from pykrx) (2.4.6)
 Collecting deprecated>=1.2.14
   Downloading deprecated-1.3.1-py2.py3-none-any.whl (11 kB)
 Collecting multipledispatch>=1.0.0
   Downloading multipledispatch-1.0.0-py3-none-any.whl (12 kB)
-Requirement already satisfied: matplotlib>=3.8.0 in /home/antigravity/.local/lib/python3.11/site-packages (from pykrx) (3.11.2)
+Requirement already satisfied: matplotlib>=3.8.0 in <home>/.local/lib/python3.11/site-packages (from pykrx) (3.11.2)
 ...
 Installing collected packages: pytz, multipledispatch, deprecated, pandas, pykrx
   Attempting uninstall: pandas
@@ -92,10 +92,10 @@ pykrx: 1.2.9 pandas: 2.3.3 requests: 2.34.2 statsmodels: 0.15.0 matplotlib: 3.11
 ```text
 Collecting pandas==3.1.1
   Using cached pandas-3.1.1-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.4 MB)
-Requirement already satisfied: pykrx==1.2.9 in /home/antigravity/.local/lib/python3.11/site-packages (1.2.9)
-Requirement already satisfied: numpy>=2.0.2 in /home/antigravity/.local/lib/python3.11/site-packages (from pandas==3.1.1) (2.4.6)
-Requirement already satisfied: python-dateutil>=2.9.0 in /home/antigravity/.local/lib/python3.11/site-packages (from pandas==3.1.1) (4.0.0)
-Requirement already satisfied: requests>=2.32.0 in /home/antigravity/.local/lib/python3.11/site-packages (from pykrx==1.2.9) (2.34.2)
+Requirement already satisfied: pykrx==1.2.9 in <home>/.local/lib/python3.11/site-packages (1.2.9)
+Requirement already satisfied: numpy>=2.0.2 in <home>/.local/lib/python3.11/site-packages (from pandas==3.1.1) (2.4.6)
+Requirement already satisfied: python-dateutil>=2.9.0 in <home>/.local/lib/python3.11/site-packages (from pandas==3.1.1) (4.0.0)
+Requirement already satisfied: requests>=2.32.0 in <home>/.local/lib/python3.11/site-packages (from pykrx==1.2.9) (2.34.2)
 INFO: pip is looking at multiple versions of <Python from Requires-Python> to determine which version is compatible with other requirements. This could take a while.
 INFO: pip is looking at multiple versions of pandas to determine which version is compatible with other requirements. This could take a while.
 ERROR: Cannot install pandas==3.1.1 and pykrx==1.2.9 because these package versions have conflicting dependencies.
@@ -259,8 +259,8 @@ print('workflow_bytes:', len(wf_yaml), 'spec_bytes:', len(spec_yaml), 'exact_mat
 ### 출력
 #### 1) `requirements.txt` 설치 검증 및 문법 검사 (발췌)
 ```text
-Requirement already satisfied: streamlit==1.67.0 in /home/antigravity/.local/lib/python3.11/site-packages (from -r requirements.txt (line 9)) (1.67.0)
-Requirement already satisfied: pykrx==1.2.9 in /home/antigravity/.local/lib/python3.11/site-packages (from -r requirements.txt (line 11)) (1.2.9)
+Requirement already satisfied: streamlit==1.67.0 in <home>/.local/lib/python3.11/site-packages (from -r requirements.txt (line 9)) (1.67.0)
+Requirement already satisfied: pykrx==1.2.9 in <home>/.local/lib/python3.11/site-packages (from -r requirements.txt (line 11)) (1.2.9)
 ...
 py_compile: OK
 ```

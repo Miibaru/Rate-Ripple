@@ -50,7 +50,7 @@ git status -u && git check-ignore -v data/data.db data/processed/ecos_monthly.cs
 - 가계대출 잔액 - 예금취급기관 전체 (151Y002)
   201개월, 2010-01 ~ 2026-09, 최근값 1358536.3 (십억원)
 
-저장 완료: /home/antigravity/Miibaru/Rate-Ripple/data/data.db, /home/antigravity/Miibaru/Rate-Ripple/data/processed/ecos_monthly.csv
+저장 완료: <repo>/data/data.db, <repo>/data/processed/ecos_monthly.csv
 ```
 
 ### 2) SQLite `ecos_monthly` 및 `data/processed/ecos_monthly.csv` 확인

@@ -114,6 +114,6 @@ nothing to commit, working tree clean
 - 없음 (`docs/figures/app_screen1.png` 시각 확인 후 다음 지시서 진행)
 
 ## 문제 / 이상한 점
-- `pip install --user` 시 `streamlit` 실행 파일이 `/home/antigravity/.local/bin` 에 설치되어 기본 `PATH` 에 없으므로 `python -m streamlit run app/app.py` 로 실행했다.
+- `pip install --user` 시 `streamlit` 실행 파일이 `<home>/.local/bin` 에 설치되어 기본 `PATH` 에 없으므로 `python -m streamlit run app/app.py` 로 실행했다.
 - `pip install` 과정에서 환경 기본 설치 패키지 `fastapi 0.92.0` 과 `starlette 1.10.0` 간 버전 불일치 경고가 출력되었으나, 본 저장소는 `fastapi` 를 사용하지 않으며 Streamlit 구동과 `AppTest` 모두 오류 없이 완료되었다.
 - 첫 서버 구동 시도에서 `app/app.py` 가 `from app.screen_transmission import ...` 를 호출할 때 `app/app.py` 모듈 이름이 `app` 패키지를 가려 `ModuleNotFoundError: 'app' is not a package` 가 발생했다. `app/app.py` 에서 `ROOT` 와 `APP_DIR` 를 `sys.path` 에 추가한 뒤 `from screen_transmission import render_transmission_screen` 으로 변경해 해결했다.

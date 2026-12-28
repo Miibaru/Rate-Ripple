@@ -34,7 +34,7 @@ print('crisis_exact_match:', crisis_df['cum'].equals(csv_crisis['cum']) and cris
 ### 1) 그림 생성, PNG 메타데이터 확인 및 CSV 대조
 ```text
 글꼴: Noto Sans CJK KR
-저장 완료: /home/antigravity/Miibaru/Rate-Ripple/docs/figures/transmission_cumulative.png
+저장 완료: <repo>/docs/figures/transmission_cumulative.png
 
 === 그림 사용 값 확인: main (K=12, k=0, 1, 6, 12) ===
 spec  K  hac_lags  k      cum   cum_se   ci_low  ci_high

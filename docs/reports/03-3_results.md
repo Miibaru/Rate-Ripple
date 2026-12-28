@@ -88,7 +88,7 @@ statsmodels 버전: 0.15.0, HAC 옵션: {'use_t': False, 'adjust_df': False, 'ma
  6         4    216 0.685962     1     2           1 0.492555 1.477988
  6        12    216 0.685962     1     2           1 0.492555 1.477988
 
-저장 완료: /home/antigravity/Miibaru/Rate-Ripple/data/processed/transmission_coefs.csv, /home/antigravity/Miibaru/Rate-Ripple/data/processed/transmission_timing.csv
+저장 완료: <repo>/data/processed/transmission_coefs.csv, <repo>/data/processed/transmission_timing.csv
 ```
 
 ### 2) 생성 CSV 스키마 및 `transmission_timing.csv`

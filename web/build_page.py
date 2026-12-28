@@ -12,6 +12,8 @@ GitHub Pages 용 페이지 만들기: 대시보드 화면 1·2 의 내용을 서
 
 from pathlib import Path
 from string import Template
+import html
+import re
 import shutil
 import sys
 
@@ -32,6 +34,17 @@ WEB_DIR = ROOT / "web"
 OUT_DIR = ROOT / "_site"
 PROFILE_PATH = ROOT / "data" / "processed" / "firm_risk_profile.csv"
 REPO_URL = "https://github.com/Miibaru/Rate-Ripple"
+DATE_PATTERN = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
+DATE_KEYS = ("sample_start", "sample_end", "crisis_start", "crisis_end")
+TRUSTED_FIGURE_KEYS = ("fig_cumulative", "fig_rates", "fig_by_year", "fig_variants")
+
+
+def validate_dates(values: dict) -> None:
+    """표본·점검 기간이 정규 YYYY-MM 형식인지 확인한다."""
+    for key in DATE_KEYS:
+        text = str(values.get(key, ""))
+        if not DATE_PATTERN.fullmatch(text):
+            raise ValueError(f"{key} 값이 YYYY-MM 형식이 아닙니다: {text!r}")
 
 
 def transmission_values(main_df: pd.DataFrame, crisis_df: pd.DataFrame) -> dict:
@@ -40,7 +53,9 @@ def transmission_values(main_df: pd.DataFrame, crisis_df: pd.DataFrame) -> dict:
     values = {key: f"{m[key]:.2f}" for key in ("b0", "b1", "b12", "b12_low", "b12_high")}
     values |= {"k_max": m["K"], "k90": m["k90"], "sample_start": m["sample_start"], "sample_end": m["sample_end"]}
     first = crisis_df.iloc[0]
-    return values | {"crisis_start": first["sample_start"], "crisis_end": first["sample_end"]}
+    out = values | {"crisis_start": first["sample_start"], "crisis_end": first["sample_end"]}
+    validate_dates(out)
+    return out
 
 
 def firm_risk_values(shares: pd.DataFrame) -> dict:
@@ -66,9 +81,12 @@ def save_figure(name: str, alt: str, draw) -> str:
         fig = draw(out_path, narrow)
         sizes[kind] = 'width="{:.0f}" height="{:.0f}"'.format(*(fig.get_size_inches() * fig.dpi))
         plt.close(fig)
+    narrow_src = html.escape(f"figures/{name}_narrow.png", quote=True)
+    wide_src = html.escape(f"figures/{name}_wide.png", quote=True)
+    alt_attr = html.escape(str(alt), quote=True)
     return (
-        f'<picture><source media="(max-width: 40rem)" srcset="figures/{name}_narrow.png" {sizes["narrow"]}>'
-        f'<img src="figures/{name}_wide.png" {sizes["wide"]} alt="{alt}"></picture>'
+        f'<picture><source media="(max-width: 40rem)" srcset="{narrow_src}" {sizes["narrow"]}>'
+        f'<img src="{wide_src}" {sizes["wide"]} alt="{alt_attr}"></picture>'
     )
 
 
@@ -77,6 +95,7 @@ def build() -> Path:
     main_df, crisis_df = load_plot_data()
     rates, shares = load_rate_series(), load_shares()
     values = {"repo": REPO_URL} | transmission_values(main_df, crisis_df) | firm_risk_values(shares)
+    validate_dates(values)
 
     shutil.rmtree(OUT_DIR, ignore_errors=True)
     (OUT_DIR / "figures").mkdir(parents=True)
@@ -94,8 +113,13 @@ def build() -> Path:
         "variants", "조건을 바꿔 계산한 한계기업 비중 증가폭 비교 그림",
         lambda path, narrow: plot_variants(shares, path, narrow))
 
+    # 그림 조각만 신뢰하고 나머지 치환값은 HTML 이스케이프해서 넣는다
+    escaped = {
+        key: value if key in TRUSTED_FIGURE_KEYS else html.escape(str(value), quote=True)
+        for key, value in values.items()
+    }
     # substitute 는 template.html 에 있는 이름이 values 에 없으면 오류를 내므로 빈칸이 남은 채 올라가지 않는다
-    page = Template((WEB_DIR / "template.html").read_text(encoding="utf-8")).substitute(values)
+    page = Template((WEB_DIR / "template.html").read_text(encoding="utf-8")).substitute(escaped)
     (OUT_DIR / "index.html").write_text(page, encoding="utf-8")
     shutil.copy(WEB_DIR / "style.css", OUT_DIR / "style.css")
     return OUT_DIR / "index.html"

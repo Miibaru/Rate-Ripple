@@ -121,7 +121,7 @@ crisis_check  6        12    216 0.685962     1     2           1 0.492555 1.477
 crisis_check         4      2008-10    2026-09 0.228314    216 0.685962     1     2           1 0.492555 1.477988
 crisis_check        12      2008-10    2026-09 0.228314    216 0.685962     1     2           1 0.492555 1.477988
 
-저장 완료: /home/antigravity/Miibaru/Rate-Ripple/data/processed/transmission_coefs.csv, /home/antigravity/Miibaru/Rate-Ripple/data/processed/transmission_timing.csv
+저장 완료: <repo>/data/processed/transmission_coefs.csv, <repo>/data/processed/transmission_timing.csv
 coefs shape: (54, 12) cols: ['spec', 'K', 'k', 'beta', 'se', 'pvalue', 'cum', 'cum_se', 'hac_lags', 'n_obs', 'sample_start', 'sample_end']
 timing shape: (6, 10) cols: ['spec', 'K', 'hac_lags', 'n_obs', 'B_K', 'k_50', 'k_90', 'last_sig_k', 'r2', 'dw']
 spec,K,hac_lags,n_obs,B_K,k_50,k_90,last_sig_k,r2,dw

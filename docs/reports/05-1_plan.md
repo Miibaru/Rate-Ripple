@@ -69,7 +69,7 @@ aa75470 03-4 제안 검토 기록
 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc: Noto Sans CJK TC:style=Bold
 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc: Noto Sans CJK SC:style=Bold
 --- fc-list exit: 0 ---
-ls: cannot access '/home/antigravity/.local/share/fonts': No such file or directory
+ls: cannot access '<home>/.local/share/fonts': No such file or directory
 /usr/share/fonts:
 total 24
 drwxr-xr-x   6 nobody nogroup 4096 Nov 12 23:17 .

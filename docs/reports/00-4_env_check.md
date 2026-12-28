@@ -17,13 +17,13 @@ python -c "import collect_ecos; print(bool(collect_ecos.load_api_key()))"
 
 ## 출력
 ```text
-lrwxrwxrwx 1 antigravity antigravity 29 Nov 19 03:57 .env -> /home/antigravity/upload/.env
+lrwxrwxrwx 1 antigravity antigravity 29 Nov 19 03:57 .env -> <upload>/.env
 .gitignore:2:.env	.env
 True
 ```
 
 ## 결과 정리
-- `.env` 심볼릭 링크: 저장소 루트의 `.env`가 `/home/antigravity/upload/.env`를 가리키고 있음.
+- `.env` 심볼릭 링크: 저장소 루트의 `.env`가 `<upload>/.env`를 가리키고 있음.
 - `.gitignore` 적용: `.gitignore` 2행(`.env`)에 의해 정상적으로 무시됨 (`git check-ignore -v .env` 확인).
 - 키 로딩 확인: `collect_ecos.load_api_key()`가 비어 있지 않은 값을 반환함 (`True`).
 
@@ -33,4 +33,4 @@ True
 ## 문제 / 이상한 점
 - 초기 `git fetch origin && git checkout claude/gifted-turing-2ir62z` 실행 시 저장소가 `main` 단일 브랜치 설정으로 클론되어 있어 브랜치를 바로 찾지 못했다. `git fetch origin claude/gifted-turing-2ir62z:refs/remotes/origin/claude/gifted-turing-2ir62z`로 원격 브랜치를 가져와 체크아웃하고 upstream 추적을 설정했다.
 - 첫 실행에서 `collect_ecos.py` 임포트 시 `ModuleNotFoundError: No module named 'pandas'`가 발생했다. `pip install --user --break-system-packages -r requirements.txt`로 `pandas`(3.1.1)와 `requests`(2.34.2)를 설치한 뒤 재실행해 `True`를 확인했다. (새 세션이 열릴 때마다 `requirements.txt` 설치가 필요할 수 있으므로 Environment Setup Script에 포함할지 추후 고려 가능)
-- 지시서 예시 파일명(`rate-ripple.env`) 대신 업로드된 파일명이 `.env`(`/home/antigravity/upload/.env`)로 연결되어 있으나, 심볼릭 링크·`.gitignore` 무시·`load_api_key()` 로딩 모두 정상 동작한다.
+- 지시서 예시 파일명(`rate-ripple.env`) 대신 업로드된 파일명이 `.env`(`<upload>/.env`)로 연결되어 있으나, 심볼릭 링크·`.gitignore` 무시·`load_api_key()` 로딩 모두 정상 동작한다.
