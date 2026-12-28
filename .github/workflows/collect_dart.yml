@@ -15,6 +15,11 @@ on:
         description: "추가 인자 (예: --years 2015 / --limit 5 / dump 는 corp_code 연도)"
         required: false
         default: ""
+      allow_failed_resume:
+        description: "실패한 실행의 DB 이어받기 허용 (기본 false)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.11"
 
@@ -40,10 +45,95 @@ jobs:
 
       - name: 추가 인자 형식 확인
         env:
+          COMMAND: ${{ inputs.command }}
           ARGS: ${{ inputs.args }}
+          ARG_OUT: ${{ runner.temp }}/dart_args.bin
         run: |
-          PATTERN='^[A-Za-z0-9_ -]*$'
-          [[ "$ARGS" =~ $PATTERN ]] || { echo "추가 인자에는 영문·숫자·공백·-·_ 만 쓸 수 있습니다"; exit 1; }
+          set -euo pipefail
+          case "$COMMAND" in
+            members|crosscheck|corps|fs|dump|extract) ;;
+            *) echo "허용되지 않은 명령입니다: $COMMAND"; exit 1 ;;
+          esac
+          python3 - "$ARG_OUT" <<'PY'
+          import os
+          import re
+          import sys
+
+          out_path = sys.argv[1]
+          command = os.environ.get("COMMAND", "")
+          args_raw = os.environ.get("ARGS", "")
+          allowed_flags = {
+              "members": {"--years": "years"},
+              "crosscheck": {},
+              "corps": {"--limit": "limit"},
+              "fs": {"--years": "years", "--limit": "limit", "--max-minutes": "max_minutes"},
+              "dump": {},
+              "extract": {},
+          }
+          if command not in allowed_flags:
+              sys.exit(f"허용되지 않은 명령입니다: {command}")
+          if not re.fullmatch(r"[A-Za-z0-9 _-]*", args_raw):
+              sys.exit("추가 인자에는 영문·숫자·공백·-·_ 만 쓸 수 있습니다")
+
+          def fail(message: str) -> None:
+              sys.exit(f"추가 인자 오류: {message}")
+
+          def valid_years(value: str) -> bool:
+              if re.fullmatch(r"[0-9]{4}", value):
+                  return True
+              match = re.fullmatch(r"([0-9]{4})-([0-9]{4})", value)
+              if not match:
+                  return False
+              return int(match.group(1)) <= int(match.group(2))
+
+          tokens = args_raw.split()
+          result = []
+          if command == "dump":
+              if len(tokens) == 0:
+                  pass
+              elif len(tokens) == 2:
+                  if not re.fullmatch(r"[0-9]{8}", tokens[0]):
+                      fail("dump 의 corp_code 는 8자리 숫자여야 합니다")
+                  if not re.fullmatch(r"[0-9]{4}", tokens[1]):
+                      fail("dump 의 연도는 4자리 숫자여야 합니다")
+                  result.extend(tokens)
+              else:
+                  fail("dump 는 인자가 없거나 corp_code 와 연도를 함께 두 개만 넣어야 합니다")
+          else:
+              flags = allowed_flags[command]
+              seen = set()
+              index = 0
+              while index < len(tokens):
+                  token = tokens[index]
+                  if not token.startswith("--"):
+                      fail(f"허용되지 않은 위치 인자입니다: {token}")
+                  if token not in flags:
+                      fail(f"이 명령에 허용되지 않은 옵션입니다: {token}")
+                  if token in seen:
+                      fail(f"중복된 옵션입니다: {token}")
+                  if index + 1 >= len(tokens):
+                      fail(f"옵션 값이 없습니다: {token}")
+                  value = tokens[index + 1]
+                  if value.startswith("--"):
+                      fail(f"옵션 값이 올바르지 않습니다: {token} {value}")
+                  kind = flags[token]
+                  if kind == "years":
+                      if not valid_years(value):
+                          fail(f"--years 값은 YYYY 또는 YYYY-YYYY 여야 합니다: {value}")
+                  elif kind == "limit":
+                      if not re.fullmatch(r"[0-9]+", value) or not (1 <= int(value) <= 10000):
+                          fail(f"--limit 값은 1~10000 정수여야 합니다: {value}")
+                  elif kind == "max_minutes":
+                      if not re.fullmatch(r"[0-9]+", value) or not (1 <= int(value) <= 145):
+                          fail(f"--max-minutes 값은 1~145 정수여야 합니다: {value}")
+                  seen.add(token)
+                  result.extend([token, value])
+                  index += 2
+          with open(out_path, "wb") as handle:
+              for token in result:
+                  handle.write(token.encode("utf-8") + b"\0")
+          print(f"추가 인자 검증 통과: {command} {' '.join(result)}".rstrip())
+          PY
 
       - name: DB 암호 확인
         env:
@@ -57,20 +147,235 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
+          ALLOW_FAILED_RESUME: ${{ inputs.allow_failed_resume }}
         run: |
-          set -o pipefail
+          set -euo pipefail
           mkdir -p data
-          RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dart-db&per_page=100" \
-            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
-          if [ -n "$RUN_ID" ]; then
-            gh run download "$RUN_ID" -n dart-db -D data
-            # 암호화하기 전(2026-12-24 이전)에 올린 artifact 는 data.db 가 그대로 들어 있다
-            if [ -f data/data.db.gpg ]; then
-              printf '%s' "$DB_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
-                --passphrase-fd 0 --output data/data.db.tmp --decrypt data/data.db.gpg
-              mv data/data.db.tmp data/data.db
-              rm data/data.db.gpg
+          RESTORE_DIR="data/.restore_tmp"
+          rm -rf "$RESTORE_DIR"
+          mkdir -p "$RESTORE_DIR"
+          cleanup() { rm -rf "$RESTORE_DIR"; }
+          trap cleanup EXIT
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dart-db&per_page=100" > "$RESTORE_DIR/artifacts.json"
+          python3 - "$RESTORE_DIR/artifacts.json" "$RESTORE_DIR/selection.txt" <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from datetime import datetime
+
+          artifacts_path, selection_path = sys.argv[1:3]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          allow_failed = os.environ.get("ALLOW_FAILED_RESUME", "").strip().lower() == "true"
+          approved_conclusions = {"success"}
+          if allow_failed:
+              approved_conclusions.update({"failure", "cancelled", "timed_out"})
+          VALID_CONCLUSIONS = {
+              "success",
+              "failure",
+              "cancelled",
+              "timed_out",
+              "skipped",
+              "neutral",
+              "action_required",
+              "stale",
+              "startup_failure",
+          }
+
+          def load_json_stream(text: str):
+              decoder = json.JSONDecoder()
+              values = []
+              index = 0
+              length = len(text)
+              while index < length:
+                  while index < length and text[index].isspace():
+                      index += 1
+                  if index >= length:
+                      break
+                  value, end = decoder.raw_decode(text, index)
+                  values.append(value)
+                  index = end
+              return values
+
+          try:
+              with open(artifacts_path, encoding="utf-8") as handle:
+                  pages = load_json_stream(handle.read())
+          except (OSError, json.JSONDecodeError) as exc:
+              sys.exit(f"artifact 응답을 읽지 못했습니다: {exc}")
+          if not pages:
+              sys.exit("artifact 응답이 비어 있습니다.")
+          artifacts = []
+          for page in pages:
+              if not isinstance(page, dict) or not isinstance(page.get("artifacts"), list):
+                  sys.exit("artifact 응답 형식이 올바르지 않습니다.")
+              artifacts.extend(page["artifacts"])
+
+          def is_strict_int(value) -> bool:
+              return isinstance(value, int) and not isinstance(value, bool)
+
+          def parse_created_at(value) -> datetime:
+              if not isinstance(value, str) or not value or value != value.strip():
+                  sys.exit("artifact 항목의 created_at 필드가 올바르지 않습니다.")
+              if "T" not in value and "t" not in value:
+                  sys.exit(f"artifact 항목의 created_at 형식이 올바르지 않습니다: {value!r}")
+              normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+              try:
+                  parsed = datetime.fromisoformat(normalized)
+              except ValueError as exc:
+                  sys.exit(f"artifact 항목의 created_at 형식이 올바르지 않습니다: {value!r} ({exc})")
+              if parsed.tzinfo is None or parsed.utcoffset() is None:
+                  sys.exit(f"artifact 항목의 created_at 에 시간대 정보가 없습니다: {value!r}")
+              return parsed
+
+          candidates = []
+          for artifact in artifacts:
+              if not isinstance(artifact, dict):
+                  sys.exit("artifact 항목 형식이 올바르지 않습니다.")
+              name = artifact.get("name")
+              if not isinstance(name, str):
+                  sys.exit("artifact 항목의 name 필드가 올바르지 않습니다.")
+              expired = artifact.get("expired")
+              if not isinstance(expired, bool):
+                  sys.exit("artifact 항목의 expired 필드가 올바르지 않습니다.")
+              if name != "dart-db":
+                  continue
+              artifact_id = artifact.get("id")
+              if not is_strict_int(artifact_id) or artifact_id <= 0:
+                  sys.exit("artifact 항목의 id 필드가 올바르지 않습니다.")
+              created_at = parse_created_at(artifact.get("created_at"))
+              workflow_run = artifact.get("workflow_run")
+              if not isinstance(workflow_run, dict):
+                  sys.exit("artifact 항목의 workflow_run 필드가 올바르지 않습니다.")
+              run_id = workflow_run.get("id")
+              if not is_strict_int(run_id) or run_id <= 0:
+                  sys.exit("artifact 항목의 workflow_run.id 필드가 올바르지 않습니다.")
+              if expired:
+                  continue
+              candidates.append((created_at, artifact_id, run_id))
+          candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+          for created_at, artifact_id, run_id in candidates:
+              try:
+                  run_json = subprocess.run(
+                      ["gh", "api", f"repos/{repo}/actions/runs/{run_id}"],
+                      check=True,
+                      capture_output=True,
+                      text=True,
+                  ).stdout
+                  run = json.loads(run_json)
+              except Exception as exc:
+                  sys.exit(f"실행 {run_id} 정보를 확인하지 못했습니다: {exc}")
+              if not isinstance(run, dict):
+                  sys.exit(f"실행 {run_id} 응답 형식이 올바르지 않습니다.")
+              returned_run_id = run.get("id")
+              if not is_strict_int(returned_run_id) or returned_run_id != run_id:
+                  sys.exit(f"실행 {run_id} 응답의 id 필드가 일치하지 않습니다: {returned_run_id!r}")
+              run_path = run.get("path")
+              if not isinstance(run_path, str) or not run_path.strip():
+                  sys.exit(f"실행 {run_id} 응답의 path 필드가 올바르지 않습니다: {run_path!r}")
+              if "conclusion" not in run:
+                  sys.exit(f"실행 {run_id} 응답의 conclusion 필드가 없습니다.")
+              conclusion = run["conclusion"]
+              if conclusion is not None and (not isinstance(conclusion, str) or conclusion not in VALID_CONCLUSIONS):
+                  sys.exit(f"실행 {run_id} 응답의 conclusion 필드가 올바르지 않습니다: {conclusion!r}")
+              if run_path != ".github/workflows/collect_dart.yml":
+                  continue
+              if conclusion not in approved_conclusions:
+                  continue
+              with open(selection_path, "w", encoding="utf-8") as handle:
+                  handle.write(f"{artifact_id} {run_id}\n")
+              sys.exit(0)
+          sys.exit(0)
+          PY
+          if [ -s "$RESTORE_DIR/selection.txt" ]; then
+            read -r ARTIFACT_ID RUN_ID < "$RESTORE_DIR/selection.txt"
+            echo "이전 실행($RUN_ID)의 암호화된 artifact($ARTIFACT_ID)를 내려받습니다."
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > data/.restore_tmp/artifact.zip
+            python3 - "$RESTORE_DIR/artifact.zip" "$RESTORE_DIR" <<'PY'
+          import pathlib
+          import shutil
+          import sys
+          import zipfile
+
+          zip_path = sys.argv[1]
+          dest_dir = pathlib.Path(sys.argv[2])
+          with zipfile.ZipFile(zip_path) as archive:
+              names = archive.namelist()
+              if "data.db" in names:
+                  raise SystemExit("평문 data.db 가 포함된 artifact 는 허용하지 않습니다.")
+              if names != ["data.db.gpg"]:
+                  raise SystemExit(f"artifact 구성원이 data.db.gpg 하나가 아닙니다: {names!r}")
+              info = archive.getinfo("data.db.gpg")
+              if info.is_dir():
+                  raise SystemExit("data.db.gpg 가 디렉터리 항목입니다.")
+              out_path = dest_dir / "data.db.gpg"
+              with archive.open(info) as src, open(out_path, "wb") as dst:
+                  shutil.copyfileobj(src, dst)
+          PY
+            if [ ! -f "$RESTORE_DIR/data.db.gpg" ]; then
+              echo "암호화된 data.db.gpg 가 없어 이어받기를 중단합니다." >&2
+              exit 1
             fi
+            printf '%s' "$DB_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+              --passphrase-fd 0 --output "$RESTORE_DIR/data.db" --decrypt "$RESTORE_DIR/data.db.gpg"
+            python3 - "$RESTORE_DIR/data.db" <<'PY'
+          import sqlite3
+          import sys
+
+          db_path = sys.argv[1]
+          expected_schema = {
+              "krx_kospi_members": {
+                  "columns": ["year", "ref_date", "stock_code", "name"],
+                  "pk": ["year", "stock_code"],
+              },
+              "kind_delisted": {
+                  "columns": ["stock_code", "name", "delist_date", "reason", "reason_group"],
+                  "pk": ["stock_code", "delist_date"],
+              },
+              "dart_corp": {
+                  "columns": ["corp_code", "corp_name", "stock_code", "corp_cls", "induty_code", "fetched_at"],
+                  "pk": ["corp_code"],
+              },
+              "dart_fs_raw": {
+                  "columns": ["corp_code", "bsns_year", "fs_div", "sj_div", "account_id", "account_nm", "thstrm_amount", "ord"],
+                  "pk": ["corp_code", "bsns_year", "fs_div", "sj_div", "account_id", "account_nm", "ord"],
+              },
+              "dart_fetch_log": {
+                  "columns": ["corp_code", "bsns_year", "fs_div", "status", "message", "fetched_at", "rcept_no", "currency", "elapsed_sec", "retries"],
+                  "pk": ["corp_code", "bsns_year", "fs_div"],
+              },
+              "dart_firm_year": {
+                  "columns": ["corp_code", "year", "fs_div", "currency", "op_income", "interest_expense", "interest_expense_cf", "interest_paid", "interest_used", "interest_source", "borrowings", "bonds", "debt_mixed", "borrowings_source"],
+                  "pk": ["corp_code", "year"],
+              },
+          }
+          con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+          try:
+              quick = con.execute("PRAGMA quick_check").fetchall()
+              if quick != [("ok",)]:
+                  raise SystemExit(f"DB 무결성 검사 실패: {quick!r}")
+              tables = {
+                  row[0]
+                  for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
+              }
+              missing_tables = sorted(set(expected_schema) - tables)
+              if missing_tables:
+                  raise SystemExit(f"필수 테이블 누락: {missing_tables}")
+              for table, spec in expected_schema.items():
+                  info = con.execute(f"PRAGMA table_info({table})").fetchall()
+                  actual_columns = [row[1] for row in info]
+                  missing_columns = [name for name in spec["columns"] if name not in actual_columns]
+                  if missing_columns:
+                      raise SystemExit(f"{table} 필수 열 누락: {missing_columns}")
+                  pk_columns = [
+                      row[1]
+                      for row in sorted((row for row in info if row[5] > 0), key=lambda row: row[5])
+                  ]
+                  if pk_columns != spec["pk"]:
+                      raise SystemExit(f"{table} 기본키 불일치: {pk_columns!r} != {spec['pk']!r}")
+          finally:
+              con.close()
+          PY
+            mv "$RESTORE_DIR/data.db" data/data.db
             echo "이전 실행($RUN_ID)의 data.db 를 이어서 씁니다."
           else
             echo "보관된 data.db 가 없어 새로 시작합니다."
@@ -81,54 +386,491 @@ jobs:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
+          DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
           COMMAND: ${{ inputs.command }}
-          ARGS: ${{ inputs.args }}
         run: |
-          set -o pipefail
+          set -euo pipefail
+          umask 077
+          PY_ARGS=()
+          ARG_FILE="$RUNNER_TEMP/dart_args.bin"
+          if [ -s "$ARG_FILE" ]; then
+            while IFS= read -r -d '' token; do
+              PY_ARGS+=("$token")
+            done < "$ARG_FILE"
+          fi
           mkdir -p data/processed/dart_review
-          python -u collect_dart.py "$COMMAND" $ARGS 2>&1 | tee "data/processed/dart_review/last_${COMMAND}.txt"
+          RAW_OUT=$(mktemp "$RUNNER_TEMP/dart_collector_output.XXXXXX")
+          cleanup_raw() { rm -f "$RAW_OUT"; }
+          trap cleanup_raw EXIT
+          if python -u collect_dart.py "$COMMAND" "${PY_ARGS[@]}" > "$RAW_OUT" 2>&1; then
+            RC=0
+          else
+            RC=$?
+          fi
+          python3 - "$RAW_OUT" "data/processed/dart_review/last_${COMMAND}.txt" <<'PY'
+          import os
+          import pathlib
+          import re
+          import sys
+          import urllib.parse
+
+          raw_path = pathlib.Path(sys.argv[1])
+          dest_path = pathlib.Path(sys.argv[2])
+          data = raw_path.read_bytes()
+          secrets = [
+              os.environ.get(name, "")
+              for name in ["DART_API_KEY", "KRX_ID", "KRX_PW", "DB_PASSPHRASE"]
+          ]
+          secrets = [value for value in secrets if value]
+
+          def encoded_pattern(encoded: str) -> bytes:
+              out = bytearray()
+              index = 0
+              while index < len(encoded):
+                  if (
+                      encoded[index] == "%"
+                      and index + 2 < len(encoded)
+                      and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[index + 1:index + 3])
+                  ):
+                      out.extend(b"%")
+                      for char in encoded[index + 1:index + 3]:
+                          if char.isdigit():
+                              out.extend(char.encode("ascii"))
+                          else:
+                              out.extend(b"[" + char.lower().encode("ascii") + char.upper().encode("ascii") + b"]")
+                      index += 3
+                  else:
+                      out.extend(re.escape(encoded[index].encode("utf-8")))
+                      index += 1
+              return bytes(out)
+
+          for value in sorted(secrets, key=len, reverse=True):
+              data = data.replace(value.encode("utf-8"), b"***")
+          patterns = []
+          for value in secrets:
+              for encoded in (
+                  urllib.parse.quote(value, safe=""),
+                  urllib.parse.quote(value, safe="/"),
+                  urllib.parse.quote_plus(value),
+              ):
+                  patterns.append(re.compile(encoded_pattern(encoded)))
+          patterns.sort(key=lambda pattern: len(pattern.pattern), reverse=True)
+          for pattern in patterns:
+              data = pattern.sub(b"***", data)
+
+          def contains_decoded_secret(text: str, raw_secrets: list[str]) -> bool:
+              if not raw_secrets:
+                  return False
+              seen = {text}
+              frontier = {text}
+              for _ in range(3):
+                  next_frontier: set[str] = set()
+                  for cur in frontier:
+                      if any(s in cur for s in raw_secrets):
+                          return True
+                      for nxt in (urllib.parse.unquote(cur), urllib.parse.unquote_plus(cur)):
+                          if nxt not in seen:
+                              seen.add(nxt)
+                              next_frontier.add(nxt)
+                  frontier = next_frontier
+                  if not frontier:
+                      break
+              return any(any(s in cur for s in raw_secrets) for cur in seen)
+
+          def has_encoded_secret(raw_bytes: bytes) -> bool:
+              if not secrets:
+                  return False
+              return contains_decoded_secret(raw_bytes.decode("utf-8", "ignore"), secrets)
+
+          def line_ending(line: bytes) -> bytes:
+              if line.endswith(b"\r\n"):
+                  return b"\r\n"
+              if line.endswith(b"\n"):
+                  return b"\n"
+              if line.endswith(b"\r"):
+                  return b"\r"
+              return b""
+
+          detected = False
+          safe_lines = []
+          for line in data.splitlines(keepends=True):
+              if has_encoded_secret(line):
+                  detected = True
+                  safe_lines.append(b"[REDACTED LINE: potential encoded secret]" + line_ending(line))
+              else:
+                  safe_lines.append(line)
+          sanitized = b"".join(safe_lines)
+          if has_encoded_secret(sanitized):
+              detected = True
+              sanitized = (
+                  "[보안 경고] 수집 출력에서 잠재적 비밀값 패턴이 감지되어 원문 출력을 차단했습니다.\n"
+              ).encode("utf-8")
+          dest_path.write_bytes(sanitized)
+          sys.stdout.buffer.write(sanitized)
+          sys.stdout.buffer.flush()
+          if detected:
+              sys.exit(1)
+          PY
+          rm -f "$RAW_OUT"
+          trap - EXIT
+          exit "$RC"
 
       - name: 원자료 DB 암호화
+        id: encrypt_db
         if: always()
         env:
           DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
         run: |
-          set -o pipefail
-          [ -f data/data.db ] || { echo "보관할 data.db 가 없습니다."; exit 0; }
+          set -euo pipefail
+          rm -f data/data.db.gpg data/data.db.gpg.tmp
+          if [ ! -f data/data.db ]; then
+            echo "보관할 data.db 가 없습니다."
+            echo "encrypted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           printf '%s' "$DB_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
             --passphrase-fd 0 --cipher-algo AES256 --output data/data.db.gpg.tmp --symmetric data/data.db
           mv data/data.db.gpg.tmp data/data.db.gpg
+          if [ ! -s data/data.db.gpg ]; then
+            echo "암호화된 data.db.gpg 가 비어 있습니다."; exit 1
+          fi
+          echo "encrypted=true" >> "$GITHUB_OUTPUT"
 
+      # 암호화가 확인된 체크포인트는 수집이 타임아웃·한도로 일찍 멈춰도 보관한다.
       - name: 원자료 DB 보관 (암호화한 artifact)
-        if: always()
-        uses: actions/upload-artifact@v7
+        if: always() && steps.encrypt_db.outputs.encrypted == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dart-db
           path: data/data.db.gpg
           retention-days: 90
           if-no-files-found: ignore
 
-      - name: 비밀값 노출 검사
+      - name: 스테이징 허용 목록 및 비밀값 노출 검사
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
           DB_PASSPHRASE: ${{ secrets.DB_PASSPHRASE }}
         run: |
-          for v in "$DART_API_KEY" "$KRX_ID" "$KRX_PW" "$DB_PASSPHRASE"; do
-            [ -z "$v" ] && continue
-            if grep -rqF -- "$v" data/processed; then
-              echo "커밋할 파일에 비밀값이 들어 있어 중단합니다."; exit 1
-            fi
-          done
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          import sys
+
+          root = pathlib.Path("data/processed")
+          if not root.is_dir():
+              print("data/processed 디렉터리가 없습니다.", file=sys.stderr)
+              sys.exit(1)
+          bad = []
+          for path in sorted(root.rglob("*")):
+              if path.is_symlink():
+                  bad.append(f"{path} (심볼릭 링크)")
+                  continue
+              if path.is_dir():
+                  continue
+              if not path.is_file():
+                  bad.append(f"{path} (일반 파일 아님)")
+                  continue
+              if path.suffix.lower() not in {".csv", ".txt"}:
+                  bad.append(f"{path} (허용 확장자 아님)")
+          if bad:
+              print("data/processed 에 커밋할 수 없는 파일이 있습니다:", file=sys.stderr)
+              for item in bad:
+                  print(f" - {item}", file=sys.stderr)
+              sys.exit(1)
+          PY
+          git add data/processed/
+          python3 - <<'PY'
+          import subprocess
+          import sys
+
+          ALLOWED_EXTENSIONS = (".csv", ".txt")
+          ALLOWED_MODES = {"100644", "100755"}
+          ZERO_MODE = "000000"
+          PREFIX = "data/processed/"
+
+          def run_git(args):
+              return subprocess.run(
+                  ["git", "diff", "--cached"] + args,
+                  check=True,
+                  capture_output=True,
+              ).stdout
+
+          def decode(raw: bytes) -> str:
+              return raw.decode("utf-8", "surrogateescape")
+
+          def split_fields(out: bytes):
+              fields = out.split(b"\0")
+              if fields and fields[-1] == b"":
+                  fields.pop()
+              return fields
+
+          def parse_name_status(out: bytes):
+              fields = split_fields(out)
+              entries = []
+              index = 0
+              while index < len(fields):
+                  status = decode(fields[index])
+                  index += 1
+                  if not status:
+                      raise SystemExit("빈 상태 토큰이 있습니다.")
+                  letter = status[0]
+                  if letter in ("R", "C"):
+                      if index + 1 >= len(fields):
+                          raise SystemExit("이름 변경/복사 경로가 부족합니다.")
+                      old_path = decode(fields[index])
+                      new_path = decode(fields[index + 1])
+                      index += 2
+                      entries.append({"status": letter, "old": old_path, "new": new_path})
+                  else:
+                      if index >= len(fields):
+                          raise SystemExit("경로가 부족합니다.")
+                      path = decode(fields[index])
+                      index += 1
+                      entries.append({"status": letter, "path": path})
+              return entries
+
+          def parse_raw(out: bytes):
+              fields = split_fields(out)
+              entries = []
+              index = 0
+              while index < len(fields):
+                  header = decode(fields[index])
+                  index += 1
+                  if not header.startswith(":"):
+                      raise SystemExit(f"raw 헤더 형식 오류: {header!r}")
+                  parts = header[1:].split()
+                  if len(parts) != 5:
+                      raise SystemExit(f"raw 헤더 필드 수 오류: {header!r}")
+                  old_mode, new_mode, _old_sha, _new_sha, status = parts
+                  letter = status[0]
+                  if letter in ("R", "C"):
+                      if index + 1 >= len(fields):
+                          raise SystemExit("이름 변경/복사 경로가 부족합니다.")
+                      old_path = decode(fields[index])
+                      new_path = decode(fields[index + 1])
+                      index += 2
+                      entries.append({
+                          "status": letter,
+                          "old_mode": old_mode,
+                          "new_mode": new_mode,
+                          "old": old_path,
+                          "new": new_path,
+                      })
+                  else:
+                      if index >= len(fields):
+                          raise SystemExit("경로가 부족합니다.")
+                      path = decode(fields[index])
+                      index += 1
+                      entries.append({
+                          "status": letter,
+                          "old_mode": old_mode,
+                          "new_mode": new_mode,
+                          "path": path,
+                      })
+              return entries
+
+          name_entries = parse_name_status(run_git(["--name-status", "-z"]))
+          raw_entries = parse_raw(run_git(["--raw", "-z"]))
+          if len(name_entries) != len(raw_entries):
+              raise SystemExit("name-status 와 raw 항목 수가 다릅니다.")
+          for name_entry, raw_entry in zip(name_entries, raw_entries):
+              if name_entry["status"] != raw_entry["status"]:
+                  raise SystemExit("name-status 와 raw 상태가 다릅니다.")
+              if "path" in name_entry and name_entry["path"] != raw_entry.get("path"):
+                  raise SystemExit("name-status 와 raw 경로가 다릅니다.")
+              if "old" in name_entry and (
+                  name_entry["old"] != raw_entry.get("old")
+                  or name_entry["new"] != raw_entry.get("new")
+              ):
+                  raise SystemExit("name-status 와 raw 이름 변경 경로가 다릅니다.")
+
+          def allowed_path(path: str) -> bool:
+              if not path.startswith(PREFIX):
+                  return False
+              if ".." in path.split("/"):
+                  return False
+              return path.endswith(ALLOWED_EXTENSIONS)
+
+          for entry in raw_entries:
+              status = entry["status"]
+              old_mode = entry["old_mode"]
+              new_mode = entry["new_mode"]
+              if status in ("A", "M"):
+                  path = entry["path"]
+                  if not allowed_path(path):
+                      raise SystemExit(f"스테이징 허용 목록 위반(경로/확장자): {path!r}")
+                  if new_mode not in ALLOWED_MODES:
+                      raise SystemExit(f"스테이징 허용 목록 위반(파일 모드): {path!r} mode={new_mode}")
+                  if status == "A" and old_mode != ZERO_MODE:
+                      raise SystemExit(f"추가 파일의 이전 모드가 0이 아닙니다: {path!r} old={old_mode}")
+                  if status == "M" and old_mode not in ALLOWED_MODES:
+                      raise SystemExit(f"수정 파일의 이전 모드가 일반 파일이 아닙니다: {path!r} old={old_mode}")
+              elif status == "D":
+                  path = entry["path"]
+                  if not allowed_path(path):
+                      raise SystemExit(f"삭제 허용 목록 위반(경로/확장자): {path!r}")
+                  if old_mode not in ALLOWED_MODES or new_mode != ZERO_MODE:
+                      raise SystemExit(f"삭제 파일 모드가 일반 파일이 아닙니다: {path!r} old={old_mode} new={new_mode}")
+              elif status == "R":
+                  old_path = entry["old"]
+                  new_path = entry["new"]
+                  if not allowed_path(old_path) or not allowed_path(new_path):
+                      raise SystemExit(f"이름 변경 허용 목록 위반: {old_path!r} -> {new_path!r}")
+                  if old_mode not in ALLOWED_MODES or new_mode not in ALLOWED_MODES:
+                      raise SystemExit(f"이름 변경 파일 모드 위반: {old_path!r} -> {new_path!r}")
+              else:
+                  target = entry.get("path") or entry.get("new")
+                  raise SystemExit(f"허용되지 않은 스테이징 상태입니다: {status!r} {target!r}")
+          print("스테이징 허용 목록 검사 통과")
+          PY
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import urllib.parse
+
+          SECRET_NAMES = ["DART_API_KEY", "KRX_ID", "KRX_PW", "DB_PASSPHRASE"]
+          secrets = [os.environ.get(name, "") for name in SECRET_NAMES]
+          secrets = [value for value in secrets if value]
+
+          def encoded_pattern(encoded: str) -> bytes:
+              out = bytearray()
+              index = 0
+              while index < len(encoded):
+                  if (
+                      encoded[index] == "%"
+                      and index + 2 < len(encoded)
+                      and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[index + 1:index + 3])
+                  ):
+                      out.extend(b"%")
+                      for char in encoded[index + 1:index + 3]:
+                          if char.isdigit():
+                              out.extend(char.encode("ascii"))
+                          else:
+                              out.extend(b"[" + char.lower().encode("ascii") + char.upper().encode("ascii") + b"]")
+                      index += 3
+                  else:
+                      out.extend(re.escape(encoded[index].encode("utf-8")))
+                      index += 1
+              return bytes(out)
+
+          raw_patterns = [value.encode("utf-8") for value in secrets]
+          encoded_patterns = []
+          for value in secrets:
+              for encoded in (
+                  urllib.parse.quote(value, safe=""),
+                  urllib.parse.quote(value, safe="/"),
+                  urllib.parse.quote_plus(value),
+              ):
+                  encoded_patterns.append(re.compile(encoded_pattern(encoded)))
+          raw_patterns.sort(key=len, reverse=True)
+          encoded_patterns.sort(key=lambda pattern: len(pattern.pattern), reverse=True)
+
+          def contains_decoded_secret(text: str, raw_secrets: list[str]) -> bool:
+              if not raw_secrets:
+                  return False
+              seen = {text}
+              frontier = {text}
+              for _ in range(3):
+                  next_frontier: set[str] = set()
+                  for cur in frontier:
+                      if any(s in cur for s in raw_secrets):
+                          return True
+                      for nxt in (urllib.parse.unquote(cur), urllib.parse.unquote_plus(cur)):
+                          if nxt not in seen:
+                              seen.add(nxt)
+                              next_frontier.add(nxt)
+                  frontier = next_frontier
+                  if not frontier:
+                      break
+              return any(any(s in cur for s in raw_secrets) for cur in seen)
+
+          def contains_secret(data: bytes) -> bool:
+              for raw in raw_patterns:
+                  if raw and raw in data:
+                      return True
+              for pattern in encoded_patterns:
+                  if pattern.search(data):
+                      return True
+              text = data.decode("utf-8", "ignore")
+              return contains_decoded_secret(text, secrets)
+
+          blobs = []
+          try:
+              diff = subprocess.run(
+                  ["git", "diff", "--cached", "--no-ext-diff"],
+                  check=True,
+                  capture_output=True,
+              ).stdout
+              blobs.append(("git diff --cached", diff))
+              name_status_raw = subprocess.run(
+                  ["git", "diff", "--cached", "--name-status", "-z", "--no-ext-diff"],
+                  check=True,
+                  capture_output=True,
+              ).stdout
+              fields = name_status_raw.split(b"\0")
+              if fields and fields[-1] == b"":
+                  fields.pop()
+              staged_paths = []
+              index = 0
+              while index < len(fields):
+                  status = fields[index].decode("utf-8", "surrogateescape")
+                  index += 1
+                  if not status:
+                      raise SystemExit("빈 스테이징 상태 토큰이 있습니다.")
+                  letter = status[0]
+                  if letter in ("R", "C"):
+                      if index + 1 >= len(fields):
+                          raise SystemExit("이름 변경/복사 스테이징 경로가 부족합니다.")
+                      _old_path = fields[index].decode("utf-8", "surrogateescape")
+                      new_path = fields[index + 1].decode("utf-8", "surrogateescape")
+                      index += 2
+                      staged_paths.append(new_path)
+                  else:
+                      if index >= len(fields):
+                          raise SystemExit("스테이징 경로가 부족합니다.")
+                      path = fields[index].decode("utf-8", "surrogateescape")
+                      index += 1
+                      if letter != "D":
+                          staged_paths.append(path)
+              for path in staged_paths:
+                  blob = subprocess.run(
+                      ["git", "show", f":{path}"],
+                      check=True,
+                      capture_output=True,
+                  ).stdout
+                  blobs.append((f"staged blob {path}", blob))
+              root = pathlib.Path("data/processed")
+              if root.is_dir():
+                  for path in sorted(root.rglob("*")):
+                      if path.is_file() and not path.is_symlink():
+                          blobs.append((str(path), path.read_bytes()))
+          except Exception as exc:
+              print(f"비밀값 검사 중 오류가 발생했습니다: {exc}", file=sys.stderr)
+              sys.exit(1)
+          hits = []
+          for label, data in blobs:
+              if contains_secret(data):
+                  hits.append(label)
+          if hits:
+              print("커밋할 내용에 비밀값(또는 URL 인코딩 형태)이 들어 있어 중단합니다:", file=sys.stderr)
+              for label in sorted(set(hits)):
+                  print(f" - {label}", file=sys.stderr)
+              sys.exit(1)
+          print("비밀값 노출 검사 통과")
+          PY
 
       - name: 결과 커밋
         env:
           COMMAND: ${{ inputs.command }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/
           if git diff --cached --quiet; then
             echo "변경 없음 — 커밋하지 않습니다."
           else

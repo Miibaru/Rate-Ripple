@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.11"
 
@@ -35,21 +35,371 @@ jobs:
         env:
           START: ${{ inputs.start }}
         run: |
-          [[ "$START" =~ ^[0-9]{6}$ ]] || { echo "시작 월은 YYYYMM 6자리 숫자여야 합니다: $START"; exit 1; }
+          [[ "$START" =~ ^[0-9]{4}(0[1-9]|1[0-2])$ ]] || { echo "시작 월은 YYYYMM 형식의 올바른 달(01~12)이어야 합니다: $START"; exit 1; }
 
       - name: ECOS 수집
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           START: ${{ inputs.start }}
-        run: python collect_ecos.py --start "$START"
+        run: |
+          set -euo pipefail
+          umask 077
+          RAW_OUT=$(mktemp "$RUNNER_TEMP/ecos_collector_output.XXXXXX")
+          cleanup_raw() { rm -f "$RAW_OUT"; }
+          trap cleanup_raw EXIT
+          if python collect_ecos.py --start "$START" > "$RAW_OUT" 2>&1; then
+            RC=0
+          else
+            RC=$?
+          fi
+          python3 - "$RAW_OUT" <<'PY'
+          import os
+          import pathlib
+          import re
+          import sys
+          import urllib.parse
+
+          raw_path = pathlib.Path(sys.argv[1])
+          data = raw_path.read_bytes()
+          secrets = [value for value in [os.environ.get("ECOS_API_KEY", "")] if value]
+
+          def encoded_pattern(encoded: str) -> bytes:
+              out = bytearray()
+              index = 0
+              while index < len(encoded):
+                  if (
+                      encoded[index] == "%"
+                      and index + 2 < len(encoded)
+                      and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[index + 1:index + 3])
+                  ):
+                      out.extend(b"%")
+                      for char in encoded[index + 1:index + 3]:
+                          if char.isdigit():
+                              out.extend(char.encode("ascii"))
+                          else:
+                              out.extend(b"[" + char.lower().encode("ascii") + char.upper().encode("ascii") + b"]")
+                      index += 3
+                  else:
+                      out.extend(re.escape(encoded[index].encode("utf-8")))
+                      index += 1
+              return bytes(out)
+
+          for value in sorted(secrets, key=len, reverse=True):
+              data = data.replace(value.encode("utf-8"), b"***")
+          patterns = []
+          for value in secrets:
+              for encoded in (
+                  urllib.parse.quote(value, safe=""),
+                  urllib.parse.quote(value, safe="/"),
+                  urllib.parse.quote_plus(value),
+              ):
+                  patterns.append(re.compile(encoded_pattern(encoded)))
+          patterns.sort(key=lambda pattern: len(pattern.pattern), reverse=True)
+          for pattern in patterns:
+              data = pattern.sub(b"***", data)
+
+          def contains_decoded_secret(text: str, raw_secrets: list[str]) -> bool:
+              if not raw_secrets:
+                  return False
+              seen = {text}
+              frontier = {text}
+              for _ in range(3):
+                  next_frontier: set[str] = set()
+                  for cur in frontier:
+                      if any(s in cur for s in raw_secrets):
+                          return True
+                      for nxt in (urllib.parse.unquote(cur), urllib.parse.unquote_plus(cur)):
+                          if nxt not in seen:
+                              seen.add(nxt)
+                              next_frontier.add(nxt)
+                  frontier = next_frontier
+                  if not frontier:
+                      break
+              return any(any(s in cur for s in raw_secrets) for cur in seen)
+
+          def has_encoded_secret(raw_bytes: bytes) -> bool:
+              if not secrets:
+                  return False
+              return contains_decoded_secret(raw_bytes.decode("utf-8", "ignore"), secrets)
+
+          def line_ending(line: bytes) -> bytes:
+              if line.endswith(b"\r\n"):
+                  return b"\r\n"
+              if line.endswith(b"\n"):
+                  return b"\n"
+              if line.endswith(b"\r"):
+                  return b"\r"
+              return b""
+
+          detected = False
+          safe_lines = []
+          for line in data.splitlines(keepends=True):
+              if has_encoded_secret(line):
+                  detected = True
+                  safe_lines.append(b"[REDACTED LINE: potential encoded secret]" + line_ending(line))
+              else:
+                  safe_lines.append(line)
+          sanitized = b"".join(safe_lines)
+          if has_encoded_secret(sanitized):
+              detected = True
+              sanitized = (
+                  "[보안 경고] 수집 출력에서 잠재적 비밀값 패턴이 감지되어 원문 출력을 차단했습니다.\n"
+              ).encode("utf-8")
+          sys.stdout.buffer.write(sanitized)
+          sys.stdout.buffer.flush()
+          if detected:
+              sys.exit(1)
+          PY
+          rm -f "$RAW_OUT"
+          trap - EXIT
+          exit "$RC"
+
+      - name: 결과 CSV 스테이징 및 허용 목록·비밀값 노출 검사
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: |
+          set -euo pipefail
+          git add data/processed/ecos_monthly.csv
+          python3 - <<'PY'
+          import subprocess
+          import sys
+
+          ALLOWED_PATH = "data/processed/ecos_monthly.csv"
+
+          def run_git(args):
+              return subprocess.run(
+                  ["git", "diff", "--cached"] + args,
+                  check=True,
+                  capture_output=True,
+              ).stdout
+
+          def decode(raw: bytes) -> str:
+              return raw.decode("utf-8", "surrogateescape")
+
+          def split_fields(out: bytes):
+              fields = out.split(b"\0")
+              if fields and fields[-1] == b"":
+                  fields.pop()
+              return fields
+
+          def parse_name_status(out: bytes):
+              fields = split_fields(out)
+              entries = []
+              index = 0
+              while index < len(fields):
+                  status = decode(fields[index])
+                  index += 1
+                  if not status:
+                      raise SystemExit("빈 상태 토큰이 있습니다.")
+                  letter = status[0]
+                  if letter in ("R", "C"):
+                      if index + 1 >= len(fields):
+                          raise SystemExit("이름 변경/복사 경로가 부족합니다.")
+                      old_path = decode(fields[index])
+                      new_path = decode(fields[index + 1])
+                      index += 2
+                      entries.append({"status": letter, "old": old_path, "new": new_path})
+                  else:
+                      if index >= len(fields):
+                          raise SystemExit("경로가 부족합니다.")
+                      path = decode(fields[index])
+                      index += 1
+                      entries.append({"status": letter, "path": path})
+              return entries
+
+          def parse_raw(out: bytes):
+              fields = split_fields(out)
+              entries = []
+              index = 0
+              while index < len(fields):
+                  header = decode(fields[index])
+                  index += 1
+                  if not header.startswith(":"):
+                      raise SystemExit(f"raw 헤더 형식 오류: {header!r}")
+                  parts = header[1:].split()
+                  if len(parts) != 5:
+                      raise SystemExit(f"raw 헤더 필드 수 오류: {header!r}")
+                  old_mode, new_mode, _old_sha, _new_sha, status = parts
+                  letter = status[0]
+                  if letter in ("R", "C"):
+                      if index + 1 >= len(fields):
+                          raise SystemExit("이름 변경/복사 경로가 부족합니다.")
+                      old_path = decode(fields[index])
+                      new_path = decode(fields[index + 1])
+                      index += 2
+                      entries.append({
+                          "status": letter,
+                          "old_mode": old_mode,
+                          "new_mode": new_mode,
+                          "old": old_path,
+                          "new": new_path,
+                      })
+                  else:
+                      if index >= len(fields):
+                          raise SystemExit("경로가 부족합니다.")
+                      path = decode(fields[index])
+                      index += 1
+                      entries.append({
+                          "status": letter,
+                          "old_mode": old_mode,
+                          "new_mode": new_mode,
+                          "path": path,
+                      })
+              return entries
+
+          name_entries = parse_name_status(run_git(["--name-status", "-z"]))
+          raw_entries = parse_raw(run_git(["--raw", "-z"]))
+          if len(name_entries) != len(raw_entries):
+              raise SystemExit("name-status 와 raw 항목 수가 다릅니다.")
+          for name_entry, raw_entry in zip(name_entries, raw_entries):
+              if name_entry["status"] != raw_entry["status"]:
+                  raise SystemExit("name-status 와 raw 상태가 다릅니다.")
+              if "path" in name_entry and name_entry["path"] != raw_entry.get("path"):
+                  raise SystemExit("name-status 와 raw 경로가 다릅니다.")
+              if "old" in name_entry and (
+                  name_entry["old"] != raw_entry.get("old")
+                  or name_entry["new"] != raw_entry.get("new")
+              ):
+                  raise SystemExit("name-status 와 raw 이름 변경 경로가 다릅니다.")
+          if not raw_entries:
+              print("스테이징 변경 없음")
+              sys.exit(0)
+          for entry in raw_entries:
+              status = entry["status"]
+              if status not in ("A", "M"):
+                  raise SystemExit(f"허용되지 않은 스테이징 상태입니다: {status!r} {entry.get('path')!r}")
+              if entry.get("path") != ALLOWED_PATH:
+                  raise SystemExit(f"허용되지 않은 스테이징 경로입니다: {entry.get('path')!r}")
+              if entry["new_mode"] != "100644":
+                  raise SystemExit(f"허용되지 않은 파일 모드입니다: {entry['new_mode']!r}")
+              if status == "A" and entry["old_mode"] != "000000":
+                  raise SystemExit(f"추가 파일의 이전 모드가 0이 아닙니다: {entry['old_mode']!r}")
+              if status == "M" and entry["old_mode"] not in ("100644", "100755"):
+                  raise SystemExit(f"수정 파일의 이전 모드가 일반 파일이 아닙니다: {entry['old_mode']!r}")
+          print("스테이징 허용 목록 검사 통과")
+          PY
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import urllib.parse
+
+          secrets = [value for value in [os.environ.get("ECOS_API_KEY", "")] if value]
+
+          def encoded_pattern(encoded: str) -> bytes:
+              out = bytearray()
+              index = 0
+              while index < len(encoded):
+                  if (
+                      encoded[index] == "%"
+                      and index + 2 < len(encoded)
+                      and re.fullmatch(r"[0-9A-Fa-f]{2}", encoded[index + 1:index + 3])
+                  ):
+                      out.extend(b"%")
+                      for char in encoded[index + 1:index + 3]:
+                          if char.isdigit():
+                              out.extend(char.encode("ascii"))
+                          else:
+                              out.extend(b"[" + char.lower().encode("ascii") + char.upper().encode("ascii") + b"]")
+                      index += 3
+                  else:
+                      out.extend(re.escape(encoded[index].encode("utf-8")))
+                      index += 1
+              return bytes(out)
+
+          raw_patterns = [value.encode("utf-8") for value in secrets]
+          encoded_patterns = []
+          for value in secrets:
+              for encoded in (
+                  urllib.parse.quote(value, safe=""),
+                  urllib.parse.quote(value, safe="/"),
+                  urllib.parse.quote_plus(value),
+              ):
+                  encoded_patterns.append(re.compile(encoded_pattern(encoded)))
+          raw_patterns.sort(key=len, reverse=True)
+          encoded_patterns.sort(key=lambda pattern: len(pattern.pattern), reverse=True)
+
+          def contains_decoded_secret(text: str, raw_secrets: list[str]) -> bool:
+              if not raw_secrets:
+                  return False
+              seen = {text}
+              frontier = {text}
+              for _ in range(3):
+                  next_frontier: set[str] = set()
+                  for cur in frontier:
+                      if any(s in cur for s in raw_secrets):
+                          return True
+                      for nxt in (urllib.parse.unquote(cur), urllib.parse.unquote_plus(cur)):
+                          if nxt not in seen:
+                              seen.add(nxt)
+                              next_frontier.add(nxt)
+                  frontier = next_frontier
+                  if not frontier:
+                      break
+              return any(any(s in cur for s in raw_secrets) for cur in seen)
+
+          def contains_secret(data: bytes) -> bool:
+              for raw in raw_patterns:
+                  if raw and raw in data:
+                      return True
+              for pattern in encoded_patterns:
+                  if pattern.search(data):
+                      return True
+              text = data.decode("utf-8", "ignore")
+              return contains_decoded_secret(text, secrets)
+
+          blobs = []
+          try:
+              diff = subprocess.run(
+                  ["git", "diff", "--cached", "--no-ext-diff"],
+                  check=True,
+                  capture_output=True,
+              ).stdout
+              blobs.append(("git diff --cached", diff))
+              staged_paths_raw = subprocess.run(
+                  ["git", "diff", "--cached", "--name-only", "--diff-filter=AM", "-z"],
+                  check=True,
+                  capture_output=True,
+              ).stdout
+              for raw_path in staged_paths_raw.split(b"\0"):
+                  if not raw_path:
+                      continue
+                  path = raw_path.decode("utf-8", "surrogateescape")
+                  blob = subprocess.run(
+                      ["git", "show", f":{path}"],
+                      check=True,
+                      capture_output=True,
+                  ).stdout
+                  blobs.append((f"staged blob {path}", blob))
+              root = pathlib.Path("data/processed")
+              if root.is_dir():
+                  for path in sorted(root.rglob("*")):
+                      if path.is_file() and not path.is_symlink():
+                          blobs.append((str(path), path.read_bytes()))
+          except Exception as exc:
+              print(f"비밀값 검사 중 오류가 발생했습니다: {exc}", file=sys.stderr)
+              sys.exit(1)
+          hits = []
+          for label, data in blobs:
+              if contains_secret(data):
+                  hits.append(label)
+          if hits:
+              print("커밋할 내용에 비밀값(또는 URL 인코딩 형태)이 들어 있어 중단합니다:", file=sys.stderr)
+              for label in sorted(set(hits)):
+                  print(f" - {label}", file=sys.stderr)
+              sys.exit(1)
+          print("ECOS 비밀값 노출 검사 통과")
+          PY
 
       - name: 결과 CSV 커밋
         env:
           START: ${{ inputs.start }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/ecos_monthly.csv
           if git diff --cached --quiet; then
             echo "변경 없음 — 커밋하지 않습니다."
           else
